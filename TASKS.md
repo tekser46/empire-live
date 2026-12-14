@@ -288,3 +288,9 @@
 - [x] Üst şerit yukarı (y 128), sıralama sohbetin hemen üstüne (y 1320), harita ortada açık; yazılar büyüdü;
   kamera bakış noktası 60 birim yukarı alındı. Deneme sunucusunda `?tiktok` ile görüldü
 - [ ] Yayındaki oyuna alınmadı (`pnpm build`, oyun penceresinde F5) ve gerçek telefonda bakılmadı
+
+## 2026-12-14 — Yeni gelene bildirim, ilk gerçek bağlantı
+- [x] İlk kez gelen izleyici için üstten inen büyük “Yoruma ülkeni yaz!” bildirimi (on devlet bayraklı);
+  deneme sunucusunda görüldü
+- [x] Benzetim kapatıldı, sahte veri yedeklenip sıfırlandı, oyun gerçek TikTok yayınına bağlandı (yorum geldi)
+- [ ] Bildirim ve yeni yerleşim yayındaki oyuna alınmadı; hediye/beğeni olayları gerçek yayında denetlenmedi

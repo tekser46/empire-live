@@ -128,11 +128,37 @@ function Header() {
   );
 }
 
+/** The game greets a first-time viewer with a card that asks for their state: it gets a notification of its own. */
+const isWelcome = (fx: Extract<Fx, { kind: 'card' }>) => fx.title.startsWith('Hoş geldin ');
+
+/** Slides in from the top when somebody new arrives, big enough to be read on a phone. */
+function Welcome() {
+  const card = useQueue((fx) => (fx.kind === 'card' && isWelcome(fx) ? fx : null), 8000);
+  if (!card) return null;
+  return (
+    <div key={card.id} className="welcome">
+      <p className="hello">
+        👋 Hoş geldin <b>{card.user?.nickname}</b>
+      </p>
+      <p className="ask">Yoruma ülkeni yaz!</p>
+      <div className="words">
+        {KINGDOM_IDS.map((id) => (
+          <span key={id} style={{ borderColor: KINGDOMS[id].color }}>
+            <Emblem id={id} width={38} />
+            {KINGDOMS[id].word}
+          </span>
+        ))}
+      </div>
+      <p className="then">sonra ❤️ beğen · 🌹 gül at</p>
+    </div>
+  );
+}
+
 function Banners() {
   const now = useNow();
   const announce = useQueue((fx) => (fx.kind === 'announce' ? fx : fx.kind === 'celebrate' ? { id: fx.id, text: `🏆 ${KINGDOMS[fx.kingdom].short}: ${fx.title}`, kingdom: fx.kingdom } : null), 4500);
   const quest = useSnapshot((s) => s?.quest);
-  const card = useQueue((fx) => (fx.kind === 'card' ? fx : null), 4200);
+  const card = useQueue((fx) => (fx.kind === 'card' && !isWelcome(fx) ? fx : null), 4200);
   const watching = useSnapshot((s) => s?.spectator);
   const goal = useSnapshot((s) => s?.likeGoal);
   const calls = useSnapshot((s) => s?.screen?.calls ?? SCREEN_DEFAULTS.calls);
@@ -817,6 +843,7 @@ export function Hud() {
     <div className="hud">
       <Header />
       <Banners />
+      <Welcome />
       <WarBanner />
       <HowTo />
       <Narrator />

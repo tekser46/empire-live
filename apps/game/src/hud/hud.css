@@ -410,3 +410,19 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .stage:not(.wide) .hud:has(.spotlights .gift) .howto { visibility: hidden; }
 .stage.safe .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: 1180px; }
 .stage:not(.wide):not(.safe) .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: calc(var(--foot) + 588px); }
+
+/* ---- a newcomer -------------------------------------------------------------------- */
+/* a phone-style notification over the top strip: the one thing a first-time viewer has to do */
+.welcome { position: absolute; z-index: 6; top: 24px; left: 24px; right: 24px; padding: 14px 18px 16px; text-align: center; background: rgba(12, 15, 27, 0.97); border: 4px solid var(--gold); border-radius: 30px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); animation: notice 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.safe .welcome { top: 128px; left: 80px; right: 80px; }
+.wide .welcome { right: 624px; }
+.welcome .hello { font-size: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.welcome .hello b { color: #ffe29a; }
+.welcome .ask { font-family: var(--serif); font-size: 66px; font-weight: 900; line-height: 1.1; color: var(--gold); margin: 2px 0 12px; }
+.welcome .words { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.welcome .words span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 6px; font-size: 28px; font-weight: 800; border: 3px solid; border-radius: 14px; background: rgba(28, 34, 52, 0.9); }
+.welcome .words .emblem { width: 56px !important; height: 35px !important; }
+.welcome .then { margin-top: 10px; font-size: 30px; font-weight: 700; }
+@keyframes notice { from { transform: translateY(-120%); opacity: 0; } }
+.hud:has(.throne, .warbanner, .lordship, .finale) .welcome { display: none; }
+

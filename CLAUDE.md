@@ -83,6 +83,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - **Konuşurken sesler kısılır**: spiker, bağırış ve panelde açılırsa yayıncının mikrofonu (`apps/admin/src/mic.ts`;
   ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner
 - Sıralama ve komutların 5 sn’de bir gizlenmesi yalnız dikey (TikTok) yayında; geniş ekranda sabit
+- İlk kez gelen izleyiciye üstten büyük bildirim iner (“Yoruma ülkeni yaz!”, `Hud.tsx` `Welcome`); motorun
+  “Hoş geldin …” kartından beslenir, en sık 15 sn’de bir
 - Ekran adresine `?onizleme` eklenirse oyun sesleri çalmaz (panel önizlemesi böyle açar)
 - TikTok yerleşimi kullanıcının kendi LIVE Studio yayınının iPhone görüntüsünden ölçüldü (14.12.2026): görünen
   alan x 37–1060, üstte y 115’e kadar profil ve lig satırı, altta y 1340’tan sonrası sohbet; okunacak her şey
@@ -101,7 +103,8 @@ kullanıcı beğenmezse geri alınabilir.
 **Denetimden açık kalanlar:** `docs/KARSILASTIRMA.md` → “Mantık hataları” → “Güncel durum”.
 
 Henüz yok / doğrulanmadı:
-- Gerçek bir TikTok yayınından olay akışı (kullanıcının canlı yayını gerekli, bkz. `docs/TIKTOK.md`)
+- Gerçek TikTok yayınına bağlantı 14.12.2026’da kuruldu (panel → Bağlan), yorumlar geldi; hediye, beğeni ve
+  takibin oyuna doğru işlendiği ayrıca denetlenmedi (`docs/TIKTOK.md`)
 - Canlı izleme internete açılmadı: tünel ya da barındırma (kullanıcı kararı; ücretliyse onay), HTTPS ve
   aydınlatma metni gerekiyor. TikTok yayınında site adresi, bağlantı ya da QR kod gösterilmemeli
 - İkinci saray gerçek bir fetihten sonra ekranda görülmedi (çizimi deneme verisiyle doğrulandı)
