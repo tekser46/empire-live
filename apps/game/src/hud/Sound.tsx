@@ -50,7 +50,11 @@ export function Sound() {
   const effects = useSnapshot((s) => (s ? (s.screen?.effects ?? SCREEN_DEFAULTS.effects) : 0));
   const music = useSnapshot((s) => (s ? (s.screen?.music ?? SCREEN_DEFAULTS.music) : 0));
   // the state on top, once it has any power at all
-  const leader = useSnapshot((s) => (s?.kingdoms.some((k) => k.id === s.leader && k.power > 0) ? s.leader : undefined));
+  const leader = useSnapshot((s) => {
+    // the top of the ranking as the screen shows it
+    const top = s?.kingdoms.reduce((best, k) => (k.power > best.power ? k : best));
+    return top && top.power > 0 ? top.id : undefined;
+  });
   const [waiting, setWaiting] = useState(false);
   const silent = watching || PREVIEW;
 
