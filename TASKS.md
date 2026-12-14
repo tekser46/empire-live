@@ -177,3 +177,10 @@
 - [x] Panel önizlemesi TikTok’un örttüğü yerleri gösteriyor
 - [ ] Gerçek yayında telefonda bakılmadı; maç (PK) ekranında görüntü yarıya indiği için yazılar küçülür
 
+## 2026-12-14 — cami, kilise, savaş gemisi
+- [x] On devlete özgü cami/kilise (2. seviyeden itibaren payitahtta)
+- [x] Savaş gemisi yeniden modellendi (mahmuz, kürekler, kalkanlar, çizgili yelken; eski yelkendeki delikler giderildi)
+- [x] Harita etiketleri sabit; yalnız sıralama ve komutlar 5 sn görünüp 5 sn kayboluyor
+- [x] Testler: motor 129, sunucu 15, ekran 2, bağlantı 6; deneme sunucusunda Rus kilisesi ve savaş filosu görüldü
+- [ ] Diğer dokuz yapı oyun içinde yakından tek tek bakılmadı (Blender önizlemeleri kontrol edildi)
+

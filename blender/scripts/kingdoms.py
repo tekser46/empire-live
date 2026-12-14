@@ -30,9 +30,22 @@ def _great_hall(b, mark):
         yield placed
 
 
-def _node(node, seed, build, subdivide=0.9):
+def _free(b, x, z, pad):
+    """Whether a house, tent or tree may stand here: not where the capital's house of worship is (temples.py)."""
+    test = getattr(b, "free", None)
+    return test is None or test(x, z, pad)
+
+
+def _chimney(b, mark, angles, radius, y):
+    """Smoke over the first of these houses that was built."""
+    angle = next((a for a in angles if _free(b, *polar(a, radius), 0.65)), angles[0])
+    mark("smoke", *_lift(angle, radius, y), 0.0, 0.5)
+
+
+def _node(node, seed, build, subdivide=0.9, free=None):
     """One top-level object of a kingdom GLB, with its flag and smoke markers as children."""
     b = Builder(seed)
+    b.free = free
     markers = []
 
     def mark(name, x, y, z, ry=0.0, size=1.0):
@@ -75,7 +88,9 @@ def _houses(b, style, spots, s=1.0):
         x, z = polar(angle, radius)
         # fronts face roughly toward the camera and the centre
         ry = -x * 7 + b.rng.uniform(-14, 14)
-        house(b, x, z, ry, style, s=s * b.rng.uniform(0.92, 1.08))
+        size = s * b.rng.uniform(0.92, 1.08)
+        if _free(b, x, z, 0.65):
+            house(b, x, z, ry, style, s=size)
 
 
 def _city_walls(b, mark, color, roof, roof_color, style="round", stepped=False, band=None, h=1.35, gate=None):
@@ -145,7 +160,8 @@ def turk_l1(b, mark):
     _plaza(b, col("#b9a889"), 3.7)
     for angle, r in ((-66, 5.3), (-94, 5.25), (76, 5.3)):
         x, z = polar(angle, r)
-        tent(b, x, z, -x * 8, T_RED)
+        if _free(b, x, z, 0.6):
+            tent(b, x, z, -x * 8, T_RED)
     _houses(b, "turk", ((60, 5.6), (90, 5.45), (-128, 5.5)))
     campfire(b, mark, "smoke", -5.6, 3.0)
 
@@ -161,8 +177,10 @@ def turk_l2(b, mark):
     for i in range(10):
         a, r = b.rng.uniform(0, 360), b.rng.uniform(6.0, 7.6)
         if abs(((a + 180) % 360) - 180) > 14:
-            cypress(b, *polar(a, r), s=b.rng.uniform(0.7, 1.0))
-    mark("smoke", *_lift(78, 6.8, 1.6), 0.0, 0.5)
+            s = b.rng.uniform(0.7, 1.0)
+            if _free(b, *polar(a, r), 0.25):
+                cypress(b, *polar(a, r), s=s)
+    _chimney(b, mark, (78, -78), 6.8, 1.6)
 
 
 def _lift(angle, radius, y):
@@ -297,7 +315,8 @@ def kurd_l1(b, mark):
     _plaza(b, col("#a5947e"), 3.7)
     for angle, r in ((-68, 5.25), (-94, 5.2)):
         x, z = polar(angle, r)
-        tent(b, x, z, -x * 8, K_GREEN)
+        if _free(b, x, z, 0.6):
+            tent(b, x, z, -x * 8, K_GREEN)
     _houses(b, "kurdistan", ((60, 5.55), (90, 5.45), (-146, 5.5), (110, 5.45)))
     campfire(b, mark, "smoke", -5.6, 3.0)
 
@@ -306,6 +325,8 @@ def _terrace(b, angle, radius, width, levels=2):
     """Stepped stone platforms with a row of houses on each step."""
     x, z = polar(angle, radius)
     face = -x * 7
+    if not _free(b, x, z, 1.1):
+        return
     with b.at(x, 0, z, face):
         for lv in range(levels):
             h = 0.45 * (lv + 1)
@@ -319,17 +340,18 @@ def _terrace(b, angle, radius, width, levels=2):
 
 
 def kurd_l2(b, mark):
-    _terrace(b, 74, 6.7, 3.0)
+    east = 74 if _free(b, *polar(74, 6.7), 1.1) else 61  # the mosque takes the eastern side (temples.py)
+    _terrace(b, east, 6.7, 3.0)
     _terrace(b, -74, 6.7, 3.0)
     _terrace(b, -128, 6.2, 2.6, 2)
     _houses(b, "kurdistan", ((-20, 7.2), (22, 7.1), (156, 6.8)))
     for _ in range(12):
         a, r = b.rng.uniform(0, 360), b.rng.uniform(6.2, 7.6)
-        if abs(((a + 180) % 360) - 180) > 16:
-            x, z = polar(a, r)
+        x, z = polar(a, r)
+        if abs(((a + 180) % 360) - 180) > 16 and _free(b, x, z, 0.3):
             b.cyl(x, 0, z, 0.07, 0.3, K_WOOD, seg=6)
             b.dome(x, 0.24, z, 0.36, 0.55, col("#527d33"), seg=9, rings=4, mat="paint")
-    mark("smoke", *_lift(74, 6.7, 2.0), 0.0, 0.5)
+    _chimney(b, mark, (east, -74), 6.7, 2.0)
 
 
 def kurd_l3(b, mark):
@@ -457,7 +479,8 @@ def irak_l1(b, mark):
     _plaza(b, col("#c3a072"), 3.7)
     for angle, r in ((-66, 5.3), (-94, 5.25)):
         x, z = polar(angle, r)
-        tent(b, x, z, -x * 8, M_AMBER)
+        if _free(b, x, z, 0.6):
+            tent(b, x, z, -x * 8, M_AMBER)
     _houses(b, "irak", ((62, 5.6), (84, 5.45), (104, 5.45), (-130, 5.45)))
     for x in (-1.4, 1.4):  # an avenue of palms to the gate
         for z in (5.35, 6.75):
@@ -470,8 +493,10 @@ def irak_l2(b, mark):
     for _ in range(14):
         a, r = b.rng.uniform(0, 360), b.rng.uniform(5.8, 7.7)
         if abs(((a + 180) % 360) - 180) > 16:
-            palm(b, *polar(a, r), s=b.rng.uniform(0.75, 1.05))
-    mark("smoke", *_lift(76, 6.8, 1.6), 0.0, 0.5)
+            s = b.rng.uniform(0.75, 1.05)
+            if _free(b, *polar(a, r), 0.45):
+                palm(b, *polar(a, r), s=s)
+    _chimney(b, mark, (76, -76), 6.8, 1.6)
 
 
 def irak_l3(b, mark):
@@ -615,7 +640,8 @@ def iran_l1(b, mark):
     _plaza(b, col("#cdb389"), 3.7, border=col("#1e9aa8"))
     for angle, r in ((-66, 5.3), (-94, 5.25)):
         x, z = polar(angle, r)
-        tent(b, x, z, -x * 8, P_CRIMSON)
+        if _free(b, x, z, 0.6):
+            tent(b, x, z, -x * 8, P_CRIMSON)
     _houses(b, "iran", ((62, 5.6), (84, 5.45), (104, 5.45), (-130, 5.45)))
     for x in (-1.15, 1.15):  # an avenue of cypresses to the gate
         for z in (4.95, 5.95, 6.95):
@@ -628,8 +654,10 @@ def iran_l2(b, mark):
     for _ in range(16):
         a, r = b.rng.uniform(0, 360), b.rng.uniform(6.0, 7.7)
         if abs(((a + 180) % 360) - 180) > 16:
-            cypress(b, *polar(a, r), s=b.rng.uniform(0.7, 1.1))
-    mark("smoke", *_lift(-76, 6.9, 1.7), 0.0, 0.5)
+            s = b.rng.uniform(0.7, 1.1)
+            if _free(b, *polar(a, r), 0.25):
+                cypress(b, *polar(a, r), s=s)
+    _chimney(b, mark, (-76, 76), 6.9, 1.7)
 
 
 def iran_l3(b, mark):
@@ -895,11 +923,18 @@ def build_kingdom(kingdom):
     import cultures  # imported late: these borrow this module's palette and parts
     import levels_east
     import levels_west
+    import temples
 
     clear_scene()
     seed = list(KINGDOM_BUILDERS).index(kingdom) * 100 + 7
+
+    def free(x, z, pad):
+        return temples.clear(kingdom, x, z, pad)
+
     for i, fn in enumerate(KINGDOM_BUILDERS[kingdom]):
-        _node(f"L{i + 1}", seed + i, fn)
+        _node(f"L{i + 1}", seed + i, fn, free=free)
+    # the mosque or church: its name makes the game show it together with the level 2 layer
+    _node("L2_temple", seed + 50, temples.layer(kingdom), subdivide=1.8)
     seats = {**levels_east.SEATS, **levels_west.SEATS}
     index = list(cultures.CULTURES).index(kingdom)
     for level, fn in enumerate(seats[kingdom], 1):

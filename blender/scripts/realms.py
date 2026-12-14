@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from citadels import (MARBLE, _banner, _chamfer, _dome_on_drum, _finial, _fountain, _lawn, _perimeter, _pool, _prism,
                       _rail, _tree, _window_ring)
 from common import TAU, col, polar
-from kingdoms import _city_walls, _great_hall, _houses, _lift, _plaza
+from kingdoms import _chimney, _city_walls, _free, _great_hall, _houses, _lift, _plaza
 from parts import (DARK, GOLD, LEAF, LEAF_DARK, WOOD, WOOD_DARK, arch_points, bush, campfire, column, cypress, door,
                    flag, merlons, palm, stairs, stall, tent, tower_round, tower_square, wall, window)
 
@@ -186,7 +186,8 @@ def l1(r):
         _plaza(b, r.paving, 3.7)
         for angle, radius in ((-66, 5.3), (-94, 5.25), (76, 5.3)):
             x, z = polar(angle, radius)
-            tent(b, x, z, -x * 8, r.team)
+            if _free(b, x, z, 0.6):
+                tent(b, x, z, -x * 8, r.team)
         _houses(b, r.style, ((60, 5.6), (90, 5.45), (-128, 5.5)))
         campfire(b, mark, "smoke", -5.6, 3.0)
     return build
@@ -204,8 +205,10 @@ def l2(r):
         for i in range(10):
             a, radius = b.rng.uniform(0, 360), b.rng.uniform(6.0, 7.6)
             if abs(((a + 180) % 360) - 180) > 14:
-                r.trees[i % 2](b, *polar(a, radius), s=b.rng.uniform(0.7, 1.0))
-        mark("smoke", *_lift(78, 6.8, 1.6), 0.0, 0.5)
+                s = b.rng.uniform(0.7, 1.0)
+                if _free(b, *polar(a, radius), 0.35):
+                    r.trees[i % 2](b, *polar(a, radius), s=s)
+        _chimney(b, mark, (78, -78), 6.8, 1.6)
     return build
 
 

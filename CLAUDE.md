@@ -26,6 +26,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   parolası (`ADMIN_PASSWORD`); varsayılan kapalı, ayrıntı `docs/CANLI-IZLEME.md`
 - 1–5. seviye yapıları (çadırdan başlar, her devlete özgü) ve 6. seviyeden itibaren saray
   (`blender/scripts/levels_east.py` / `levels_west.py` / `cultures.py`; `kingdoms.glb` düğümleri `seat1..seat5`)
+- 2. seviyeden itibaren her payitahtta devlete özgü cami ya da kilise (`blender/scripts/temples.py`, düğüm
+  `L2_temple`); savaş gemisi `props.py` içinde (`warship`, `warsail`)
 - Ekran: dikey (TikTok) ve geniş pencerede yatay masaüstü görünümü
 - Savaş hesabı: birim başına saldırı/savunma (`UNITS`); sur ayaktayken savunan 2 kat; 10 top = 1 gedik (5 sn),
   100 gedikte sur yıkılır; büyük taarruz `!ordugah` + `saldır`

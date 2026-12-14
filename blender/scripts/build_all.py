@@ -87,10 +87,11 @@ def preview_kingdom(folder, k):
             o.hide_render = o.name not in names
 
     town = [f"L{i}" for i in range(1, 8)]
+    town.insert(2, "L2_temple")
     only(*town, "palace")
     render_preview(os.path.join(folder, f"{k}.png"), distance=38, size=(1100, 850))
     for level in range(1, 6):
-        only(*town[:level], f"seat{level}")
+        only(*(n for n in town if int(n[1]) <= level), f"seat{level}")
         render_preview(os.path.join(folder, f"{k}_level{level}.png"), distance=38, size=(1100, 850))
     only("palace")
     render_preview(os.path.join(folder, f"{k}_palace.png"), distance=18, target_height=1.3, size=(1000, 800))

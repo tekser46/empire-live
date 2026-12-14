@@ -753,53 +753,157 @@ def c_ship(b):
     b.cone(0, 1.65, 0.05, 0.02, 0.16, col("#c23b35"), seg=4)
 
 
+def _paint(b, first, color):
+    """Recolour one face of the mesh just drawn: a skin that is one piece (so that all of it faces
+    outwards) may still wear several colours."""
+    b.bm.faces.ensure_lookup_table()
+    for loop in b.bm.faces[first].loops:
+        loop[b.col] = (*color, 1.0)
+
+
 def c_warship(b):
-    """The hull of a war galley; its sail is a model of its own, so that it can wear a state's colour."""
-    hull, bronze = col("#5b3a22"), col("#b98a3a")
-    deck = [(-0.36, -1.0), (-0.45, -0.3), (-0.41, 0.45), (0.0, 1.15), (0.41, 0.45), (0.45, -0.3), (0.36, -1.0)]
-    keel = [(x * 0.5, z * 0.85) for x, z in deck]
-    n = len(deck)
-    v = [(x, 0.3, z) for x, z in deck] + [(x, -0.1, z) for x, z in keel]
-    f = [tuple(range(n)), tuple(reversed(range(n, 2 * n)))]
-    f += [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
-    b.mesh(v, f, hull, "paint", False, 0.05)
-    for i in range(n):
-        x0, z0 = deck[i]
-        x1, z1 = deck[(i + 1) % n]
-        b.limb((x0, 0.33, z0), (x1, 0.33, z1), 0.04, 0.04, col("#c9952f"), seg=6)
-    b.limb((0, 0.06, 0.9), (0, 0.03, 1.55), 0.07, 0.015, bronze, seg=8, mat="metal")  # the ram
-    b.limb((0, 0.28, 1.08), (0, 0.72, 1.28), 0.045, 0.03, WOOD_DARK, seg=6)
-    b.limb((0, 0.28, -0.98), (0, 0.92, -1.18), 0.055, 0.03, WOOD_DARK, seg=6)
-    # the stern castle and its crenels
-    b.box(0, 0.3, -0.72, 0.56, 0.3, 0.46, col("#8f5a2e"))
-    b.box(0, 0.6, -0.72, 0.66, 0.06, 0.56, col("#7a2a24"))
-    for x in (-0.28, 0.0, 0.28):
-        for z in (-0.96, -0.48):
-            b.box(x, 0.66, z, 0.1, 0.1, 0.08, col("#c9a46a"))
+    """The hull of a war galley; its sail is a model of its own, so that it can wear a state's colour.
+    War.tsx draws up to 200 of these: hull and sail together stay under 1200 triangles."""
+    tar, plank, gilt = col("#3b281c"), col("#96562a"), col("#d9a63a")
+    rail, inner, deck = col("#c08f4a"), col("#5d341d"), col("#b98c56")
+    bronze, crimson, ivory = col("#c4923e"), col("#8e2620"), col("#eee6d2")
+    # stations from stern to stem: (z, half beam at the rail, height of the rail, depth of the keel)
+    hull = [(-1.0, 0.22, 0.52, 0.04), (-0.8, 0.36, 0.42, -0.08), (-0.45, 0.44, 0.33, -0.11),
+            (0.05, 0.46, 0.30, -0.11), (0.5, 0.41, 0.32, -0.10), (0.85, 0.25, 0.38, -0.08), (1.14, 0.035, 0.47, 0.0)]
+    rings = []
+    for z, w, top, keel in hull:
+        side = [(w * 0.6, keel + 0.025), (w * 0.9, 0.07), (w * 0.985, 0.15), (w, top)]
+        lip = [(max(w - 0.055, 0.012), top), (max(w - 0.065, 0.01), top - 0.085)]
+        right = [(x, y, z) for x, y in side + lip]
+        left = [(-x, y, z) for x, y, z in reversed(right)]
+        rings.append([(0.0, keel, z)] + right + left)
+    n = len(rings[0])
+    verts = [p for ring in rings for p in ring]
+    faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+             for j in range(len(rings) - 1) for i in range(n)]
+    faces += [tuple(range(n)), tuple(range((len(rings) - 1) * n, len(rings) * n))]
+    start = len(b.bm.faces)
+    b.mesh(verts, faces, plank, "paint", False, 0.04)
+    #: round the section: bottom, tarred side, gilded wale, planking, rail, inner bulwark, deck, and back
+    band = (tar, tar, gilt, plank, rail, inner, deck, inner, rail, plank, gilt, tar, tar)
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            if band[i] is not plank:
+                shade = 1.0 + 0.09 * ((j % 2) * 2 - 1) if band[i] is deck else 1.0
+                _paint(b, start + j * n + i, tuple(c * shade for c in band[i]))
+
+    # the bronze ram and its two cheeks
+    b.limb((0, 0.05, 0.86), (0, 0.035, 1.55), 0.078, 0.012, bronze, seg=6, mat="metal")
     for side in (-1, 1):
-        for i in range(5):  # oars in the water, shields along the rail
-            z = -0.36 + i * 0.2
-            b.limb((side * 0.36, 0.2, z), (side * 0.86, -0.04, z - 0.12), 0.018, 0.022, WOOD, seg=5)
-            b.ball(side * 0.47, 0.3, z + 0.08, 0.028, 0.085, 0.085, bronze, seg=8, rings=6, mat="metal")
-    b.limb((0, 0.3, 0.05), (0, 1.85, 0.05), 0.036, 0.024, WOOD_DARK)
-    b.limb((-0.66, 1.62, 0.07), (0.66, 1.62, 0.07), 0.024, 0.024, WOOD_DARK, seg=6)
+        b.limb((side * 0.06, 0.09, 0.94), (side * 0.012, 0.05, 1.34), 0.032, 0.006, bronze, seg=4, mat="metal")
+    # the stem curls back over the bow, the stern post fans up high
+    for p, q, r0, r1 in (((0, 0.36, 1.1), (0, 0.66, 1.26), 0.048, 0.036), ((0, 0.66, 1.26), (0, 0.8, 1.17), 0.036, 0.022)):
+        b.limb(p, q, r0, r1, tar, seg=5)
+    b.ball(0, 0.81, 1.16, 0.038, 0.038, 0.038, gilt, seg=5, rings=3, mat="metal")
+    for p, q, r0, r1 in (((0, 0.4, -0.97), (0, 0.76, -1.15), 0.062, 0.046), ((0, 0.76, -1.15), (0, 1.02, -1.13), 0.046, 0.032),
+                         ((0, 1.02, -1.13), (0, 1.1, -0.98), 0.032, 0.016)):
+        b.limb(p, q, r0, r1, tar, seg=5)
+    for y, z in ((1.0, -1.25), (0.84, -1.3)):
+        b.limb((0, 0.72, -1.12), (0, y, z), 0.028, 0.008, gilt, seg=4)
+    # the watching eyes
+    for side in (-1, 1):
+        with b.at(side * 0.268, 0.245, 0.8, side * 64):
+            for pts, color, z in (([(-0.085, 0), (-0.035, -0.04), (0.035, -0.04), (0.085, 0), (0.035, 0.04),
+                                    (-0.035, 0.04)], ivory, 0.022),
+                                  ([(-0.028, -0.028), (0.028, -0.028), (0.028, 0.028), (-0.028, 0.028)], tar, 0.038)):
+                k = len(pts)
+                v = [(u, w, z) for u, w in pts] + [(u, w, z - 0.03) for u, w in pts]
+                f = [tuple(range(k))] + [(i, i + k, (i + 1) % k + k, (i + 1) % k) for i in range(k)]
+                b.mesh(v, f, color, "paint", False, 0.0)
+
+    # the captain's deck at the stern under a crimson awning
+    b.box(0, 0.26, -0.7, 0.5, 0.24, 0.44, col("#8f5a2e"))
+    b.box(0, 0.5, -0.7, 0.62, 0.055, 0.54, rail)
+    for x in (-0.25, 0.25):
+        for z in (-0.9, -0.5):
+            b.box(x, 0.555, z, 0.035, 0.3, 0.035, tar)
+    b.gable(0, 0.84, -0.7, 0.54, 0.17, 0.66, crimson, ry=90)
+    b.box(0, 0.995, -0.7, 0.04, 0.035, 0.57, gilt, mat="metal")
+    b.ball(0, 1.07, -0.99, 0.045, 0.055, 0.045, col("#ffc766"), seg=5, rings=3, mat="glow")  # the lantern
+    # the fighting platform at the bow
+    b.box(0, 0.3, 0.72, 0.36, 0.14, 0.26, col("#8f5a2e"))
+    b.box(0, 0.44, 0.72, 0.42, 0.035, 0.3, rail)
+    for x in (-0.18, 0.18):
+        b.box(x, 0.475, 0.82, 0.06, 0.08, 0.06, crimson)
+
+    beam = lambda z: next(w0 + (w1 - w0) * (z - z0) / (z1 - z0)
+                          for (z0, w0, _, _), (z1, w1, _, _) in zip(hull, hull[1:]) if z0 <= z <= z1)
+    for side in (-1, 1):
+        for i in range(6):  # a bank of oars with their blades at the water
+            z = -0.4 + i * 0.18
+            grip = (side * beam(z) * 0.93, 0.14, z)
+            neck = (side * 0.74, 0.025, z - 0.1)
+            b.limb(grip, neck, 0.016, 0.016, col("#a5713c"), seg=3)
+            b.limb(neck, (side * 0.9, -0.03, z - 0.135), 0.018, 0.046, col("#c9a46a"), seg=4)
+        for i in range(4):  # quartered shields hung along the rail
+            z = -0.3 + i * 0.22
+            face, other = (crimson, gilt) if i % 2 else (bronze, ivory)
+            start = len(b.bm.faces)
+            with b.at(side * (beam(z) + 0.006), 0.285, z, side * 90):
+                pts = [(math.cos(k / 6 * TAU) * 0.092, math.sin(k / 6 * TAU) * 0.092) for k in range(6)]
+                v = [(u, w, 0.0) for u, w in pts] + [(0, 0, 0.045)]
+                b.mesh(v, [(k, (k + 1) % 6, 6) for k in range(6)] + [tuple(range(6))], face, "paint", False, 0.03)
+            for k in (0, 2, 4):
+                _paint(b, start + k, other)
+        # steering oars
+        b.limb((side * 0.27, 0.46, -0.84), (side * 0.43, 0.08, -1.03), 0.018, 0.018, col("#a5713c"), seg=3)
+        b.limb((side * 0.43, 0.08, -1.03), (side * 0.49, -0.07, -1.1), 0.022, 0.055, col("#c9a46a"), seg=4)
+
+    # mast, yard, fighting top and the two stays
+    b.limb((0, 0.2, 0.05), (0, 1.86, 0.05), 0.038, 0.022, WOOD_DARK, seg=6)
+    b.limb((-0.68, 1.63, 0.075), (0.68, 1.63, 0.075), 0.022, 0.022, WOOD_DARK, seg=4)
+    b.cyl(0, 1.68, 0.05, 0.05, 0.07, gilt, seg=6, r_top=0.075, mat="metal")
+    for end in ((0, 0.72, 1.24), (0, 1.0, -1.13)):
+        b.limb((0, 1.82, 0.05), end, 0.006, 0.006, tar, seg=3)
 
 
 def c_warsail(b):
-    """A billowing sail in broad stripes and a pennant: white, tinted on screen with the state's colour."""
-    rows, strips = 6, 5
-    belly = lambda t: 0.1 + math.sin(t * math.pi) * 0.3
-    for s in range(strips):
-        x0, x1 = -0.62 + s * 1.24 / strips, -0.62 + (s + 1) * 1.24 / strips
-        shade = CLOTH if s % 2 == 0 else col("#9a9a9a")
-        for r in range(rows):
-            y0, y1 = 0.62 + r * 1.0 / rows, 0.62 + (r + 1) * 1.0 / rows
-            z0, z1 = belly(r / rows), belly((r + 1) / rows)
-            front = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)]
-            b.mesh(front, [(0, 1, 2, 3)], shade, "paint", False, 0.01)
-            b.mesh([(x, y, z - 0.006) for x, y, z in front], [(3, 2, 1, 0)], shade, "paint", False, 0.01)
-    for flip, order in ((0.0, (0, 1, 2)), (0.006, (2, 1, 0))):
-        b.mesh([(flip, 1.86, 0.05), (flip, 1.68, 0.05), (flip, 1.77, -0.55)], [order], CLOTH, "paint", False, 0.0)
+    """A billowing sail in broad stripes with a lozenge at its heart, and a forked pennant: white and grey
+    only, tinted on screen with the state's colour. Sail and pennant are closed skins, seen from both sides."""
+    dim, mark = col("#9a9a9a"), col("#565656")
+    xs = (-0.62, -0.38, -0.14, 0.0, 0.14, 0.38, 0.62)
+    stripes = (CLOTH, dim, CLOTH, CLOTH, dim, CLOTH)
+    rows, cols = 4, len(xs) - 1
+
+    def at(i, j, back):
+        x, t = xs[i], j / rows
+        z = 0.1 + math.sin(t * math.pi) * (0.27 + 0.05 * (1 - (x / 0.62) ** 2))
+        return (x, 0.62 + t * 1.0, z - (0.008 if back else 0.0))
+
+    count = (cols + 1) * (rows + 1)
+    verts = [at(i, j, back) for back in (False, True) for j in range(rows + 1) for i in range(cols + 1)]
+    idx = lambda i, j, back=0: back * count + j * (cols + 1) + i
+    faces, colors = [], []
+    #: the four middle cells are cut across, and the inner halves make the lozenge
+    lozenge = {(2, 1): 2, (3, 1): 3, (3, 2): 0, (2, 2): 1}
+    for back in (0, 1):
+        for j in range(rows):
+            for i in range(cols):
+                q = [idx(i, j, back), idx(i + 1, j, back), idx(i + 1, j + 1, back), idx(i, j + 1, back)]
+                if (i, j) in lozenge:
+                    k = lozenge[(i, j)]  # the corner of the cell at the heart of the sail
+                    faces += [(q[(k + 1) % 4], q[k], q[(k - 1) % 4]), (q[(k + 1) % 4], q[(k + 2) % 4], q[(k - 1) % 4])]
+                    colors += [mark, stripes[i]]
+                else:
+                    faces.append(tuple(q))
+                    colors.append(stripes[i])
+    edge = ([(i, 0) for i in range(cols + 1)] + [(cols, j) for j in range(1, rows + 1)]
+            + [(i, rows) for i in range(cols - 1, -1, -1)] + [(0, j) for j in range(rows - 1, 0, -1)])
+    for (i0, j0), (i1, j1) in zip(edge, edge[1:] + edge[:1]):
+        faces.append((idx(i0, j0), idx(i1, j1), idx(i1, j1, 1), idx(i0, j0, 1)))
+        colors.append(dim)
+    start = len(b.bm.faces)
+    b.mesh(verts, faces, CLOTH, "paint", False, 0.01)
+    for k, color in enumerate(colors):
+        if color is not CLOTH:
+            _paint(b, start + k, color)
+    # the pennant, flying aft from the masthead (drawn in the y/z plane: ry turns x into -z)
+    b.extrude([(-0.05, 1.77), (0.56, 1.72), (0.4, 1.81), (0.6, 1.9), (-0.05, 1.89)], 0.008, CLOTH, ry=90, jitter=0.0)
 
 
 # ---- royal lion (gift effect) --------------------------------------------
