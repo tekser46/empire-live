@@ -269,3 +269,6 @@
 - [x] Kayıt `data/yedek-2026-12-14-yayin-oncesi/` klasörüne kopyalandı; 30 deneme oyuncusu ve puanlar sıfırlandı,
   puan çarpanı ×1
 - [ ] Panelde eski yayın sayıları (`data/yayin.json` geçmişi) ve uyarı listesi deneme verisiyle duruyor
+
+## 2026-12-14 — Yayın penceresi bekçisi
+- [x] `yayin-bekci.ps1`: küçültülen oyun penceresini arkaya geri getirir (iki kez denendi); pencere kapanınca çıkar
