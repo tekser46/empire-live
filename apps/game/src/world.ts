@@ -1,6 +1,9 @@
 /** Placement data written by blender/scripts/terrain.py. */
 import { WORLD, capitalPoint, type KingdomId, type MapPoint } from '@empire/shared';
+import { heightAt } from './height';
 import { live } from './store';
+
+export { heightAt };
 
 export interface TerrainData {
   grid: { xMin: number; zMin: number; step: number; nx: number; nz: number };
@@ -31,20 +34,6 @@ export const terrainData: Promise<TerrainData> = Promise.all([
 
 let ground: TerrainData | undefined;
 void terrainData.then((data) => (ground = data));
-
-export function heightAt(data: TerrainData, x: number, z: number): number {
-  const { xMin, zMin, step, nx, nz } = data.grid;
-  const fx = Math.min(Math.max((x - xMin) / step, 0), nx - 1.001);
-  const fz = Math.min(Math.max((z - zMin) / step, 0), nz - 1.001);
-  const i = Math.floor(fx);
-  const j = Math.floor(fz);
-  const tx = fx - i;
-  const tz = fz - j;
-  const h = data.heights;
-  const a = h[j * nx + i] * (1 - tx) + h[j * nx + i + 1] * tx;
-  const b = h[(j + 1) * nx + i] * (1 - tx) + h[(j + 1) * nx + i + 1] * tx;
-  return a * (1 - tz) + b * tz;
-}
 
 /** Where a state's palace stands: its old capital unless that has been overrun. */
 export function seatOf(id: KingdomId): MapPoint {

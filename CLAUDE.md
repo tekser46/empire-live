@@ -33,6 +33,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Ortak beğeni hedefi (her beğeni sayılır; dolunca oyundaki her devlete 100 asker, hedef beğeni hızına göre
   büyür), takip edene toplu teşekkür, panelde puan çarpanı ×1/2/5/10 (`pace`, varsayılan ×1)
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
+- Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
+  dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
 - Eski kayıtlar açılışta taşınır (`GameEngine.migrate`); sunucu kapalıyken süreler işlemez
 
 Not: seviye yapılarının çizimleri kullanıcıya gösterildi ama açık bir “onaylıyorum” gelmeden oyuna alındı;
@@ -47,7 +49,6 @@ Henüz yok / doğrulanmadı:
 - Canlı izleme internete açılmadı: tünel ya da barındırma (kullanıcı kararı; ücretliyse onay), HTTPS ve
   aydınlatma metni gerekiyor. TikTok yayınında site adresi, bağlantı ya da QR kod gösterilmemeli
 - İkinci saray ekranda net olarak doğrulanmadı
-- Küçük ordular düz gider; karayı dolanan yolu yalnız büyük ordu arar
 - 10 devletle uzun süreli yük, OBS içinde deneme
 - PostgreSQL + Prisma (kayıt şu an `data/state.json`)
 - Panelde: oyuncu yönetimi, moderasyon, hediye eşleştirme, model yönetimi, yedekten dönme

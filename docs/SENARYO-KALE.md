@@ -249,3 +249,7 @@ engel kaldırılır. TikTok yayınından çıkarmak yayıncının TikTok’taki 
 - **Takip:** ekranda “Takip et” satırı; takip edenlere adlarıyla toplu teşekkür (ekran ve spiker). Oyun avantajı
   verilmez.
 - **Puan çarpanı:** panelden ×1, ×2, ×5 ya da ×10. İzleyiciden gelen bütün puanlar çarpılır; altın değişmez.
+
+## 21. Kara ve deniz
+Gemiler dışında hiçbir birlik suyun üstünde yürümez: yol kıyıdan dolanır. Başka yol yoksa (ada gibi) ya da
+geçit çok darsa sudan geçilir; açık denizde askerler güvertededir, yalnız gemiler görünür.

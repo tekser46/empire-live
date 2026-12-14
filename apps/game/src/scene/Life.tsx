@@ -9,6 +9,7 @@ import { capitalPosition, heightAt, type TerrainData } from '../world';
 import { DRACO } from './Landscape';
 import { InstancedModel, compose, partsOf, clockUniform } from './materials';
 import { along, makePath, type Path } from './paths';
+import { ashore } from './routes';
 
 /** Capitals are drawn at this scale, so everything circling them follows it. */
 const CITY = 0.5;
@@ -41,7 +42,7 @@ function useModels(names: [string, number][]) {
   }, [scene]);
 }
 
-function Townsfolk() {
+function Townsfolk({ data }: { data: TerrainData }) {
   const models = useModels([
     ['citizen_body', 260],
     ['citizen_head', 260],
@@ -86,6 +87,8 @@ function Townsfolk() {
           heading = a + (dir * Math.PI) / 2;
         }
         const bob = Math.abs(Math.sin(t * speed * 16 + i)) * 0.05;
+        // a town by the sea: whoever would step into it walks along its edge
+        [x, z] = ashore(data, x, z);
         compose(matrix, x, cy + 0.04 + bob * 0.6, z, heading, 0.7);
         models.citizen_body.push(matrix, color.set(ROBES[id][i % ROBES[id].length]));
         models.citizen_head.push(matrix);
@@ -111,6 +114,7 @@ function Townsfolk() {
           heading = a + Math.PI / 2;
           bob = Math.abs(Math.sin(t * 7 + i)) * 0.04;
         }
+        [x, z] = ashore(data, x, z);
         compose(matrix, x, cy + 0.04 + bob * 0.6, z, heading, 0.78);
         models.tunic.push(matrix, color.set(ROBES[id][0]));
         models[`foot_${id}`].push(matrix);
@@ -250,7 +254,7 @@ function Ships() {
 export function Life({ data }: { data: TerrainData }) {
   return (
     <>
-      <Townsfolk />
+      <Townsfolk data={data} />
       <Caravans data={data} />
       <Ships />
     </>

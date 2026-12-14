@@ -143,3 +143,8 @@
 - [x] `pnpm kurallar` düzeltildi (altın ekonomisinden beri çalışmıyordu)
 - [x] Testler: motor 116, sunucu 12; deneme sunucusunda ekranda denendi
 - [ ] Gerçek yayında etkisi ölçülmedi; en çok beğenenler listesi ve yayın sayaçları yapılmadı
+
+## 2026-12-14 — ordular suyun kenarından yürüyor
+- [x] Bütün kara yürüyüşleri (büyük ordu, küçük ordu, takviye) koyları dolanıyor
+- [x] Sığ suya denk gelen asker kıyıya alınıyor (kuşatma, ordugâh, muhafız ve halk dahil)
+- [x] Test: gerçek haritada bütün başkent çiftleri, suda duran asker 0 (`apps/game/test/routes.test.ts`)

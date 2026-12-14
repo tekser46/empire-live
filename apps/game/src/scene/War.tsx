@@ -8,7 +8,6 @@ import {
   armyCount,
   armyStrength,
   SIEGE_DEPLOY_SECONDS,
-  landRoute,
   type Army,
   type Convoy,
   type KingdomId,
@@ -26,7 +25,7 @@ import { DRACO } from './Landscape';
 import { InstancedModel, clockUniform, compose, partsOf } from './materials';
 import { Firework, Puffs, type Source } from './particles';
 import { along, makePath, type Path } from './paths';
-import { afloat, greatRoads } from './routes';
+import { afloat, ashore, footRoad, greatRoads, wet } from './routes';
 
 const number = (n: number) => n.toLocaleString('tr-TR');
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -71,7 +70,7 @@ function spreadOut(from: MapPoint[], most: number): MapPoint[] {
   return chosen;
 }
 
-const straightPath = (from: MapPoint, to: MapPoint) => makePath(landRoute(from, to).map(([x, z]) => [x, 0, z] as [number, number, number]));
+const footPath = (from: MapPoint, to: MapPoint) => (terrain ? footRoad(terrain, from, to) : makePath([from, to].map(([x, z]) => [x, 0, z] as [number, number, number])));
 
 /** the ground the armies cross; the camera asks for routes too, and has none of its own */
 let terrain: TerrainData | undefined;
@@ -82,9 +81,10 @@ function warRoutes(war: WarSnapshot): Path[] {
   const key = `${war.id}:${war.from.length}:${war.to}:${great}`;
   let paths = routes.get(key);
   if (!paths) {
-    paths = spreadOut(war.from, MAX_ROADS).flatMap((from) => (great ? greatRoads(terrain!, from, war.to) : [straightPath(from, war.to)]));
-    if (routes.size > 40) routes.clear();
-    routes.set(key, paths);
+    paths = spreadOut(war.from, MAX_ROADS).flatMap((from) => (great ? greatRoads(terrain!, from, war.to) : [footPath(from, war.to)]));
+    if (routes.size > 200) routes.clear();
+    // the camera may ask before the ground is known: that answer is not kept
+    if (terrain) routes.set(key, paths);
   }
   return paths;
 }
@@ -108,9 +108,9 @@ function roads(convoy: Convoy): Path[] {
   const key = `${convoy.from.join()}>${convoy.to}`;
   let paths = convoyRoutes.get(key);
   if (!paths) {
-    paths = convoy.from.slice(0, 4).map((from) => straightPath(from, convoy.to));
-    if (convoyRoutes.size > 40) convoyRoutes.clear();
-    convoyRoutes.set(key, paths);
+    paths = convoy.from.slice(0, 4).map((from) => footPath(from, convoy.to));
+    if (convoyRoutes.size > 200) convoyRoutes.clear();
+    if (terrain) convoyRoutes.set(key, paths);
   }
   return paths;
 }
@@ -184,6 +184,34 @@ function landings(data: TerrainData, [gx, gz]: MapPoint, facing: number, ring: n
   landingSpots.set(key, found);
   return found;
 }
+
+/** steps round a besieged place at which the ground is sampled */
+const ARC = 96;
+const arcs = new Map<string, number[]>();
+/** The angles, in order from `facing`, at which a man `r` out from a place stands on dry ground. */
+function dryArc(data: TerrainData, [gx, gz]: MapPoint, r: number, facing: number): number[] {
+  const key = `${gx},${gz},${r.toFixed(1)},${facing.toFixed(2)}`;
+  let arc = arcs.get(key);
+  if (!arc) {
+    const all = Array.from({ length: ARC }, (_, i) => facing + (i / ARC) * Math.PI * 2);
+    const dry = all.filter((a) => !wet(data, gx + Math.sin(a) * r, gz + Math.cos(a) * r));
+    arc = dry.length ? dry : all;
+    if (arcs.size > 300) arcs.clear();
+    arcs.set(key, arc);
+  }
+  return arc;
+}
+/** The angle a share `f` of the way along such an arc. */
+const onArc = (arc: number[], f: number) => {
+  const at = (((f % 1) + 1) % 1) * arc.length;
+  return arc[Math.floor(at)]! + (at % 1) * ((Math.PI * 2) / ARC);
+};
+/** Men on the move turn back where the water begins instead of going round: the share, and which way. */
+const pace = (arc: number[], f: number): [number, 1 | -1] => {
+  if (arc.length === ARC) return [f, 1];
+  const g = ((f % 2) + 2) % 2;
+  return g < 1 ? [g * 0.999, 1] : [(2 - g) * 0.999, -1];
+};
 
 /** The foam a galley leaves astern: a narrow wedge behind it. */
 function wakeGeometry(): THREE.BufferGeometry {
@@ -391,14 +419,15 @@ function Armies({ data }: { data: TerrainData }) {
     const place = (kind: UnitKind, x: number, z: number, heading: number, owner: KingdomId, bob = 0, size = 1) => {
       // at sea the men are below deck: the fleet stands for them
       if (afloat(data, x, z)) return;
+      // nobody walks on water: whoever would, keeps to its edge
+      [x, z] = ashore(data, x, z);
       const style = STYLES[owner][kind];
       const y = ground(x, z) + bob;
       figure(x, y, z, heading, style, owner, size);
       if (kind !== 'cannon') return;
       // two gunners serve every piece
       for (const side of [-1, 1]) {
-        const gx = x + Math.cos(heading) * side * 0.42 - Math.sin(heading) * 0.15;
-        const gz = z - Math.sin(heading) * side * 0.42 - Math.cos(heading) * 0.15;
+        const [gx, gz] = ashore(data, x + Math.cos(heading) * side * 0.42 - Math.sin(heading) * 0.15, z - Math.sin(heading) * side * 0.42 - Math.cos(heading) * 0.15);
         figure(gx, ground(gx, gz), gz, heading, foot('kit_gunner', 0, 0, 'tunic'), owner, size);
       }
     };
@@ -621,8 +650,8 @@ function Armies({ data }: { data: TerrainData }) {
           const i = index[role]++;
           if (role === 'line') {
             const row = Math.floor(i / perRow);
-            const a = facing + ((i % perRow) + (row % 2) * 0.5) * ((Math.PI * 2) / perRow);
             const post = ring + row * 0.55;
+            const a = onArc(dryArc(data, goal, post, facing), ((i % perRow) + (row % 2) * 0.5) / perRow);
             if (!landed(kind, a, post)) continue;
             // held back while the guns work, then through the walls; without guns they storm at once
             const lunge = holding ? 0 : Math.max(0, Math.sin(t * (down ? 8 : 5) + i * 2.3)) * (down ? 0.45 : 0.3);
@@ -630,29 +659,33 @@ function Armies({ data }: { data: TerrainData }) {
             const [x, z] = polar(a, r);
             place(kind, x, z, a + Math.PI + (down ? Math.sin(t * 7 + i) * 0.5 : 0), war.attacker, holding ? Math.abs(Math.sin(t * 2 + i)) * 0.02 : lunge * 0.25);
           } else if (role === 'ranged') {
-            const a = facing + (i % perRow) * ((Math.PI * 2) / perRow) + 0.1;
             const r = ring + lineRows * 0.55 + 0.5 + Math.floor(i / perRow) * 0.55;
+            const a = onArc(dryArc(data, goal, r, facing), (i % perRow) / perRow + 0.016);
             if (!landed(kind, a, r)) continue;
             const [x, z] = polar(a, r);
             place(kind, x, z, a + Math.PI, war.attacker);
             if (kind === 'musketeer' && (t * 0.9 + i * 0.371) % 1 < 0.09)
               flash(x - Math.sin(a) * 0.65, ground(x, z) + 0.45, z - Math.cos(a) * 0.65, 1.3, '#ffd27a');
           } else if (role === 'horse') {
-            // the horsemen ride round and round: nobody slips out
-            const a = facing + (i / Math.max(1, total('horse'))) * Math.PI * 2 + t * 0.14;
+            // the horsemen ride round and round, or to and fro along the dry side: nobody slips out
             const r = ring + 2.7 + (i % 2) * 0.6;
+            const arc = dryArc(data, goal, r, facing);
+            const [share, way] = pace(arc, i / Math.max(1, total('horse')) + (t * 0.14) / (Math.PI * 2));
+            const a = onArc(arc, share);
             if (!landed(kind, a, r)) continue;
             const [x, z] = polar(a, r);
-            place(kind, x, z, a + Math.PI / 2, war.attacker, Math.abs(Math.sin(t * 11 + i)) * 0.08);
+            place(kind, x, z, a + (way * Math.PI) / 2, war.attacker, Math.abs(Math.sin(t * 11 + i)) * 0.08);
           } else if (role === 'chariot') {
-            const a = facing + (i / Math.max(1, total('chariot'))) * Math.PI * 2 - t * 0.2;
             const r = ring + 4.1;
+            const arc = dryArc(data, goal, r, facing);
+            const [share, way] = pace(arc, i / Math.max(1, total('chariot')) - (t * 0.2) / (Math.PI * 2));
+            const a = onArc(arc, share);
             if (!landed(kind, a, r)) continue;
             const [x, z] = polar(a, r);
-            place(kind, x, z, a - Math.PI / 2, war.attacker, Math.abs(Math.sin(t * 13 + i)) * 0.05);
+            place(kind, x, z, a - (way * Math.PI) / 2, war.attacker, Math.abs(Math.sin(t * 13 + i)) * 0.05);
           } else {
-            const a = facing + ((i + 0.5) / Math.max(1, total('gun'))) * Math.PI * 2;
             const post = ring + 2.1;
+            const a = onArc(dryArc(data, goal, post, facing), (i + 0.5) / Math.max(1, total('gun')));
             if (!landed(kind, a, post)) continue;
             // a volley every couple of seconds, as long as there is a wall to hit
             const firing = !down && since > 2.5;
@@ -727,7 +760,7 @@ function Armies({ data }: { data: TerrainData }) {
       for (let i = 0; i < Math.min(36, Math.floor(downFor * 2.5)); i++) {
         const a = i * 2.399;
         const [x, z] = polar(a, inner + (scatter(i + 90) - 0.4) * 1.1);
-        if (afloat(data, x, z)) continue;
+        if (wet(data, x, z)) continue;
         const owner = i % 2 ? war.attacker : war.target;
         const style = STYLES[owner].soldier;
         compose(matrix, x, ground(x, z) + 0.12, z, a * 3, style.scale, style.scale, style.scale, Math.PI / 2);
