@@ -5,7 +5,7 @@ import type { Send } from './balance';
 
 const ICONS = { comment: '💬', like: '❤️', gift: '🎁', follow: '➕', share: '↗', join: '👋' };
 
-export function LiveFeed({ admin, send }: { admin: AdminState; send: Send }) {
+export function LiveFeed({ admin, send, onPick }: { admin: AdminState; send: Send; onPick(userId: string): void }) {
   return (
     <section>
       <h2>Canlı akış</h2>
@@ -19,7 +19,9 @@ export function LiveFeed({ admin, send }: { admin: AdminState; send: Send }) {
             <div key={e.id} className={e.flag ? 'flagged' : e.type}>
               <time>{new Date(e.ts).toLocaleTimeString('tr-TR')}</time>
               <span>{ICONS[e.type]}</span>
-              <b>{e.nickname}</b>
+              <button type="button" className="name" onClick={() => onPick(e.userId)}>
+                {e.nickname}
+              </button>
               <span className="text">
                 {e.text}
                 {e.flag && <em className="flag">⚠ {FLAG_NAMES[e.flag]}</em>}

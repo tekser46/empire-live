@@ -9,6 +9,7 @@ import type { LiveEvent } from '@empire/shared';
 import { createBackups } from '../src/backups';
 import { createFeed } from '../src/feed';
 import { createFlags } from '../src/flags';
+import { createInsights } from '../src/insights';
 import { startHost } from '../src/host';
 
 const event = (id: string, body: Record<string, unknown>) => ({ id: 'x', ts: 0, user: { userId: id, uniqueId: id, nickname: id }, ...body }) as LiveEvent;
@@ -103,4 +104,26 @@ test('who wrote what they should not is kept, counted, and taken off when dealt 
   assert.deepEqual(again.list().map((f) => f.userId), ['d', 'c', 'b']);
   again.clear();
   assert.deepEqual(again.list(), []);
+});
+
+test('the overview counts minute by minute and queues each giver once until thanked', () => {
+  let time = 600_000;
+  const insights = createInsights(() => time);
+  insights.add(event('a', { type: 'gift', giftName: 'Rose', count: 3, coins: 1 }));
+  insights.add(event('b', { type: 'like', count: 20 }));
+  time += 60_000;
+  insights.add(event('a', { type: 'gift', giftName: 'Galaxy', count: 1, coins: 1000 }));
+  insights.add(event('b', { type: 'comment', text: 'selam' }));
+  time += 120_000;
+  const minutes = insights.activity(4);
+  assert.deepEqual(minutes.map((m) => [m.coins, m.likes, m.comments]), [[3, 20, 0], [1000, 0, 1], [0, 0, 0], [0, 0, 0]]);
+  assert.equal(minutes[3]!.t, 780_000);
+  assert.deepEqual(insights.thanks().map((t) => [t.userId, t.coins, t.gifts]), [['a', 1003, '3× Rose, 1× Galaxy']]);
+  insights.thanked('a');
+  assert.deepEqual(insights.thanks(), []);
+  insights.add(event('a', { type: 'gift', giftName: 'Rose', count: 1, coins: 1 }));
+  assert.equal(insights.thanks()[0]!.coins, 1, 'counted afresh after being thanked');
+  time += 61 * 60_000;
+  insights.add(event('b', { type: 'follow' }));
+  assert.equal(insights.activity(62).reduce((sum, m) => sum + m.coins, 0), 0, 'older than an hour is forgotten');
 });

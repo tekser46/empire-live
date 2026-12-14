@@ -95,3 +95,17 @@ test('insults, politics and adverts in comments are spotted; ordinary talk is no
   for (const text of fine) assert.equal(foulness(text), undefined, text);
   assert.equal(foulness('patatesler geldi', ['patates']), 'own');
 });
+
+test('a player’s card holds their gifts and achievements; a stranger has none', () => {
+  const { engine, send } = setup();
+  send('a', { type: 'comment', text: '!turk' });
+  send('a', { type: 'follow' });
+  send('a', { type: 'gift', giftName: 'Rose', count: 7, coins: 1 });
+  const card = engine.profile('a')!;
+  assert.equal(card.kingdom, 'turk');
+  assert.equal(card.coins, 7);
+  assert.equal(card.followed, true);
+  assert.ok(card.achievements.includes('Destekçi'));
+  assert.deepEqual(card.castles, []);
+  assert.equal(engine.profile('nobody'), undefined);
+});

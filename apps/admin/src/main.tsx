@@ -5,7 +5,9 @@ import { io } from 'socket.io-client';
 import { Backups } from './backups';
 import { PriceEditor, UnitEditor, type Send } from './balance';
 import { Checklist } from './checklist';
-import { Announcer, LiveFeed } from './live';
+import { Overview } from './overview';
+import { PlayerCard } from './player';
+import { useAlertSound } from './sound';
 import { ScreenPanel, StreamPanel } from './stream';
 import { Flagged, Players, Words, type Ask } from './viewers';
 import './admin.css';
@@ -13,7 +15,7 @@ import './admin.css';
 /** the password is kept only while this tab is open */
 const PASSWORD_KEY = 'panel-parola';
 const TAB_KEY = 'panel-sekme';
-const TABS = { stream: 'Yayın', game: 'Oyun', viewers: 'İzleyiciler', test: 'Test', system: 'Sistem' };
+const TABS = { live: 'Canlı', stream: 'Yayın', game: 'Oyun', viewers: 'İzleyiciler', test: 'Test', system: 'Sistem' };
 type Tab = keyof typeof TABS;
 const DENIALS: AdminDenial[] = ['ask', 'wrong', 'locked'];
 // opened once the listeners stand, so that a refusal is not missed
@@ -83,8 +85,11 @@ function App() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(() => {
     const kept = sessionStorage.getItem(TAB_KEY);
-    return kept && kept in TABS ? (kept as Tab) : 'stream';
+    return kept && kept in TABS ? (kept as Tab) : 'live';
   });
+  const [sound, toggleSound] = useAlertSound(admin);
+  /** whose card is open */
+  const [picked, setPicked] = useState<string>();
   const open = (next: Tab) => {
     sessionStorage.setItem(TAB_KEY, next);
     setTab(next);
@@ -143,6 +148,12 @@ function App() {
 
       <fieldset className="controls" disabled={!online}>
         {/* every tab stays in place, so that what was typed in one is still there */}
+        <div className="tab" hidden={tab !== 'live'}>
+          {admin?.activity && (
+            <Overview admin={admin} snapshot={snapshot} send={send} sound={sound} onSound={toggleSound} onPick={setPicked} onTab={open} />
+          )}
+        </div>
+
         <div className="tab" hidden={tab !== 'stream'}>
         <section>
           <h2>Yapay zekâ spikeri</h2>
@@ -179,8 +190,6 @@ function App() {
           </p>
         </section>
 
-        {admin?.feed && <LiveFeed admin={admin} send={send} />}
-        <Announcer send={send} />
         {admin?.screen && <Checklist admin={admin} />}
         {admin?.stream && <StreamPanel admin={admin} send={send} />}
         {admin?.screen && <ScreenPanel admin={admin} send={send} />}
@@ -381,8 +390,8 @@ function App() {
         </div>
 
         <div className="tab" hidden={tab !== 'viewers'}>
-        {admin?.flagged && <Flagged admin={admin} send={send} />}
-        <Players ask={ask} send={send} active={online && tab === 'viewers'} />
+        {admin?.flagged && <Flagged admin={admin} send={send} onPick={setPicked} />}
+        <Players ask={ask} send={send} active={online && tab === 'viewers'} onPick={setPicked} />
         {admin?.words && <Words admin={admin} send={send} />}
         <section>
           <h2>Engellenenler</h2>
@@ -441,6 +450,7 @@ function App() {
         </section>
         </div>
       </fieldset>
+      {picked && <PlayerCard id={picked} ask={ask} send={send} onClose={() => setPicked(undefined)} />}
 
       <aside>
         <h2>Yayın önizlemesi</h2>

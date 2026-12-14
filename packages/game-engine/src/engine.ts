@@ -36,6 +36,7 @@ import {
   type SeasonRecord,
   type BannedViewer,
   type RosterRow,
+  type PlayerProfile,
   type Army,
   type Building,
   type BuildingType,
@@ -1690,17 +1691,36 @@ export class GameEngine {
       .filter((p) => !wanted || fold(p.nickname).includes(wanted) || fold(p.uniqueId).includes(wanted))
       .sort((a, b) => b.coins - a.coins || b.xp - a.xp || b.lastSeen - a.lastSeen)
       .slice(0, limit)
-      .map((p) => ({
-        id: p.id,
-        nickname: p.nickname,
-        uniqueId: p.uniqueId,
-        kingdom: p.kingdom,
-        rank: this.rank(p),
-        level: playerLevel(p.xp),
-        coins: p.coins,
-        likes: p.likes,
-        lastSeen: p.lastSeen,
-      }));
+      .map((p) => this.row(p));
+  }
+
+  private row(p: Player): RosterRow {
+    return {
+      id: p.id,
+      nickname: p.nickname,
+      uniqueId: p.uniqueId,
+      kingdom: p.kingdom,
+      rank: this.rank(p),
+      level: playerLevel(p.xp),
+      coins: p.coins,
+      likes: p.likes,
+      lastSeen: p.lastSeen,
+    };
+  }
+
+  /** One player in full, for the panel. */
+  profile(id: string): PlayerProfile | undefined {
+    const p = this.players.get(id);
+    if (!p) return undefined;
+    return {
+      ...this.row(p),
+      xp: p.xp,
+      gifts: p.gifts,
+      firstSeen: p.firstSeen,
+      achievements: [...p.achievements],
+      followed: p.followed,
+      castles: this.state.castles.filter((c) => c.bey === id).map(castleCode),
+    };
   }
 
   /** The operator's own line on the screen; `read`: the host says it too. */

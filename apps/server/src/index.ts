@@ -11,6 +11,7 @@ import { createAdminGate, ownHost } from './admin-gate';
 import { createBackups } from './backups';
 import { createFeed } from './feed';
 import { createFlags } from './flags';
+import { createInsights } from './insights';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
@@ -120,6 +121,9 @@ const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporte
 /** is a synthetic voice on the broadcast? the screen then says so, as TikTok asks of AI content */
 const speaking = () => Boolean(aiHost) && settings.aiVoice && (openAiKey !== '' || process.env.TTS !== '0');
 const feed = createFeed();
+const insights = createInsights();
+/** how many TikTok last said are watching */
+let watching: number | undefined;
 const flagStore = new JsonFileStore<FlaggedViewer[]>(join(dirname(stateFile), 'uyarilar.json'));
 const flags = createFlags(await flagStore.load().catch(() => undefined));
 
@@ -127,7 +131,9 @@ const flags = createFlags(await flagStore.load().catch(() => undefined));
 function receive(event: LiveEvent): void {
   engine.handle(event);
   session.add(event);
-  if (!engine.banned().some((b) => b.id === event.user.userId)) feed.add(event, flags.add(event, settings.words));
+  if (engine.banned().some((b) => b.id === event.user.userId)) return;
+  feed.add(event, flags.add(event, settings.words));
+  insights.add(event);
 }
 
 let speed = 1;
@@ -158,8 +164,12 @@ const simulator = new Simulator(receive);
 const tiktok = new TikTokLiveAdapter(
   {
     onEvent: receive,
-    onViewers: (count) => session.watching(count),
+    onViewers: (count) => {
+      session.watching(count);
+      watching = count;
+    },
     onStatus: (status) => {
+      if (status.state !== 'connected') watching = undefined;
       log('info', 'tiktok', `${status.state}${status.username ? ` @${status.username}` : ''}`);
       io.to('admins').emit('admin:state', adminState());
     },
@@ -248,6 +258,10 @@ function adminState(): AdminState {
     feed: feed.list(),
     words: settings.words ?? [],
     flagged: flags.list(),
+    activity: insights.activity(),
+    thanks: insights.thanks(),
+    watching,
+    lastEventAt: insights.lastEventAt(),
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
@@ -299,6 +313,12 @@ io.on('connection', (socket: Socket) => {
     });
   ask('admin:players', (p) => engine.roster(String(p.query ?? '').slice(0, 40), 60));
   ask('admin:backups', () => backups.list());
+  ask('admin:player', (p) => {
+    const found = engine.profile(String(p.id ?? ''));
+    if (!found) throw new Error('Bu izleyici oyuncu listesinde yok');
+    return found;
+  });
+  command('admin:thanked', (p) => insights.thanked(String(p.id ?? '')));
   command('admin:backupNow', async () => {
     await backups.save(engine.serialize());
     log('info', 'oyun', 'Yedek alındı');
@@ -321,6 +341,7 @@ io.on('connection', (socket: Socket) => {
     engine.block(id, p.nickname === undefined ? undefined : String(p.nickname));
     feed.drop(id);
     flags.drop(id);
+    insights.thanked(id);
     log('info', 'oyun', 'Bir izleyici panelden engellendi');
   });
   command('admin:flagDrop', (p) => {
@@ -414,6 +435,7 @@ io.on('connection', (socket: Socket) => {
   // the closing screen comes down and the counting starts again
   command('admin:streamNew', async () => {
     session.restart();
+    insights.reset();
     finale = undefined;
     await sessionStore.save(session.data());
     log('info', 'oyun', 'Yeni yayın sayacı başladı');

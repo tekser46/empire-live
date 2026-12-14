@@ -835,6 +835,44 @@ export interface AdminState {
   words: string[];
   /** viewers who have written what they should not, latest first */
   flagged: FlaggedViewer[];
+  /** the last half hour, minute by minute, the running one last */
+  activity: ActivityMinute[];
+  /** gifts the streamer has not yet thanked for, latest first */
+  thanks: PendingThanks[];
+  /** how many TikTok says are watching right now */
+  watching?: number;
+  /** when a viewer last did anything */
+  lastEventAt?: number;
+}
+
+export interface ActivityMinute {
+  /** the start of the minute */
+  t: number;
+  coins: number;
+  likes: number;
+  comments: number;
+  follows: number;
+  shares: number;
+}
+
+export interface PendingThanks {
+  userId: string;
+  nickname: string;
+  /** e.g. "3× Rose, 1× Galaxy" */
+  gifts: string;
+  coins: number;
+  at: number;
+}
+
+/** Everything the panel shows about one player. */
+export interface PlayerProfile extends RosterRow {
+  xp: number;
+  gifts: number;
+  firstSeen: number;
+  achievements: string[];
+  followed: boolean;
+  /** castles and camps that carry their name */
+  castles: string[];
 }
 
 /** Why the panel is told about what somebody wrote. */

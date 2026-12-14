@@ -220,3 +220,8 @@
 - [x] Yorumlarda küfür/hakaret, siyaset/nefret, bağlantı/reklam ve ek sözcükler tanınıyor
 - [x] Panel: “Uygunsuz yazanlar” listesi (Engelle / Geç / temizle), sekmede sayı, canlı akışta işaret
 - [x] Testler: motor 135, sunucu 19; panel deneme sunucusunda denendi
+
+## 2026-12-14 — Panel: Canlı ekranı
+- [x] Canlı sekmesi: uyarılar, yayın sayıları, teşekkür sırası, akış, duyuru, grafikler, devlet güçleri
+- [x] Oyuncu kartı (her ada tıklanır), isteğe bağlı sesli uyarı
+- [x] Testler: motor 136, sunucu 20, ekran 9; panel deneme sunucusunda denendi

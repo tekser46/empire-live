@@ -41,7 +41,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - TikTok kurallarına uyum (`docs/TIKTOK.md` → “Yayın kuralları”): spiker beğeni/takip/hediyeyi seyrek ister
   (panelde `screen.calls`: seyrek/sık/hiç), yapay zekâ sesi açıkken ekranda etiket, duyuru ve kapanış yazısında
   bağlantı reddedilir (`moderation.ts` `leadsAway`), `/kurallar` sayfasında 18 yaş ve “ödül yok” notu
-- Panel sekmeli: canlı akış (yorum, hediye; oradan engelleme), ekrana duyuru, yayın öncesi kontrol listesi,
+- Panel sekmeli. İlk sekme **Canlı** (yayın sırasında): uyarılar, yayın sayıları, teşekkür sırası, canlı akış,
+  duyuru, son 30 dakikanın grafikleri (`charts.tsx`), devlet güçleri, isteğe bağlı sesli uyarı; ada tıklayınca
+  oyuncu kartı (`apps/server/src/insights.ts`, `engine.profile`). Diğerlerinde yayın öncesi kontrol listesi,
   oyuncu arama/engelleme, ek yasaklı sözcükler, yedek alma ve geri yükleme (`apps/server/src/backups.ts`;
   açılışta ve saatte bir otomatik, son 24)
 - Uygunsuz yazanlar: yorumdaki küfür, siyaset/nefret sözü, reklam ve ek sözcükler (`moderation.ts` `foulness`)

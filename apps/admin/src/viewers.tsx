@@ -5,7 +5,7 @@ import type { Send } from './balance';
 
 export type Ask = <T>(event: string, payload?: object) => Promise<T>;
 
-export function Players({ ask, send, active }: { ask: Ask; send: Send; active: boolean }) {
+export function Players({ ask, send, active, onPick }: { ask: Ask; send: Send; active: boolean; onPick(userId: string): void }) {
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<RosterRow[]>([]);
   const search = (text = query) => void ask<RosterRow[]>('admin:players', { query: text }).then(setRows, () => {});
@@ -42,7 +42,11 @@ export function Players({ ask, send, active }: { ask: Ask; send: Send; active: b
           <tbody>
             {rows.map((p) => (
               <tr key={p.id}>
-                <td title={`@${p.uniqueId}`}>{p.nickname}</td>
+                <td title={`@${p.uniqueId}`}>
+                  <button type="button" className="name" onClick={() => onPick(p.id)}>
+                    {p.nickname}
+                  </button>
+                </td>
                 <td style={p.kingdom && { color: KINGDOMS[p.kingdom].color }}>{p.kingdom ? KINGDOMS[p.kingdom].short : '—'}</td>
                 <td>{RANK_NAMES[p.rank]}</td>
                 <td>{p.level}</td>
@@ -68,7 +72,7 @@ export function Players({ ask, send, active }: { ask: Ask; send: Send; active: b
   );
 }
 
-export function Flagged({ admin, send }: { admin: AdminState; send: Send }) {
+export function Flagged({ admin, send, onPick }: { admin: AdminState; send: Send; onPick(userId: string): void }) {
   return (
     <section>
       <h2>
@@ -91,7 +95,11 @@ export function Flagged({ admin, send }: { admin: AdminState; send: Send }) {
               <tbody>
                 {admin.flagged.map((f) => (
                   <tr key={f.userId}>
-                    <td>{f.nickname}</td>
+                    <td>
+                      <button type="button" className="name" onClick={() => onPick(f.userId)}>
+                        {f.nickname}
+                      </button>
+                    </td>
                     <td>
                       <span className={`kind ${f.kind}`}>{FLAG_NAMES[f.kind]}</span>
                     </td>
