@@ -307,3 +307,7 @@
 - [x] Ayrı klasöre derlenip `apps/game/dist` üstüne eklendi (eski paketler silinmedi, açık sayfa bozulmaz);
   sunucu yeni dosyaları veriyor. Oyun penceresinde F5 gerekir (kullanıcı)
 - [ ] Telefonda yeni görünüm henüz doğrulanmadı
+
+## 2026-12-14 — Yayında çözünürlük
+- [ ] Pencerenin içi 558×1024, yayın 1080×1920: yaklaşık iki kat büyütülüyor. Pencereyi ekrandan taşırmak
+  denendi, yükseklik kendiliğinden 1100’e indi ve oyun masaüstü yerleşimine geçti; eski boyuta döndürüldü
