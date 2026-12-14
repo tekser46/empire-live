@@ -266,7 +266,8 @@ geçit çok darsa sudan geçilir; açık denizde askerler güvertededir, yalnız
 - **TikTok yerleşimi** (açık gelir): telefonda TikTok’un örttüğü üst bölüm, sohbet ve yan kenarlar boş bırakılır;
   başlık, bildirimler ve sıralama arada kalan bandda durur (ilk üç devlet büyük, diğerleri dörtlü sırada). Rehber
   açılınca sıralamanın yerine geçer. **Kamera alanı** solda ya da sağda boş bir çerçevedir.
-- Sıralama ve komutlar 5 saniye görünür, 5 saniye gizlenir (panelden sürekli de yapılabilir).
+- Sıralama, komutlar ve haritadaki devlet/kale etiketleri birlikte 5 saniye görünür, 5 saniye gizlenir
+  (panelden sürekli de yapılabilir; izleme sitesinde hep görünür).
 - **Sesler ve müzik:** savaş davulu, boru, zafer, hediye, kılıç ve top sesleri ile fon müziği oyunun içinde
   üretilir (kayıt ya da hazır parça yok, telif yok). Müzik en güçlü devletin makamıyla çalar, spiker konuşurken
   kısılır. Ses düzeyleri panelden; izleme sitesi ve panel önizlemesi sessizdir.

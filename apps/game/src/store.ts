@@ -1,6 +1,6 @@
 /** Server state lives outside React; 3D code reads it per frame, the HUD subscribes. */
-import type { Fx, Snapshot } from '@empire/shared';
-import { useSyncExternalStore } from 'react';
+import { CYCLE_SECONDS, SCREEN_DEFAULTS, type Fx, type Snapshot } from '@empire/shared';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 
 export const live = { snapshot: null as Snapshot | null, clockOffset: 0 };
@@ -45,3 +45,21 @@ export function setSpotlight(gift: GiftFx | null): void {
 export function useSpotlight(): GiftFx | null {
   return useSyncExternalStore(subscribe, () => spotlight);
 }
+
+/**
+ * Whether the ranking, the commands and the map's labels are up now: a few seconds up, as many away, by
+ * the server's clock so that they move together and every screen agrees. Always up for web watchers.
+ */
+export function useComeAndGo(): boolean {
+  const on = useSnapshot((s) => (s && !s.spectator ? (s.screen?.cycle ?? SCREEN_DEFAULTS.cycle) : false));
+  const [up, setUp] = useState(true);
+  useEffect(() => {
+    if (!on) return setUp(true);
+    const look = () => setUp(Math.floor(serverNow() / (CYCLE_SECONDS * 1000)) % 2 === 0);
+    look();
+    const timer = setInterval(look, 250);
+    return () => clearInterval(timer);
+  }, [on]);
+  return up;
+}
+
