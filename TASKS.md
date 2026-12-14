@@ -302,3 +302,8 @@
 ## 2026-12-14 — Sıralama genişletildi
 - [x] Dikey yayında liste x 40–1040 (üstü y 818), yazılar büyüdü, arkadaki yedi devlet üçer üçer. Deneme
   sunucusunda görüldü; yayındaki ekrana henüz alınmadı
+
+## 2026-12-14 — Yeni ekran yayındaki oyuna alındı
+- [x] Ayrı klasöre derlenip `apps/game/dist` üstüne eklendi (eski paketler silinmedi, açık sayfa bozulmaz);
+  sunucu yeni dosyaları veriyor. Oyun penceresinde F5 gerekir (kullanıcı)
+- [ ] Telefonda yeni görünüm henüz doğrulanmadı
