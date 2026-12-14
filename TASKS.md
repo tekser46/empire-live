@@ -277,3 +277,9 @@
 - [x] İzleyiciye uzun cevap kartı (“Nasıl oynanır?” gibi) artık sıralamanın üstüne binmiyor, onun yerini alıyor
 - [x] Logo yaklaşık iki katına çıktı; deneme sunucusunda TikTok'un örttüğü yerlerle birlikte bakıldı
 - [ ] Yayındaki oyuna alınmadı: `pnpm build` ve oyun penceresinde F5 (kullanıcı onayı)
+
+## 2026-12-14 — Anlatım alanı yeniden tasarlandı
+- [x] Dikey yayında boydan boya bant, yaklaşık iki kat büyük yazı; komutlar “Herkes” ve “Hükümdar”, adımlar ayrı
+  sayfa. Beş sayfa ve “Nasıl oynanır?” kartı deneme sunucusunda görüldü; geniş ekran bozulmadı
+- [x] Hediye kutlaması, taht ve savaş duyurusu sırasında bant gizleniyor
+- [ ] Yayındaki oyuna yayından sonra alınacak (`pnpm build`, oyun penceresinde F5); telefonda bakılacak

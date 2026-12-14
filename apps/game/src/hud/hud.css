@@ -374,3 +374,37 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 @keyframes shout-shake { 25% { transform: translateX(-16px) rotate(-1.2deg); } 75% { transform: translateX(16px) rotate(1.2deg); } }
 @keyframes shout-throb { to { transform: scale(1.07); } }
 @keyframes shout-fall { to { transform: translate(var(--drift), 2000px) rotate(760deg); } }
+
+/* ---- the guide on an upright stream ------------------------------------------------ */
+/* A phone shows the stage at a third of its size: the guide is a full-width band with big type, one thing
+   to a page. Its words stay inside the strip that even a tall phone shows (x 100–980), with a margin. */
+.howto .hint { display: none; }
+.stage:not(.wide) .howto { left: 0; right: 0; min-height: 570px; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 16px 122px 20px; border-width: 4px 0; border-radius: 0; background: rgba(12, 15, 27, 0.95); }
+.stage:not(.wide) .howto h2 { font-size: 42px; line-height: 1.15; margin: 0; }
+.stage:not(.wide) .howto .states { grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.stage:not(.wide) .howto .states div { justify-content: flex-start; gap: 20px; height: 68px; padding: 0 20px; border-width: 3px; }
+.stage:not(.wide) .howto .states .emblem { width: 72px !important; height: 45px !important; }
+.stage:not(.wide) .howto .states b { font-size: 36px; }
+.stage:not(.wide) .howto .hint { display: block; font-size: 30px; font-weight: 700; text-align: center; }
+.stage:not(.wide) .howto .orders { display: flex; flex-direction: column; gap: 8px; }
+.stage:not(.wide) .howto .orders p { display: grid; grid-template-columns: 270px 1fr; gap: 18px; line-height: 1.3; white-space: normal; }
+.stage:not(.wide) .howto .orders kbd { justify-self: start; font-size: 31px; padding: 2px 14px; white-space: nowrap; }
+.stage:not(.wide) .howto .orders span { font-size: 29px; color: #fff; }
+.stage:not(.wide) .howto .steps { grid-template-columns: 1fr; gap: 20px; margin: 6px 0 0; }
+.stage:not(.wide) .howto .steps p { grid-template-columns: 62px 1fr; column-gap: 20px; }
+.stage:not(.wide) .howto .steps em { width: 62px; height: 62px; font-size: 36px; }
+.stage:not(.wide) .howto .steps b { font-size: 34px; }
+.stage:not(.wide) .howto .steps span { font-size: 28px; }
+.stage:not(.wide) .howto .gifts { grid-template-columns: 1fr; gap: 8px; }
+.stage:not(.wide) .howto .gifts > div { display: grid; grid-template-columns: 210px 1fr auto; align-items: center; gap: 14px; padding: 8px 18px; }
+.stage:not(.wide) .howto .gifts h4 { font-size: 32px; margin: 0; }
+.stage:not(.wide) .howto .gifts p { justify-content: flex-start; gap: 14px; line-height: 1.3; }
+.stage:not(.wide) .howto .gifts p b, .stage:not(.wide) .howto .gifts p span { font-size: 27px; }
+.stage:not(.wide) .howto .gifts p.free { font-size: 29px; text-align: right; }
+.stage:not(.wide) .howto.asked .lines span { font-size: 26px; line-height: 1.25; margin-bottom: 6px; }
+/* the big moments still clear the band away (the rule above sets `display`, so this has to say it again) */
+.stage:not(.wide) .hud:has(.throne, .warbanner, .lordship, .finale) .howto { display: none; }
+/* a gift comes first: it takes the guide's place; the host's words go above the band */
+.stage:not(.wide) .hud:has(.spotlights .gift) .howto { visibility: hidden; }
+.stage.safe .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: 1300px; }
+.stage:not(.wide):not(.safe) .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: calc(var(--foot) + 588px); }

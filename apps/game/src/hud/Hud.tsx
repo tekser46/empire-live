@@ -310,7 +310,8 @@ const ORDERS: [string, [string, string][]][] = [
 ];
 
 /** The guide takes turns: the states every other time, the prices and the orders in between. */
-const PAGES = ['states', 'prices', 'states', 'orders'] as const;
+// one thing to a page: on a phone the words must be big
+const PAGES = ['states', 'all', 'steps', 'prices', 'states', 'king'] as const;
 type Page = (typeof PAGES)[number];
 
 /** How long the how-to stays up, and how often it returns. */
@@ -364,21 +365,33 @@ function HowTo() {
         </div>
       </div>
     );
-  if (shown === 'orders')
+  if (shown === 'all' || shown === 'king') {
+    const [who, list] = ORDERS[shown === 'king' ? 0 : 1]!;
     return (
       <div className="howto">
-        <h2>Komutlar</h2>
+        <h2>{who} komutları</h2>
         <div className="orders">
-          {ORDERS.map(([who, list]) => (
-            <div key={who}>
-              <h4>{who}</h4>
-              {list.map(([order, what]) => (
-                <p key={order}>
-                  <kbd>{order}</kbd>
-                  <span>{what}</span>
-                </p>
-              ))}
-            </div>
+          {list.map(([order, what]) => (
+            <p key={order}>
+              <kbd>{order}</kbd>
+              <span>{what}</span>
+            </p>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (shown === 'steps')
+    return (
+      <div className="howto">
+        <h2>Nasıl büyünür?</h2>
+        <div className="steps">
+          {steps.map(([n, title, note]) => (
+            <p key={n}>
+              <em>{n}</em>
+              <b>{title}</b>
+              <span>{note}</span>
+            </p>
           ))}
         </div>
       </div>
@@ -394,15 +407,7 @@ function HowTo() {
           </div>
         ))}
       </div>
-      <div className="steps">
-        {steps.map(([n, title, note]) => (
-          <p key={n}>
-            <em>{n}</em>
-            <b>{title}</b>
-            <span>{note}</span>
-          </p>
-        ))}
-      </div>
+      <p className="hint">Ülkenin adını yorum yaz · ayda bir seçilir</p>
     </div>
   );
 }
