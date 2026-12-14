@@ -196,3 +196,9 @@
 - [x] Pazar, han ve garnizon çadırları kuru tarafa kuruluyor
 - [x] Testler: motor 129, sunucu 15, ekran 7; oyunda İstanbul, Londra, Irak ve Anadolu görüldü
 - [ ] Gerçek oyun ekranında (yayın yerleşimiyle) bakılmadı
+
+## 2026-12-14 — Marmara geri geldi
+- [x] Kıyı çizgisi eski haline döndü (deniz doldurma kaldırıldı); Marmara ve Boğaz yerinde
+- [x] İstanbul, Londra, Bağdat ve Şam biraz kaydırıldı; 54 kıyı kalesi en çok 1,4 birim içeri alındı
+- [x] Kale yeri 225 → 222 (İstanbul'un yeni yerine denk gelenler); kayıtlı kaleler korundu
+- [x] Testler: motor 129, sunucu 15, ekran 8; gerçek sunucu yeni haritayla yeniden başlatıldı

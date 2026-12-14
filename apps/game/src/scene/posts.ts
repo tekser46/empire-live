@@ -24,7 +24,7 @@ const TENTS = [Math.PI, Math.PI - 0.4, Math.PI + 0.4, Math.PI - 0.8, Math.PI + 0
 /** a turn from the gate and a distance */
 type Spot = [number, number];
 const rings = (turns: number[], aways: number[]): Spot[] => aways.flatMap((away) => turns.map((turn): Spot => [turn, away]));
-const BY_WALLS = rings(Array.from({ length: 36 }, (_, k) => Math.PI + (k * Math.PI) / 18), [2.1, 2.45, 1.95, 2.75, 2.25, 2.6, 3.1]);
+const BY_WALLS = rings(Array.from({ length: 36 }, (_, k) => Math.PI + (k * Math.PI) / 18), [2.1, 2.45, 1.95, 2.75, 2.25, 2.6, 3.1, 1.8]);
 const BY_TOWER = rings(Array.from({ length: 20 }, (_, k) => Math.PI + (k * Math.PI) / 10), [1.15, 1.45, 1.9]);
 
 export function around(

@@ -12,7 +12,7 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   değişir); 3 beğeni = 1 asker
 - Devlet ayda bir seçilir; rütbeler (hükümdar, 2 vezir, serasker, 5 komutan), taht devirme
 - Seviye eşikleri: 25 bin, 100 bin (savaş), 300 bin, 1 milyon, 4,4 milyon (fetih, saray), 8,8 milyon
-- 5.000 puan 1 garnizon, 10 garnizon 1 kale, **kale sınırı yok** (225 yer); kale en çok garnizonu verenin adıyla;
+- 5.000 puan 1 garnizon, 10 garnizon 1 kale, **kale sınırı yok** (222 yer); kale en çok garnizonu verenin adıyla;
   her 500 jetonluk hediye izleyicinin adına garnizon
 - Savaş: kale haraca bağlanır. Fetih: tek kale. Beylikler arası çadır savaşı. Saray düşüp bey çıkmazsa kazanan
   ikinci saray yükseltir
@@ -37,11 +37,11 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
   dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
-- Başkentlerin ve 225 kale yerinin altı karadır (`blender/scripts/terrain.py`): nehirler aralarından dolanır
-  (`drawn_aside`), denizde kıyı altlarına uzatılır, kapanan geçitler yeniden açılır (`STRAITS`). Pazar, han ve
-  çadırlar kalenin kuru tarafını seçer, yer yoksa çizilmez (`apps/game/src/scene/posts.ts`). Taş rıhtım
-  (`quay.ts`) yalnız istisnalar içindir (İstanbul'un boğaz kenarı, küçük kaleye taşınan saray).
-  Londra'nın güneyi artık kıtaya değer
+- **Kıyı çizgisine dokunulmaz** (deniz, boğazlar, Marmara, adalar). Suya denk gelen yapı taşınır:
+  `geography.py` `CAPITALS` ve `NUDGED` (İstanbul bu yüzden Avrupa yakasında, biraz batıda). Nehirler
+  yapıların arasından dolanır (`terrain.py` `drawn_aside`). Pazar, han ve çadırlar kalenin kuru tarafını
+  seçer, yer yoksa çizilmez (`apps/game/src/scene/posts.ts`). Taş rıhtım (`quay.ts`) yalnız sığmayan yerlerde:
+  Londra, birkaç ada ve liman kalesi
 - Yayın akışı: TikTok yerleşimi ve kamera alanı (`hud.css` `.safe`, `.cam-*`), yayının kahramanları ve sayaçları
   (`apps/server/src/session.ts`, `data/yayin.json`), yayın sonu ekranı, savaş saati (`setWarHour`), oyun içinde
   üretilen sesler ve müzik (`apps/game/src/sound.ts`, kayıt kullanılmaz); ayarlar panelde

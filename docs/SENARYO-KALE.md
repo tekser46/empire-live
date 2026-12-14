@@ -56,7 +56,7 @@ Bir Universe 449.990 puandır: imparatorluk için yaklaşık 10, son seviye içi
 
 ## 4. Garnizon, kale, saray, sınır
 - Her **5.000 puan** bir garnizon. Aynı yerde **10 garnizon bir kale** olur. **Kale sayısının sınırı yoktur**;
-  boş toprak oldukça yeni kale kurulur (haritada 225 yer).
+  boş toprak oldukça yeni kale kurulur (haritada 222 yer).
 - Garnizon önce en dolu yarım yere gider; hepsi kale olunca yeni bir yer açılır.
 - Kaleler tarihî şehir adlarıyla anılır. Üstünde **en çok garnizonu veren izleyicinin adı** yazar
   ("Ayşe Kalesi"). Bir kaleyi seçmek için şehir adı yazılır.

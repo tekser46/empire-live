@@ -324,18 +324,20 @@ GREENS = [(30, 41, 3.0), (36, 41, 3.0), (41, 41.2, 2.0), (29, 39, 3.0), (51, 36.
           (-7.8, 53.5, 3)]
 
 # the seat of each state: Istanbul, Erbil, Baghdad, Isfahan, Moscow, Krakow, Berlin, Paris, London, Damascus
-# (a few stand a little off their true spot so that neighbouring capitals do not crowd each other)
+# (a few stand a little off their true spot: so that neighbouring capitals do not crowd each other, and so
+# that the whole town has ground under it — Istanbul stands on the European shore beside the Bosphorus and
+# the Marmara, the coastline is never filled in to make room)
 CAPITALS = {
-    "turk": ((28.1, 41.3), 1.2),
+    "turk": ((26.28, 41.9), 1.2),
     "kurdistan": ((44.0, 36.2), 1.0),
-    "irak": ((44.3, 33.1), 0.7),
+    "irak": ((44.77, 33.1), 0.7),
     "iran": ((51.7, 32.65), 1.8),
     "rus": ((37.6, 55.75), 1.0),
     "lehistan": ((21.8, 51.0), 1.0),
     "alman": ((11.0, 51.3), 1.2),
     "fransa": ((2.3, 46.9), 1.0),
-    "ingiliz": ((-1.4, 52.5), 1.0),
-    "arap": ((36.4, 33.5), 1.2),
+    "ingiliz": ((-2.22, 52.67), 1.0),
+    "arap": ((37.13, 33.42), 1.2),
 }
 
 ROADS = [
@@ -345,7 +347,7 @@ ROADS = [
     [(44.3, 33.1), (46.0, 33.5), (48.5, 34.0), (51.7, 32.65)],
     [(44.0, 36.2), (40.5, 36.4), (37.5, 36.2), (36.4, 34.4), (36.4, 33.5), (35.3, 31.9), (33.6, 30.7), (31.3, 30.0)],
     # Europe: the Balkan road, the way on to Berlin and Paris, the road to Moscow, the English north road
-    [(28.75, 41.12), (26.55, 41.68), (23.3, 42.7), (20.45, 44.82), (19.05, 47.5), (21.8, 51.0)],
+    [(26.28, 41.9), (23.3, 42.7), (20.45, 44.82), (19.05, 47.5), (21.8, 51.0)],
     [(21.8, 51.0), (16.5, 51.3), (11.0, 51.3)],
     [(11.0, 51.3), (7.0, 50.2), (4.0, 48.8), (2.3, 46.9)],
     [(21.8, 51.0), (24.0, 52.3), (28.0, 54.0), (32.0, 54.8), (37.6, 55.75)],
@@ -405,6 +407,27 @@ def samples(rivers):
             for pt in ((a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8) for k in range(9))]
 
 
+#: sites by the shore moved a little inland, so that the castle stands on ground (game units; read off the
+#: terrain, whose coast is rougher than the outlines here)
+NUDGED = {
+    "İşkodra": (-48.34, -44.23),
+    "Palermo": (-54.71, -23.9), "Van": (7.96, -26.59), "Kuveyt": (16.93, 12.58), "Katif": (23.09, 23.77),
+    "Bakü": (21.03, -34.58), "Aberdeen": (-76.27, -91.31), "İskenderiye": (-28.58, 4.23), "Asvan": (-20.0, 32.27),
+    "Carcassonne": (-69.63, -43.63), "Atina": (-44.57, -25.83), "Köstence": (-34.15, -50.93), "Dimyat": (-24.84, 4.11),
+    "Nantes": (-74.72, -63.97), "Barselona": (-70.29, -39.79), "Roma": (-55.61, -41.81), "Floransa": (-57.66, -48.96),
+    "Riga": (-41.77, -89.49), "Varna": (-36.3, -46.45), "Stockholm": (-51.67, -96.1), "Hürmüz": (36.04, 19.11),
+    "Yenbu": (-8.26, 29.67), "Selanik": (-45.46, -35.95), "Derbent": (18.93, -40.93), "Napoli": (-53.41, -37.23),
+    "Kırşehir": (-17.9, -28.25), "Harput": (-7.1, -30.51), "Kefe": (-15.9, -55.77), "Astrahan": (19.16, -59.5),
+    "Bordeaux": (-72.01, -53.41), "Ahlat": (4.07, -30.11), "Humus": (-12.06, -13.09), "Reşt": (23.09, -21.23),
+    "Amiens": (-67.87, -71.22), "Urfa": (-5.66, -21.19), "Venedik": (-57.29, -56.65), "Bitlis": (2.98, -25.62),
+    "Akabe": (-14.64, 9.99), "Bari": (-51.66, -34.2), "Sinop": (-16.1, -39.96), "Cenova": (-61.68, -52.68),
+    "Amsterdam": (-64.8, -76.59), "Afyonkarahisar": (-29.48, -25.81), "Yanya": (-46.25, -31.91), "Buşehr": (28.95, 14.46),
+    "Adana": (-16.19, -21.04), "Königsberg": (-45.65, -83.14), "İzmir": (-36.04, -26.33), "York": (-74.63, -84.12),
+    "Antalya": (-28.09, -21.47), "Samarra": (5.19, -11.81), "Bursa": (-32.75, -33.13), "Kerbela": (5.79, 0.03),
+    "Gdansk": (-49.61, -81.8), "Gürgan": (33.07, -20.48),
+}
+
+
 def open_ground(p, poly, waters):
     x0, z0, x1, z1 = VISIBLE
     return (x0 <= p[0] <= x1 and z0 <= p[1] <= z1 and inside(p, poly) and not any(inside(p, w) for w in waters)
@@ -459,6 +482,7 @@ def build():
     ridges = [(h, w, line(points)) for h, w, points in RIDGES]
     islands = [line(i) for i in ISLANDS]
     sites, names = castle_sites(capitals, seas, lakes, islands, rivers, ridges, [line(r) for r in ROADS])
+    sites = [list(NUDGED.get(name, site)) for name, site in zip(names, sites)]
     keys = list(capitals)
     for i, a in enumerate(keys):
         for b in keys[i + 1:]:

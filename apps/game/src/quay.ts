@@ -85,7 +85,7 @@ export function lay(blocks: Block[]): void {
 export const standAt = (data: TerrainData, x: number, z: number): number => Math.max(heightAt(data, x, z), laid.get(cellOf(x, z)) ?? -Infinity);
 
 /** how far from its heart a capital's town reaches at a level: tents, then houses, then walls (kingdoms.py) */
-const townRadius = (level: number): number => (level >= 4 ? 4.7 : level >= 2 ? 4.3 : 3.3);
+const townRadius = (level: number): number => (level >= 4 ? 4.55 : level >= 2 ? 4.3 : 3.3);
 
 /** The ground of a capital: the town round its seat, and the road out of its front to the gate. */
 export function townFootings(x: number, y: number, z: number, level: number): Footing[] {

@@ -92,14 +92,8 @@ def zone(x, z, spots, sharp=2):
 KINGDOM_ORDER = ("turk", "kurdistan", "irak", "iran", "rus", "lehistan", "alman", "fransa", "ingiliz", "arap")
 
 
-#: what stands on the map stands dry: a capital this far from its heart, a castle or a camp this far
+#: rivers keep this far off: from the heart of a capital, and from a castle or a camp
 TOWN_GROUND, POST_GROUND = 5.1, 1.45
-
-#: straits the new land would close, dug again round the buildings: the Bosphorus, and one in the North Sea
-STRAITS = [[(-30.3, -44.0), (-29.1, -40.6), (-29.2, -37.2), (-31.0, -34.6), (-31.1, -32.4), (-32.4, -30.2),
-            (-34.4, -30.8), (-35.4, -32.4), (-37.8, -33.2), (-40.4, -34.4)],
-           [(-59.4, -84.8), (-59.4, -88.0)]]
-
 
 def meander(X, Z):
     return fbm(X, Z, 0.14, 3, 51.0) * 0.9, fbm(X, Z, 0.14, 3, 57.0) * 0.9
@@ -119,12 +113,12 @@ def way_round(start, end, rounds, beside, cell=0.25, margin=9.0):
     under = np.zeros(X.shape)
     for c, need in rounds:
         d = np.hypot(X - c[0], Z - c[1])
-        # never under the walls, and as far from the ground round them as the gaps allow
-        under = np.maximum(under, np.maximum(np.clip((need + 0.2 - d) / 0.3, 0, 1) * 40, np.clip((need + 1.3 - d) / 1.3, 0, 1) * 6))
+        # never under the walls, and a little way off the ground round them where the gaps allow
+        under = np.maximum(under, np.maximum(np.clip((need + 0.2 - d) / 0.3, 0, 1) * 40, np.clip((need + 0.9 - d) / 0.9, 0, 1) * 2.5))
     off = np.full(X.shape, 1e9)
     for point in beside:
         off = np.minimum(off, np.hypot(X - point[0], Z - point[1]))
-    price = (1 + under + 0.25 * off).tolist()
+    price = (1 + under + 0.8 * off).tolist()
     first = tuple(int(v) for v in np.round((start - lo) / cell))
     last = tuple(int(v) for v in np.round((end - lo) / cell))
     best, back, queue = {first: 0.0}, {}, [(0.0, 0.0, first)]
@@ -147,7 +141,7 @@ def way_round(start, end, rounds, beside, cell=0.25, margin=9.0):
         path.append(lo + np.array(node, float) * cell)
         node = back[node]
     path = np.array([start] + path[::-1][:-1] + [end])
-    for _ in range(4):
+    for _ in range(12):
         path[1:-1] = path[1:-1] * 0.5 + (path[:-2] + path[2:]) * 0.25
     return path
 
@@ -286,12 +280,10 @@ def build():
         plot_d = np.minimum(plot_d, d)
 
     fort_d = np.full(X.shape, 1e9)
-    fort_levels = []
     for gx_, gz_ in WORLD["castleSites"]:
         d = np.hypot(X - gx_, Z - gz_)
         level = max(0.45, float(np.median(h[d < 2.0])))
         h = mix(h, level, smoothstep(2.6, 1.3, d))
-        fort_levels.append((gx_, gz_, level))
         fort_d = np.minimum(fort_d, d)
 
     # rivers are painted on the ground by the client; here they only shape a shallow valley
@@ -314,23 +306,11 @@ def build():
         h = np.where(shore < 1.6, mix(np.minimum(h, -0.08), h, smoothstep(0, 1.6, shore)), h)
         h = np.where(shore < 0, np.minimum(h, -0.45 - np.minimum(0.8, -shore * 0.5)), h)
 
-    # nothing stands in water: by the sea or a lake the shore is drawn out under towns and castles
-    ragged = np.maximum(0, fbm(X, Z, 0.35, 3, 73.0))
+    # a town stands on level ground up to the water's edge. The coast itself is never filled in: a town or a
+    # castle that does not fit where it is, is moved (geography.py)
     for cap in capitals.values():
-        w = smoothstep(TOWN_GROUND + 0.8, TOWN_GROUND, np.hypot(X - cap["x"], Z - cap["z"]) - ragged)
-        h = np.where(w > 0, np.maximum(h, mix(h, cap["height"], w)), h)
-    for gx_, gz_, level in fort_levels:
-        w = smoothstep(POST_GROUND + 1.0, POST_GROUND + 0.3, np.hypot(X - gx_, Z - gz_) - ragged)
-        h = np.where((w > 0) & (h < 0.35), np.maximum(h, mix(h, level, w)), h)
-    under = np.zeros(X.shape, bool)
-    for cap in capitals.values():
-        under |= np.hypot(X - cap["x"], Z - cap["z"]) < TOWN_GROUND - 0.4
-    for gx_, gz_, _ in fort_levels:
-        under |= np.hypot(X - gx_, Z - gz_) < POST_GROUND + 0.1
-    for strait in STRAITS:
-        d, _ = polyline_distance(X, Z, catmull(strait, 8))
-        h = np.where((d < 0.7) & ~under, np.minimum(h, -0.4), h)
-        h = np.where((d >= 0.7) & (d < 1.2) & ~under, np.minimum(h, mix(0.05, h, smoothstep(0.7, 1.2, d))), h)
+        w = smoothstep(TOWN_GROUND + 0.8, TOWN_GROUND, np.hypot(X - cap["x"], Z - cap["z"]))
+        h = np.where((w > 0) & (h >= 0.06), np.maximum(h, mix(h, cap["height"], w)), h)
 
     # ---- colours -------------------------------------------------------
     gz, gx = np.gradient(h, step)
