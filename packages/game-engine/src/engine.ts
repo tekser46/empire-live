@@ -11,6 +11,7 @@ import {
   fortName,
   isCastle,
   MAX_LEVEL,
+  PACES,
   PALACE_LEVEL,
   levelFor,
   stageName,
@@ -65,6 +66,8 @@ export interface EngineOptions {
   prices?: unknown;
   /** attack and defence of each kind of soldier, when the panel has changed them */
   units?: unknown;
+  /** what viewers' points are multiplied by (PACES) */
+  pace?: number;
   /** the game as a month left it, just before every state starts again */
   onMonthEnd?: (state: EngineState, record: SeasonRecord) => void;
 }
@@ -74,6 +77,14 @@ const dateKey = (t: number): string => {
   const d = new Date(t);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 };
+
+const validPace = (pace: unknown): number => PACES.find((p) => p === pace) ?? 1;
+
+/** The next like goal: about three minutes' worth at the rate the last one filled, in steps of 500. */
+export function nextLikeGoal(perMinute: number, previous: number): number {
+  const wanted = Math.min(previous * 3, perMinute * R.LIKE_GOAL_MINUTES);
+  return Math.max(R.LIKE_GOAL_MIN, Math.round(wanted / 500) * 500);
+}
 
 const TOURNAMENT_ORDER: TournamentType[] = ['trade', 'construction', 'gathering', 'technology'];
 
@@ -141,9 +152,17 @@ export class GameEngine {
   private stats: UnitStats;
 
   private readonly onMonthEnd: EngineOptions['onMonthEnd'];
+  private pace: number;
+  private followers: string[] = [];
+  private nextThanks = 0;
+
+  setPace(pace: unknown): number {
+    return (this.pace = validPace(pace));
+  }
 
   constructor(options: EngineOptions = {}) {
     this.onMonthEnd = options.onMonthEnd;
+    this.pace = validPace(options.pace);
     this.prices = R.priceTable(options.prices);
     this.stats = R.unitStats(options.units);
     this.now = options.now ?? Date.now;
@@ -201,6 +220,7 @@ export class GameEngine {
           this.grant(player, 25);
           this.achieve(player, 'Destekçi');
           if (player.citizen) this.kingdom(player.kingdom!).population += 3;
+          this.followers.push(player.nickname);
           this.log(`${player.nickname} yayını takip etti`, player.kingdom);
         }
         break;
@@ -666,6 +686,8 @@ export class GameEngine {
     for (let i = 0; i < Math.min(count, R.LIKES_PER_MINUTE_CAP); i++) if (this.likeLimiter.allow(player.id, t)) accepted++;
     this.state.totalLikes += count;
     player.likes += count;
+    // every like fills the shared goal, with or without a country
+    if (accepted) this.cheer(accepted, t);
     if (!player.kingdom) {
       if (this.ready('choose-hint', 45_000, t))
         this.emit({ kind: 'card', title: 'Beğenin boşa gitmesin', lines: [`Ülkeni yaz: ${KINGDOM_WORDS}`], user: this.publicUser(player) });
@@ -688,6 +710,41 @@ export class GameEngine {
     if (!packs) return;
     this.grant(player, packs);
     this.produce(this.kingdom(player.kingdom), { food: 5 * packs, gold: 3 * packs });
+  }
+
+  private likeGoal(t: number) {
+    return (this.state.likeGoal ??= { target: R.LIKE_GOAL_MIN, count: 0, since: t, checked: t });
+  }
+
+  /** Fills the goal; when it is full every state in play is reinforced alike, and a new goal begins. */
+  private cheer(likes: number, t: number): void {
+    const goal = this.likeGoal(t);
+    goal.count += likes;
+    if (goal.count < goal.target) return;
+    const states = KINGDOM_IDS.filter((id) => this.members(id, t).active > 0);
+    for (const id of states) this.war.recruit(id, armyOf({ soldier: R.LIKE_GOAL_SOLDIERS }), undefined, false);
+    this.announce(lines(this.lang).likeGoal(goal.target, states.length ? R.LIKE_GOAL_SOLDIERS : 0));
+    this.emit({ kind: 'likegoal', target: goal.target });
+    const minutes = Math.max(0.25, (t - goal.since) / 60_000);
+    this.state.likeGoal = { target: nextLikeGoal(goal.target / minutes, goal.target), count: 0, since: t, checked: t };
+  }
+
+  /** A goal the viewers now here cannot reach is brought closer. */
+  private tickLikeGoal(t: number): void {
+    const goal = this.likeGoal(t);
+    if (t - goal.checked < R.LIKE_GOAL_STALE_MS) return;
+    const perMinute = goal.count / Math.max(1, (t - goal.since) / 60_000);
+    goal.target = Math.min(goal.target, Math.ceil((goal.count + nextLikeGoal(perMinute, goal.target)) / 500) * 500);
+    goal.checked = t;
+  }
+
+  /** Followers are thanked together, so that a rush of them is one line. */
+  private tickThanks(t: number): void {
+    if (!this.followers.length || t < this.nextThanks) return;
+    this.nextThanks = t + 8_000;
+    const names = this.followers.filter((name) => name !== 'Gizli Yurttaş').slice(-3);
+    this.emit({ kind: 'thanks', names, count: this.followers.length });
+    this.followers = [];
   }
 
   private voteAlliance(player: Player, target: string, t: number): void {
@@ -766,6 +823,8 @@ export class GameEngine {
     this.checkLeader();
     this.tickTips(t);
     this.tickGreetings(t);
+    this.tickThanks(t);
+    this.tickLikeGoal(t);
   }
 
   /** Newcomers are welcomed together, not one by one. */
@@ -797,9 +856,10 @@ export class GameEngine {
     this.war.recruit(id, armyOf({ soldier: due }), undefined, false);
   }
 
+  /** Points earned by viewers' support, at the pace the panel set. */
   private earn(id: KingdomId, points: number): void {
     const k = this.kingdom(id);
-    k.points += points;
+    k.points += points * this.pace;
     this.grow(k);
   }
 
@@ -910,7 +970,8 @@ export class GameEngine {
       const slot = k.buildings.length;
       k.buildings.push({ id: this.state.nextId++, type: R.BUILD_PLAN[slot % R.BUILD_PLAN.length], slot, progress: 0.05 });
     }
-    this.earn(id, Math.max(0, LEVEL_POINTS[k.level] - k.points));
+    k.points = Math.max(k.points, LEVEL_POINTS[k.level]);
+    this.grow(k);
   }
 
   private startBuilding(k: Kingdom): Building | undefined {
@@ -1261,6 +1322,10 @@ export class GameEngine {
       }
     }
     state.tournament.endsAt += gap;
+    if (state.likeGoal) {
+      state.likeGoal.since += gap;
+      state.likeGoal.checked += gap;
+    }
     for (const alliance of state.alliances) alliance.endsAt += gap;
     state.savedAt = this.now();
   }
@@ -1518,6 +1583,7 @@ export class GameEngine {
       this.players.delete(player.id);
       this.state.players.splice(this.state.players.findIndex((p) => p.id === player.id), 1);
       this.newcomers = this.newcomers.filter((name) => name !== player.nickname);
+      this.followers = this.followers.filter((name) => name !== player.nickname);
       this.war.forget(player.id);
       for (const id of KINGDOM_IDS) if (this.state.courts[id]?.some((s) => s.id === player.id)) this.reseat(id, t);
     }
@@ -1615,6 +1681,7 @@ export class GameEngine {
       topPlayers,
       feed: this.feed.slice(0, 6),
       totals: { players: this.players.size, likes: this.state.totalLikes },
+      likeGoal: { count: this.state.likeGoal?.count ?? 0, target: this.state.likeGoal?.target ?? R.LIKE_GOAL_MIN, soldiers: R.LIKE_GOAL_SOLDIERS },
     };
   }
 }

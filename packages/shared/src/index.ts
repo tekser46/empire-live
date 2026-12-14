@@ -650,6 +650,8 @@ export interface Snapshot {
   topPlayers: PlayerSummary[];
   feed: FeedItem[];
   totals: { players: number; likes: number };
+  /** the like goal everybody on the stream fills together */
+  likeGoal: { count: number; target: number; soldiers: number };
   /** set on the copy sent to people watching on the web */
   spectator?: boolean;
 }
@@ -679,6 +681,9 @@ export function armyByKind(snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot)
   return armyOf(Object.fromEntries(UNIT_KINDS.map((unit) => [unit, Math.round(armies.reduce((sum, a) => sum + a[unit], 0))])));
 }
 
+/** How much the panel may multiply the points viewers earn, so that a small stream sees its map change. */
+export const PACES = [1, 2, 5, 10] as const;
+
 /** One-off visual events. Ongoing state travels in the Snapshot. */
 export type Fx = { id: number; ts: number } & (
   /** `minor`: everyday news, shown but not read aloud */
@@ -686,6 +691,10 @@ export type Fx = { id: number; ts: number } & (
   | { kind: 'announce'; text: string; kingdom?: KingdomId; minor?: boolean; live?: boolean }
   /** viewers who have just arrived, to be welcomed */
   | { kind: 'greet'; names: string[]; count: number }
+  /** viewers who have just followed, to be thanked */
+  | { kind: 'thanks'; names: string[]; count: number }
+  /** the stream's shared like goal has been filled */
+  | { kind: 'likegoal'; target: number }
   /** a viewer asked how the game is played */
   | { kind: 'help'; user: LiveUser }
   /** the host saying something aloud; `comment` marks its own remarks, not the game's news */
@@ -741,6 +750,8 @@ export interface AdminState {
   spectators?: number;
   /** viewers kept out of the game, newest first */
   banned: BannedViewer[];
+  /** what viewers' points are multiplied by */
+  pace: number;
 }
 
 /** A viewer kept out of the game for typing code. */

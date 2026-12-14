@@ -135,3 +135,11 @@
 - [x] Kod yazan izleyici otomatik engellenir; panelde liste ve engel kaldırma
 - [x] Testler: motor 112, sunucu 12; deneme sunucusunda uçtan uca denendi
 - [ ] İnternet üzerinden deneme yapılmadı; aydınlatma metni yazılmadı
+
+## 2026-12-14 — yayıncı sesi, beğeni hedefi, takip teşekkürü, yayın hızı
+- [x] Spiker TikTok yayıncısı üslubunda (örnek ses üretildi)
+- [x] Takipçi/beğeni analizi ve oyun motorunda simülasyon (`docs/BUYUME-ANALIZI.md`)
+- [x] Ortak beğeni hedefi çubuğu, “takip et” satırı, takip teşekkürü, panelde puan çarpanı
+- [x] `pnpm kurallar` düzeltildi (altın ekonomisinden beri çalışmıyordu)
+- [x] Testler: motor 116, sunucu 12; deneme sunucusunda ekranda denendi
+- [ ] Gerçek yayında etkisi ölçülmedi; en çok beğenenler listesi ve yayın sayaçları yapılmadı

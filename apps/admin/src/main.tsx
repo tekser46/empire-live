@@ -1,4 +1,4 @@
-import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, TROOP_GROUPS, GIFTS as GIFT_LIST, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminDenial, type AdminState, type Snapshot } from '@empire/shared';
+import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, PACES, TROOP_GROUPS, GIFTS as GIFT_LIST, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminDenial, type AdminState, type Snapshot } from '@empire/shared';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
@@ -140,6 +140,21 @@ function App() {
           <p className="note">
             Bağlantı resmi olmayan <code>tiktok-live-connector</code> ile yapılır; TikTok şartları otomatik erişimi yasaklar. Ayrıntı: docs/TIKTOK.md
           </p>
+        </section>
+
+        <section>
+          <h2>Küçük yayın hızı</h2>
+          <p className="note">
+            İzleyicilerin kazandığı puan (beğeni, paylaşım, hediye) bu sayıyla çarpılır; az izleyicili yayında kale ve seviyeler daha erken gelir. Altın ve asker
+            fiyatları değişmez.
+          </p>
+          <div className="buttons">
+            {PACES.map((pace) => (
+              <button type="button" key={pace} className={admin?.pace === pace ? 'on' : 'ghost'} onClick={() => send('admin:pace', { pace })}>
+                ×{pace}
+              </button>
+            ))}
+          </div>
         </section>
 
         <section>

@@ -119,6 +119,8 @@ function Banners() {
   const quest = useSnapshot((s) => s?.quest);
   const card = useQueue((fx) => (fx.kind === 'card' ? fx : null), 4200);
   const watching = useSnapshot((s) => s?.spectator);
+  const goal = useSnapshot((s) => s?.likeGoal);
+  const thanks = useQueue((fx) => (fx.kind === 'thanks' ? fx : null), 6000);
   return (
     <div className="banners">
       {/* only on the web copy: the broadcast never carries it, nor any address */}
@@ -131,6 +133,22 @@ function Banners() {
           <a href="/kurallar" target="_blank" rel="noreferrer">
             Kurallar
           </a>
+        </div>
+      )}
+      {goal && (
+        <div className="likegoal">
+          <i style={{ width: `${Math.min(100, (goal.count / goal.target) * 100)}%` }} />
+          <span>
+            ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca her devlete {goal.soldiers} asker
+          </span>
+          <span>➕ Takip et, savaşları kaçırma</span>
+        </div>
+      )}
+      {thanks && (
+        <div key={thanks.id} className="thanks">
+          💙 Takip için teşekkürler{thanks.names.length ? ', ' : ''}
+          <b>{thanks.names.join(', ')}</b>
+          {thanks.count > thanks.names.length && thanks.names.length ? ` ve ${thanks.count - thanks.names.length} kişi` : ''}!
         </div>
       )}
       <WarBoard />

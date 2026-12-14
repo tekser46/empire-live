@@ -83,6 +83,12 @@ export function giftEffect(name: string, coins: number): GiftEffect {
 // to resources, civilisation level or tournaments.
 
 export const LIKES_PER_SOLDIER = 3;
+/** The stream's shared like goal: its smallest size, how long it should take, and what it brings. */
+export const LIKE_GOAL_MIN = 500;
+export const LIKE_GOAL_MINUTES = 3;
+export const LIKE_GOAL_SOLDIERS = 100;
+/** a goal out of reach is brought closer after this long */
+export const LIKE_GOAL_STALE_MS = 10 * 60_000;
 export const SHARE_SOLDIERS = 10;
 export const SHARE_CANNONS = 1;
 

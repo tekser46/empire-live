@@ -29,7 +29,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Ekran: dikey (TikTok) ve geniş pencerede yatay masaüstü görünümü
 - Savaş hesabı: birim başına saldırı/savunma (`UNITS`); sur ayaktayken savunan 2 kat; 10 top = 1 gedik (5 sn),
   100 gedikte sur yıkılır; büyük taarruz `!ordugah` + `saldır`
-- OpenAI ile Türkçe spiker (`gpt-live-1.1`, ücretli, kullanıcı onayladı)
+- OpenAI ile Türkçe spiker (`gpt-live-1.1`, ücretli, kullanıcı onayladı); TikTok yayıncısı üslubu, hediye istemez
+- Ortak beğeni hedefi (her beğeni sayılır; dolunca oyundaki her devlete 100 asker, hedef beğeni hızına göre
+  büyür), takip edene toplu teşekkür, panelde puan çarpanı ×1/2/5/10 (`pace`, varsayılan ×1)
+- Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - Eski kayıtlar açılışta taşınır (`GameEngine.migrate`); sunucu kapalıyken süreler işlemez
 
 Not: seviye yapılarının çizimleri kullanıcıya gösterildi ama açık bir “onaylıyorum” gelmeden oyuna alındı;

@@ -96,6 +96,8 @@ export interface EngineState extends WarState {
   players: Player[];
   /** a season is a calendar month; `date` is the day last seen, "2026-12-14" */
   season: { number: number; startedAt: number; month?: string; date?: string };
+  /** the shared like goal: `since` when it began, `checked` when it was last brought closer */
+  likeGoal?: { target: number; count: number; since: number; checked: number };
   /** viewers kept out of the game for typing code, newest first */
   banned?: BannedViewer[];
   /** how each past month ended, newest first */

@@ -288,6 +288,11 @@ export function Effects() {
         queue.current.push(fx);
         queue.current.sort((a, b) => DURATION[b.effect] - DURATION[a.effect]);
         if (!busy.current) next();
+      } else if (fx.kind === 'likegoal') {
+        // the shared like goal is everybody's: fireworks over every capital
+        const salute: Timed[] = KINGDOM_IDS.map((kingdom, i) => ({ id: -(fx.id * 100 + i), kind: 'celebrate', kingdom }));
+        setMoments((list) => [...list.slice(-3), ...salute]);
+        later(() => setMoments((list) => list.filter((m) => !salute.includes(m))), 7);
       } else if (fx.kind === 'levelup' || fx.kind === 'celebrate' || fx.kind === 'throne') {
         const moment = { id: fx.id, kind: fx.kind, kingdom: fx.kingdom };
         setMoments((list) => [...list.slice(-3), moment]);

@@ -25,7 +25,7 @@ import {
 } from '@empire/shared';
 import { rules as R } from '@empire/game-engine';
 
-export function rulesPage(priceRows: PriceRow[], stats: UnitStats): string {
+export function rulesPage(priceRows: PriceRow[], stats: UnitStats, pace = 1): string {
 const n = (value: number) => value.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const minutes = (ms: number) => Math.round(ms / 60_000);
 const days = (ms: number) => Math.round(ms / R.DAY_MS);
@@ -187,8 +187,9 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   <ol class="steps">
     <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır.</li>
     <li><b>Kod yazmak yasak.</b> Adında ya da yorumunda kod (betik, etiket, sorgu) yazan izleyici oyundan engellenir; beğenisi ve hediyesi sayılmaz.</li>
-    <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
-    <li><b>Hediye gönder.</b> Her jeton devletinin hazinesine ${GOLD_PER_COIN} altın ve ${R.POINTS.perCoin} puan yazar. Askeri hazineden <b>hükümdar</b> alır.</li>
+    <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes * pace} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
+    <li><b>Beğeni hedefi.</b> Yayındaki herkesin beğenisi tek çubuğu doldurur. Dolunca oyundaki her devlete ${R.LIKE_GOAL_SOLDIERS} asker gelir ve yeni hedef başlar.</li>
+    <li><b>Hediye gönder.</b> Her jeton devletinin hazinesine ${GOLD_PER_COIN} altın ve ${R.POINTS.perCoin * pace} puan yazar. Askeri hazineden <b>hükümdar</b> alır.</li>
     <li><b>Yayını paylaş.</b> ${R.SHARE_SOLDIERS} asker ve ${R.SHARE_CANNONS} top (10 dakikada bir).</li>
     <li><b>${n(BEYLIK_COINS)} jetonluk hediye</b> (biriktirerek de olur) adına bir garnizon kurar. ${CASTLE_GARRISONS} garnizon bir kale eder; bir kaleye en çok garnizonu veren kimse kale onun adını taşır.</li>
   </ol>

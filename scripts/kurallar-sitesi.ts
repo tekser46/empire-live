@@ -9,12 +9,12 @@ import { rules as R } from '../packages/game-engine/src/index';
 import { rulesPage } from '../apps/server/src/rules-page';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-let settings: { gifts?: unknown; units?: unknown } = {};
+let settings: { prices?: unknown; units?: unknown; pace?: number } = {};
 try {
   settings = JSON.parse(readFileSync(join(root, 'data', 'settings.json'), 'utf8'));
 } catch {
   /* nothing changed in the panel: the standard tables */
 }
 const out = join(root, 'docs', 'kurallar.html');
-writeFileSync(out, rulesPage(R.giftTable(settings.gifts), R.unitStats(settings.units)));
+writeFileSync(out, rulesPage(R.priceTable(settings.prices), R.unitStats(settings.units), settings.pace));
 console.log(`Kurallar sitesinin kopyası yazıldı: ${out}`);

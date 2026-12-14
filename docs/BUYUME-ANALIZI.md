@@ -39,6 +39,8 @@ karşılık ise gerçek kurallardır.
 Bu ancak gerçek yayında ölçülür.
 
 ## Öneriler (önem sırasıyla)
+**Durum (aynı gün):** 2, 3 ve 4 oyuna eklendi (puan çarpanı panelde, varsayılan ×1). Yukarıdaki “bugün” tablosu
+ve simülasyon, eklemelerden önceki oyunu anlatır. 1, 5, 6 ve 7 yapılmadı.
 1. **Kameraya çıkın.** TikTok, yayıncının ekranda görünmesini öneriyor; yüzsüz yayının düşük etkileşimli ya da
    kayıt sayılabileceğini yazıyor. OBS'te küçük bir kamera penceresi; oyun ekranında ona yer açılabilir.
 2. **Küçük yayın hızı.** Panelden puan çarpanı. Az izleyicili yayında harita bir saat boyunca hiç değişmiyor;

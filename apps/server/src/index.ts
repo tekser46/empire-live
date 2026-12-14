@@ -48,7 +48,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !adminPassword) {
 const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
 const store = new JsonFileStore<EngineState>(stateFile);
 /** what the panel switches, kept beside the save */
-type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats };
+type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number };
 const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
 const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
 let saved: EngineState | undefined;
@@ -84,6 +84,7 @@ function createEngine(state?: EngineState): GameEngine {
     state,
     prices: settings.prices,
     units: settings.units,
+    pace: settings.pace,
     // the game's data lives a month: the one just ended is kept until the next one ends
     onMonthEnd: (ending, record) => {
       void new JsonFileStore<EngineState>(join(dirname(stateFile), 'gecen-ay.json')).save(ending);
@@ -138,7 +139,7 @@ const tiktok = new TikTokLiveAdapter(
 function page(pathname: string): Page | undefined {
   const headers = { 'content-type': MIME['.html']!, 'cache-control': 'no-store' };
   // the players' rules, written afresh so that they always show the prices now in force
-  if (pathname === '/kurallar' || pathname === '/kurallar/') return { headers, body: rulesPage(engine.priceRows(), engine.unitStats()) };
+  if (pathname === '/kurallar' || pathname === '/kurallar/') return { headers, body: rulesPage(engine.priceRows(), engine.unitStats(), settings.pace) };
   if (pathname === '/sampiyonlar' || pathname === '/sampiyonlar/')
     // viewers' names are on it: no script may run on the panel's own origin
     return { headers: { ...headers, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" }, body: championsPage(engine.monthRecord(), engine.records()) };
@@ -202,6 +203,7 @@ function adminState(): AdminState {
     aiVoice: settings.aiVoice,
     spectators: spectators?.count(),
     banned: engine.banned().slice(0, 100),
+    pace: settings.pace ?? 1,
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
@@ -272,6 +274,11 @@ io.on('connection', (socket: Socket) => {
   });
   command('admin:sim', (p: SimRequest) => simulator.send(p));
   command('admin:auto', (p) => simulator.setAuto(Boolean(p.on), Number(p.rate) || simulator.rate));
+  command('admin:pace', async (p) => {
+    settings.pace = engine.setPace(Number(p.pace));
+    await settingsStore.save(settings);
+    log('info', 'oyun', `Puan çarpanı ×${settings.pace}`);
+  });
   command('admin:speed', (p) => {
     speed = Math.min(20, Math.max(1, Number(p.speed) || 1));
   });

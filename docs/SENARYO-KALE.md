@@ -241,3 +241,11 @@ Adında ya da yorumunda kod yazan (sayfa etiketi, betik, şablon ya da veritaban
 kendiliğinden engellenir: beğenisi, yorumu ve hediyesi sayılmaz, divan sırası ve kalelerdeki adı başkasına
 geçer. Yayında adı ve yazdığı gösterilmeden tek satırlık duyuru çıkar. Panelde “Engellenenler” listesinden
 engel kaldırılır. TikTok yayınından çıkarmak yayıncının TikTok’taki engelleme düğmesiyle olur.
+
+## 20. Beğeni hedefi, takip ve yayın hızı
+- **Ortak beğeni hedefi:** ülke yazsın yazmasın herkesin beğenisi tek çubuğu doldurur (izleyici başına dakikada
+  en çok 120). Dolunca oyundaki (aktif halkı olan) her devlete 100 asker gelir, havai fişek atılır. İlk hedef 500;
+  sonraki, yaklaşık 3 dakikada dolacak biçimde büyür (en çok 3 kat). 10 dakika dolmazsa hedef yaklaştırılır.
+- **Takip:** ekranda “Takip et” satırı; takip edenlere adlarıyla toplu teşekkür (ekran ve spiker). Oyun avantajı
+  verilmez.
+- **Puan çarpanı:** panelden ×1, ×2, ×5 ya da ×10. İzleyiciden gelen bütün puanlar çarpılır; altın değişmez.

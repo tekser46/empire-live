@@ -32,6 +32,11 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 .quest { font-size: 21px; background: var(--panel); border: 2px dashed; border-radius: 12px; padding: 6px 18px; }
 .watching { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 24px; background: var(--panel); border: 2px solid var(--line); border-radius: 30px; padding: 6px 24px; }
 .watching a { color: var(--gold); pointer-events: auto; }
+.likegoal { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 26px; font-size: 22px; background: var(--panel); border: 2px solid var(--line); border-radius: 26px; padding: 5px 24px; }
+.likegoal i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(190, 40, 80, 0.75), rgba(240, 90, 110, 0.55)); transition: width 0.4s ease-out; }
+.likegoal span { position: relative; white-space: nowrap; }
+.likegoal b { font-variant-numeric: tabular-nums; }
+.thanks { font-family: var(--serif); font-size: 28px; text-align: center; background: linear-gradient(100deg, rgba(24, 66, 130, 0.95), rgba(16, 20, 40, 0.95)); border: 2px solid #6fb4ff; border-radius: 40px; padding: 10px 30px; animation: drop 0.5s ease-out; }
 
 .maplabel { display: flex; flex-direction: column; align-items: center; white-space: nowrap; background: rgba(14, 18, 30, 0.8); border: 2px solid; border-radius: 12px; padding: 3px 14px 5px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .maplabel b { font-family: var(--serif); font-size: 21px; }

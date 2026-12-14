@@ -100,6 +100,12 @@ const GREETINGS = [
   (who: string) => `Selam ${who}! Sizce taht kimin olacak? En çok destek veren hükümdar oluyor, ona göre!`,
 ];
 
+const THANKS = [
+  (who: string) => `Takip için teşekkürler ${who}! Aramıza hoş geldiniz.`,
+  (who: string) => `${who}, takip geldi, sağ olun! Savaşları artık kaçırmazsınız.`,
+  (who: string) => `Eyvallah ${who}, takibiniz için çok teşekkürler!`,
+];
+
 const EXPLANATIONS = [
   (who: string) =>
     `${who}, hemen anlatıyorum, çok kolay! Ülkeni yorumlara yaz. Beğen, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale eder. En çok destek veren hükümdar olur, askeri de o alır.`,
@@ -133,6 +139,7 @@ export function startHost(options: HostOptions) {
   let topic = Math.floor(Math.random() * TOPICS.length);
   let greeted = 0;
   let explained = 0;
+  let thanked = 0;
   let modelDown = false;
 
   const add = (text: string, priority: number, comment: boolean, repeat = priority >= 3 ? REPEAT_NEWS_MS : REPEAT_MS, ttl = STALE_MS) => {
@@ -224,6 +231,11 @@ export function startHost(options: HostOptions) {
         const others = fx.count - fx.names.length;
         const who = others > 0 ? `${fx.names.join(', ')} ve ${others} kişi` : fx.names.join(' ve ');
         add(GREETINGS[greeted++ % GREETINGS.length](who || 'yeni izleyiciler'), 2, true);
+      }
+      if (fx.kind === 'thanks') {
+        const others = fx.count - fx.names.length;
+        const who = others > 0 ? `${fx.names.join(', ')} ve ${others} kişi` : fx.names.join(' ve ');
+        add(THANKS[thanked++ % THANKS.length](who || 'yeni takipçiler'), 2, true);
       }
       if (fx.kind === 'help') add(EXPLANATIONS[explained++ % EXPLANATIONS.length](fx.user.nickname), 4, true);
     },
