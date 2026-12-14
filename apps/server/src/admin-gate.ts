@@ -4,11 +4,12 @@ import type { AdminDenial } from '@empire/shared';
 
 /**
  * A page elsewhere can point its own name at this machine and then talk to it as if it were its own.
- * Without a password, only requests that ask for this machine by its own name are answered. Names under
- * `.localhost` are reserved for this machine too: TikTok LIVE Studio refuses an address without a dot.
+ * Without a password, only requests that ask for this machine by its own name are answered.
+ * `oyun.example.com` is the name TikTok LIVE Studio is given, since it takes only addresses that end like a
+ * real one; the computer's hosts file points it here, and example.com is reserved, so nobody else can hold it.
  */
 export function ownHost(host: string | undefined, password: string): boolean {
-  return Boolean(password) || /^(([a-z0-9-]+\.)?localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host ?? '');
+  return Boolean(password) || /^(localhost|127\.0\.0\.1|\[::1\]|oyun\.example\.com)(:\d+)?$/i.test(host ?? '');
 }
 
 const TRIES = 5;
