@@ -246,4 +246,6 @@
 - [x] Spiker/bağırış/mikrofon konuşurken müzik ve efektler kısılır (bağırışta müziğin erken açılması düzeltildi)
 - [x] Testler: motor 136, sunucu 22, ekran 9; tarayıcıda denendi (mikrofon yapay sesle)
 - [ ] Gerçek mikrofonla denenmedi (kullanıcının izin vermesi gerekir)
-- [ ] Devletlere özgü müzik: aday arandı, indirme onayı bekliyor
+- [x] Devletlere özgü müzik: 10 parça indirildi (onaylı), öndeki devletinki çalıyor, atıflar eklendi
+- [x] Kutlamada futbol nidası ve “yapay zekâ sesi” yazısı kaldırıldı
+- [ ] Parçalar kulakla dinlenmedi: ses düzeyleri ölçümle eşitlendi

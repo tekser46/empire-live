@@ -348,7 +348,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   </ul>
 </section>
 </main>
-<footer>Empire Live’daki devletler kurgusal bir oyun evrenine aittir. Kurallar oyunun güncel sürümünden üretilmiştir.<br>Sesler: tezahürat Gregor Quendel (CC BY 4.0); müzik ve efektler RandomMind, Eldritch Grim, rubberduck, StarNinjas (CC0), OpenGameArt.org.</footer>
+<footer>Empire Live’daki devletler kurgusal bir oyun evrenine aittir. Kurallar oyunun güncel sürümünden üretilmiştir.<br>Müzik: “Old Road”, “Return of the Mummy”, “Mystery Bazaar”, “Ibn Al-Noor”, “Song of the Volga Boatmen”, “Angevin B”, “The Britons” – Kevin MacLeod (incompetech.com), <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. J. S. Bach, Brandenburg Konçertosu 2 – Vince DiMartino ve Lexington Bach Choir Orchestra, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noreferrer">CC BY 3.0</a>. Chopin, Askerî Polonez (Musopen, CC0) ve Sultan II. Abdülhamid marşı (eski plak, kamu malı): Wikimedia Commons.<br>Sesler: tezahürat Gregor Quendel (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>); öteki müzik ve efektler RandomMind, Eldritch Grim, rubberduck, StarNinjas (CC0), OpenGameArt.org.</footer>
 <script>
 const DATA = ${JSON.stringify(data)};
 const num = (v) => Math.round(v).toLocaleString('tr-TR');

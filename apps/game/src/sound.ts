@@ -3,6 +3,8 @@
  * free to use commercially (assets/sounds/CREDITS.md); the fanfares, coins and drums, and the stand-ins
  * while a recording is still on its way, are made here from oscillators and noise.
  */
+import type { KingdomId } from '@empire/shared';
+
 let context: AudioContext | undefined;
 let effects: GainNode;
 let music: GainNode;
@@ -318,11 +320,39 @@ export function siege(on: boolean): void {
 // ---- the music ---------------------------------------------------------------------
 
 const BATTLE = 'music-battle.mp3';
+/** heard only until somebody leads */
 const CALM = ['music-inn.mp3', 'music-bard.mp3'];
-/** the recordings differ in loudness */
-const LEVELS: Record<string, number> = { 'music-inn.mp3': 0.5, 'music-bard.mp3': 0.6, [BATTLE]: 0.42 };
-/** the battle tune ends in silence; it begins again before that */
-const BATTLE_LOOP = 69;
+/** the leading state's own tune */
+const THEMES: Record<KingdomId, string> = {
+  turk: 'theme-turk.ogg',
+  kurdistan: 'theme-kurdistan.mp3',
+  irak: 'theme-irak.mp3',
+  iran: 'theme-iran.mp3',
+  arap: 'theme-arap.mp3',
+  rus: 'theme-rus.mp3',
+  lehistan: 'theme-lehistan.ogg',
+  alman: 'theme-alman.ogg',
+  fransa: 'theme-fransa.mp3',
+  ingiliz: 'theme-ingiliz.mp3',
+};
+/** the recordings differ in loudness, and some end in silence: how loud each is played, and where it starts over */
+const TRACKS: Record<string, { level: number; end?: number }> = {
+  'music-inn.mp3': { level: 0.5 },
+  'music-bard.mp3': { level: 0.6 },
+  [BATTLE]: { level: 0.42, end: 69 },
+  'theme-turk.ogg': { level: 0.38, end: 138.5 },
+  'theme-kurdistan.mp3': { level: 0.65 },
+  'theme-irak.mp3': { level: 0.35, end: 165 },
+  'theme-iran.mp3': { level: 0.79, end: 154 },
+  'theme-arap.mp3': { level: 0.24 },
+  'theme-rus.mp3': { level: 0.45, end: 59 },
+  'theme-lehistan.ogg': { level: 0.49, end: 334 },
+  'theme-alman.ogg': { level: 0.52, end: 216 },
+  'theme-fransa.mp3': { level: 0.41 },
+  'theme-ingiliz.mp3': { level: 0.3 },
+};
+/** a new leader's tune waits this long: two states trading places must not flip it back and forth */
+const LEADER_SETTLES_MS = 20_000;
 
 interface Deck {
   element: HTMLAudioElement;
@@ -332,6 +362,20 @@ interface Deck {
 const decks = new Map<string, Deck>();
 let playing: Deck | undefined;
 let calm = 0;
+let leading: KingdomId | undefined;
+let leaderWait: ReturnType<typeof setTimeout> | undefined;
+
+/** `undefined` while nobody has any power yet: the quiet tunes play */
+export function setLeader(leader: KingdomId | undefined): void {
+  clearTimeout(leaderWait);
+  if (leader === leading) return;
+  const take = () => {
+    leading = leader;
+    runMusic();
+  };
+  if (leading && leader) leaderWait = setTimeout(take, LEADER_SETTLES_MS);
+  else take();
+}
 
 function deck(file: string): Deck {
   let found = decks.get(file);
@@ -340,26 +384,29 @@ function deck(file: string): Deck {
   const gain = ready().createGain();
   gain.gain.value = 0;
   ready().createMediaElementSource(element).connect(gain).connect(music);
-  if (file === BATTLE) {
-    element.loop = true;
-    element.ontimeupdate = () => {
-      if (element.currentTime > BATTLE_LOOP) element.currentTime = 0;
-    };
-  } else {
+  const { level, end } = TRACKS[file]!;
+  if (CALM.includes(file)) {
     // the two quiet tunes take turns
     element.onended = () => {
       calm++;
       runMusic();
     };
+  } else {
+    element.loop = true;
+    if (end)
+      element.ontimeupdate = () => {
+        if (element.currentTime > end) element.currentTime = 0;
+      };
   }
-  decks.set(file, (found = { element, gain, level: LEVELS[file] ?? 0.5 }));
+  decks.set(file, (found = { element, gain, level }));
   return found;
 }
 
 /** Puts on the tune that fits, fading from the one before. */
 function runMusic(): void {
   if (!context) return;
-  const next = musicVolume > 0 ? deck(atWar ? BATTLE : CALM[calm % CALM.length]!) : undefined;
+  const file = atWar ? BATTLE : leading ? THEMES[leading] : CALM[calm % CALM.length]!;
+  const next = musicVolume > 0 ? deck(file) : undefined;
   const now = context.currentTime;
   if (playing && playing !== next) {
     const old = playing;

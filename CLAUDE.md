@@ -65,7 +65,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   Londra, birkaç ada ve liman kalesi
 - Yayın akışı: TikTok yerleşimi ve kamera alanı (`hud.css` `.safe`, `.cam-*`), yayının kahramanları ve sayaçları
   (`apps/server/src/session.ts`, `data/yayin.json`), yayın sonu ekranı, savaş saati (`setWarHour`); ayarlar panelde
-- Sesler (`apps/game/src/sound.ts`): müzik (sakin iki parça sırayla, kuşatmada savaş müziği), boru, top, kılıç,
+- **Devlet müziği**: güç sıralamasında önde olan devletin parçası çalar (`sound.ts` `THEMES`, `assets/sounds/theme-*`);
+  yeni öndere 20 sn sonra geçilir, kimsenin puanı yokken sakin iki parça, kuşatmada savaş müziği. CC BY parçaların
+  adları kurallar sayfasında ve yayın sonu ekranında kalmalı (yayında adres gösterilmez)
+- Sesler (`apps/game/src/sound.ts`): müzik, boru, top, kılıç,
   asker uğultusu, havai fişek ve tezahürat **kayıttır** (`assets/sounds/`, CC0; tezahürat CC BY 4.0 — Gregor
   Quendel'in adı kurallar sayfası ve yayın sonu ekranında kalmalı, bkz. `assets/sounds/CREDITS.md`). Boru öttürme,
   sikke ve davul kodla üretilir. Yeni ses yalnız ticari kullanıma açık lisansla ve kullanıcı onayıyla eklenir

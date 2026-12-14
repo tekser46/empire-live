@@ -113,8 +113,12 @@ export function Finale() {
         </p>
       )}
       <p className="bye">Takip et, sıradaki savaşı kaçırma. İyi geceler!</p>
-      {/* the licence of the cheering asks for its maker's name */}
-      <p className="credit">Tezahürat sesleri: Gregor Quendel (CC BY 4.0)</p>
+      {/* the licences ask for the makers' names; no address on the broadcast */}
+      <p className="credit">
+        Müzik: Kevin MacLeod (CC BY 4.0) – Old Road, Return of the Mummy, Mystery Bazaar, Ibn Al-Noor, Song of the Volga
+        Boatmen, Angevin B, The Britons · Bach, Brandenburg 2: Vince DiMartino ve Lexington Bach Choir Orchestra (CC BY
+        3.0) · Tezahürat: Gregor Quendel (CC BY 4.0)
+      </p>
     </div>
   );
 }

@@ -49,8 +49,14 @@ export function Sound() {
   const watching = useSnapshot((s) => s?.spectator ?? false);
   const effects = useSnapshot((s) => (s ? (s.screen?.effects ?? SCREEN_DEFAULTS.effects) : 0));
   const music = useSnapshot((s) => (s ? (s.screen?.music ?? SCREEN_DEFAULTS.music) : 0));
+  // the state on top, once it has any power at all
+  const leader = useSnapshot((s) => (s?.kingdoms.some((k) => k.id === s.leader && k.power > 0) ? s.leader : undefined));
   const [waiting, setWaiting] = useState(false);
   const silent = watching || PREVIEW;
+
+  useEffect(() => {
+    sound.setLeader(leader);
+  }, [leader]);
 
   useEffect(() => {
     sound.setVolumes(silent ? 0 : effects, silent ? 0 : music);
