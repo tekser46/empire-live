@@ -54,7 +54,16 @@ function useQueue<T extends { id: number }>(pick: (fx: Fx) => T | null, ms: numb
       onFx((fx) => {
         const item = pick(fx);
         if (!item) return;
-        queue.current = [...queue.current.slice(-5), item];
+        const { live: passing, minor } = item as { live?: boolean; minor?: boolean };
+        // talk about a siege is stale in seconds: it is shown only when nothing else is waiting
+        if (passing && queue.current.length) return;
+        // a full queue loses everyday news before anything else
+        if (queue.current.length >= 6) {
+          if (minor) return;
+          const spare = queue.current.findIndex((q) => (q as { minor?: boolean }).minor);
+          queue.current.splice(spare < 0 ? 0 : spare, 1);
+        }
+        queue.current.push(item);
         setCurrent((now) => now ?? queue.current.shift() ?? null);
       }),
     [],
@@ -200,7 +209,9 @@ function warNews(fx: Fx): WarNews | null {
   if (fx.kind === 'battle' && fx.war !== 'relief') {
     const post = live.snapshot?.kingdoms.flatMap((k) => k.castles).find((c) => c.code === fx.code);
     const garrisons = post?.garrisons ?? CASTLE_GARRISONS;
-    const attacker = kingdomTitleNow(fx.attacker);
+    // an ally who broke through did it for the ruler who led the campaign
+    const victor = fx.winner === fx.attacker ? (fx.leader ?? fx.attacker) : fx.attacker;
+    const attacker = kingdomTitleNow(victor);
     const defender = kingdomTitleNow(fx.defender);
     const won = fx.winner === fx.attacker;
     const headline = !won ? '🛡 SALDIRI PÜSKÜRTÜLDÜ' : fx.levied ? '💰 HARACA BAĞLANDI' : fx.code ? (isCastle(garrisons) ? '🏯 KALE DÜŞTÜ' : '⛺ GARNİZON DÜŞTÜ') : fx.war === 'conquest' ? `👑 PAYİTAHT ${(fx.city ?? '').toLocaleUpperCase('tr-TR')} DÜŞTÜ` : '🏆 ZAFER';
@@ -213,7 +224,7 @@ function warNews(fx: Fx): WarNews | null {
         : fx.war === 'conquest'
           ? `${attacker}, ${dative(defender)} son verdi!`
           : `${defender} artık ${dative(attacker)} haraç ödeyecek`;
-    return { id: fx.id, attacker: fx.attacker, target: fx.defender, headline, line, win: true };
+    return { id: fx.id, attacker: victor, target: fx.defender, headline, line, win: true };
   }
   return null;
 }

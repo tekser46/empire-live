@@ -1517,7 +1517,7 @@ export class Warfare {
     const leader = led ?? war.attacker;
     const helpers = new Set<KingdomId>(led ? [war.attacker] : []);
     const levied = won && Boolean(castle) && war.kind === 'raid';
-    this.host.emit({ kind: 'battle', attacker: war.attacker, defender: war.target, war: war.kind, code, at: war.to, winner, conquered: won && !castle && war.kind === 'conquest', levied, city: castle ? undefined : this.cityOf(war.target) });
+    this.host.emit({ kind: 'battle', attacker: war.attacker, defender: war.target, war: war.kind, code, at: war.to, winner, conquered: won && !castle && war.kind === 'conquest', levied, city: castle ? undefined : this.cityOf(war.target), leader: led });
     war.army = wholeArmy(war.army);
 
     if (!won) {

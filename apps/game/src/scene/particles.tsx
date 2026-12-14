@@ -1,6 +1,6 @@
 /** Point-sprite effects whose motion is computed on the GPU. */
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { clockUniform } from './materials';
 
@@ -13,6 +13,14 @@ export function PointScale() {
     pixelScale.value = (size.height * camera.projectionMatrix.elements[5]) / 2;
   });
   return null;
+}
+
+/**
+ * Frees what was built by hand once it is no longer shown: the renderer only does that by itself for
+ * what is declared in JSX, and a stream runs for hours.
+ */
+export function useDisposed(...made: { dispose(): void }[]) {
+  useEffect(() => () => made.forEach((thing) => thing.dispose()), made);
 }
 
 const SOFT_DOT = /* glsl */ `
@@ -84,6 +92,8 @@ export function Puffs({ sources, color, rise = 2.4, opacity = 0.5 }: { sources: 
       }),
     [color, rise, opacity],
   );
+  useDisposed(geometry);
+  useDisposed(material);
   if (!sources.length) return null;
   return <points geometry={geometry} material={material} frustumCulled={false} />;
 }
@@ -126,6 +136,7 @@ export function Firework({ at, color, delay = 0, radius = 6 }: { at: [number, nu
     });
     return { geometry: g, material: m };
   }, [color, delay, radius]);
+  useDisposed(geometry, material);
   useFrame((_, delta) => {
     material.uniforms.uAge.value += delta;
   });

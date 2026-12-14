@@ -5,8 +5,11 @@ import { useState } from 'react';
 export type Send = (event: string, payload?: object, done?: () => void) => void;
 
 const number = (n: number) => Math.round(n).toLocaleString('tr-TR');
-/** typed figures: a comma works as well as a point */
-const typed = (text: string) => Number(text.replace(',', '.'));
+/** typed figures, the Turkish way too: "1.000" and "10 000" are thousands, a comma marks a fraction */
+const typed = (text: string) => {
+  const plain = text.replace(/\s/g, '');
+  return Number((/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(plain) ? plain.replace(/\./g, '') : plain).replace(',', '.'));
+};
 const shown = (n: number) => String(Math.round(n * 100) / 100);
 
 interface PriceDraft {

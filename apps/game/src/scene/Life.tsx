@@ -44,8 +44,9 @@ function useModels(names: [string, number][]) {
 
 function Townsfolk({ data }: { data: TerrainData }) {
   const models = useModels([
-    ['citizen_body', 260],
-    ['citizen_head', 260],
+    // at most 48 in each of the ten capitals
+    ['citizen_body', 480],
+    ['citizen_head', 480],
     // the watch wears its own state's kit
     ['tunic', 420],
     ...KINGDOM_IDS.map((id): [string, number] => [`foot_${id}`, 40]),

@@ -302,7 +302,7 @@ function App() {
           </div>
           <div className="buttons">
             <label>
-              Oyun hızı
+              Kuşatma hızı (deneme)
               <select value={admin?.speed ?? 1} onChange={(e) => send('admin:speed', { speed: Number(e.target.value) })}>
                 {[1, 3, 5, 10, 20].map((s) => (
                   <option key={s} value={s}>

@@ -23,7 +23,7 @@ import { bake, castleAt, castleFacing } from './Castles';
 import { flagGeometry, flagMaterial } from './flags';
 import { DRACO } from './Landscape';
 import { InstancedModel, clockUniform, compose, partsOf } from './materials';
-import { Firework, Puffs, type Source } from './particles';
+import { Firework, Puffs, useDisposed, type Source } from './particles';
 import { along, makePath, type Path } from './paths';
 import { afloat, ashore, footRoad, greatRoads, wet } from './routes';
 
@@ -136,6 +136,11 @@ const SHIPS = 160;
 /** galleys lying off a coast during a siege */
 /** the galleys that put the besiegers ashore */
 const LANDING_SHIPS = 3;
+/** most of each siege effect shown at once, over every war together */
+const ARROWS = 600;
+const PLANKS = 36;
+const RUBBLE = 900;
+const FLAMES = 300;
 /** how long a man takes from the deck to his post, and how far apart the men of one file step off */
 const WALK_SECONDS = 2.8;
 const FILE_STEP = 0.11;
@@ -316,9 +321,9 @@ function Armies({ data }: { data: TerrainData }) {
   const models = useMemo(() => {
     const make = (name: string, capacity: number) => new InstancedModel(partsOf(scene.getObjectByName(name)!), capacity);
     return {
-      soldier_body: make('soldier_body', 2000),
-      tunic: make('tunic', 1600),
-      kits: Object.fromEntries(KITS.map((kit) => [kit, make(kit, 700)])) as Record<string, InstancedModel>,
+      soldier_body: make('soldier_body', 3200),
+      tunic: make('tunic', 3200),
+      kits: Object.fromEntries(KITS.map((kit) => [kit, make(kit, 1400)])) as Record<string, InstancedModel>,
       warship: make('warship', SHIPS),
       warsail: make('warsail', SHIPS),
     };
@@ -328,7 +333,7 @@ function Armies({ data }: { data: TerrainData }) {
     [models, camps],
   );
   const fx = useMemo(() => {
-    const arrows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.07, 0.6), new THREE.MeshBasicMaterial({ toneMapped: false }), 280);
+    const arrows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.07, 0.6), new THREE.MeshBasicMaterial({ toneMapped: false }), ARROWS);
     const chevronShape = new THREE.ConeGeometry(0.42, 0.8, 3).rotateX(Math.PI / 2).scale(1, 0.25, 1);
     const chevrons = new THREE.InstancedMesh(chevronShape, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), 320);
     chevrons.renderOrder = 2;
@@ -340,12 +345,12 @@ function Armies({ data }: { data: TerrainData }) {
       mesh.frustumCulled = false;
       mesh.count = 0;
     }
-    const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.05, 1), new THREE.MeshStandardMaterial({ color: '#8a6238', roughness: 0.9 }), 12);
-    const rubble = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#9a8f7d', roughness: 1, flatShading: true }), 420);
+    const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.05, 1), new THREE.MeshStandardMaterial({ color: '#8a6238', roughness: 0.9 }), PLANKS);
+    const rubble = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#9a8f7d', roughness: 1, flatShading: true }), RUBBLE);
     const flames = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.22, 0.9, 6).translate(0, 0.45, 0),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-      120,
+      FLAMES,
     );
     for (const mesh of [planks, rubble, flames]) {
       mesh.setColorAt(0, new THREE.Color('#ffffff'));
@@ -438,25 +443,6 @@ function Armies({ data }: { data: TerrainData }) {
       fx.flashes.setMatrixAt(flashCount, matrix);
       fx.flashes.setColorAt(flashCount++, color.set(tint).multiplyScalar(1.8));
     };
-
-    // each castle's troops drawn up before its gate
-    const gathering = (snapshot?.wars ?? []).filter((w) => w.phase === 'muster').map((w) => w.to);
-    for (const k of snapshot?.kingdoms ?? []) {
-      for (const castle of k.castles) {
-        if (gathering.some(([x, z]) => Math.hypot(castle.x - x, castle.z - z) < CAMP_CLEAR)) continue;
-        const facing = castleFacing(k.id, castle);
-        let i = 0;
-        for (const { kind, count } of figures(castle.army)) {
-          const role = UNIT_STYLE[kind].role;
-          const wide = role === 'horse' || role === 'chariot' || role === 'gun';
-          for (let n = 0; n < Math.min(count, wide ? 2 : 4) && i < 8; n++, i++) {
-            const a = facing + ((i % 4) - 1.5) * 0.3;
-            const r = 1.55 + Math.floor(i / 4) * 0.55;
-            place(kind, castle.x + Math.sin(a) * r, castle.z + Math.cos(a) * r, a, k.id);
-          }
-        }
-      }
-    }
 
     // reinforcements hurrying to a siege
     for (const war of snapshot?.wars ?? []) {
@@ -609,7 +595,7 @@ function Armies({ data }: { data: TerrainData }) {
         const [x, z] = polar(ship.angle, ship.out);
         galley(x, z, ship.angle + Math.PI, tint, war.castle ? 1.2 : 1.7, false);
         const length = ship.out - ship.shore - 0.4;
-        if (length <= 0 || s >= 12) return;
+        if (length <= 0 || plankCount >= PLANKS) return;
         const [px, pz] = polar(ship.angle, ship.shore + length / 2);
         compose(matrix, px, 0.13, pz, ship.angle, 1, 1, length);
         fx.planks.setMatrixAt(plankCount++, matrix);
@@ -714,7 +700,7 @@ function Armies({ data }: { data: TerrainData }) {
             } else if (cycle < 0.66) {
               const k = (cycle - 0.42) / 0.24;
               flash(hit.x, hit.y, hit.z, 3 + k * 7, k < 0.4 ? '#ffd27a' : '#ff5a10');
-              for (let c = 0; c < 4 && rubbleCount < 420; c++) {
+              for (let c = 0; c < 4 && rubbleCount < RUBBLE; c++) {
                 const fling = scatter(i * 31 + c) * Math.PI * 2;
                 compose(matrix, hit.x + Math.sin(fling) * k * 1.1, hit.y + Math.sin(k * Math.PI) * 0.9 - k * 0.6, hit.z + Math.cos(fling) * k * 1.1, fling + k * 6, 0.09);
                 fx.rubble.setMatrixAt(rubbleCount++, matrix);
@@ -728,14 +714,14 @@ function Armies({ data }: { data: TerrainData }) {
       const ruin = 1 - war.walls;
       for (let g = 0; g < GAPS; g++) {
         const a = facing + (g / GAPS) * Math.PI * 2 + 0.3;
-        for (let j = 0; j < Math.floor(ruin * 14) && rubbleCount < 420; j++) {
+        for (let j = 0; j < Math.floor(ruin * 14) && rubbleCount < RUBBLE; j++) {
           const n = g * 40 + j;
           const [x, z] = polar(a + (scatter(n) - 0.5) * 0.5, wall + (scatter(n + 7) - 0.35) * 0.9);
           compose(matrix, x, ground(x, z) + 0.06 + scatter(n + 3) * 0.12, z, scatter(n + 5) * 6, 0.07 + scatter(n + 11) * 0.13);
           fx.rubble.setMatrixAt(rubbleCount++, matrix);
         }
         if (ruin < 0.25) continue;
-        for (let j = 0; j < 3 && flameCount < 120; j++) {
+        for (let j = 0; j < 3 && flameCount < FLAMES; j++) {
           const n = g * 9 + j;
           const [x, z] = polar(a + (j - 1) * 0.12, wall - 0.15 + scatter(n) * 0.3);
           const tall = ruin * (0.8 + 0.45 * Math.sin(t * (11 + j * 3) + n)) * (war.castle ? 1 : 1.6);
@@ -782,7 +768,7 @@ function Armies({ data }: { data: TerrainData }) {
 
       const bows = army.reduce((sum, u) => sum + (u.kind === 'archer' ? u.count : 0), 0);
       const volley = since > SIEGE_DEPLOY_SECONDS - 1 ? Math.min(96, bows * 3 + (defenders ? 30 : 8)) : 0;
-      for (let i = 0; i < volley && arrowCount < 280; i++) {
+      for (let i = 0; i < volley && arrowCount < ARROWS; i++) {
         const outgoing = defenders > 0 && (bows === 0 || i % 3 === 0);
         const life = (t * 0.85 + i * 0.137) % 1;
         const a = facing + ((i * 0.618) % 1) * Math.PI * 2;
@@ -794,6 +780,26 @@ function Armies({ data }: { data: TerrainData }) {
         euler.set(-Math.cos(life * Math.PI) * 0.8, outgoing ? a : a + Math.PI, 0, 'YXZ');
         fx.arrows.setMatrixAt(arrowCount, matrix.compose(spot, quaternion.setFromEuler(euler), one));
         fx.arrows.setColorAt(arrowCount++, color.set(i % 7 === 0 ? '#ff7a1a' : outgoing ? '#dbe7ff' : '#ffe7b0').multiplyScalar(1.6));
+      }
+    }
+
+    // each castle's troops drawn up before its gate: drawn last, so that if the screen is ever full it
+    // is the idle guards that go without, not the armies at war
+    const gathering = (snapshot?.wars ?? []).filter((w) => w.phase === 'muster').map((w) => w.to);
+    for (const k of snapshot?.kingdoms ?? []) {
+      for (const castle of k.castles) {
+        if (gathering.some(([x, z]) => Math.hypot(castle.x - x, castle.z - z) < CAMP_CLEAR)) continue;
+        const facing = castleFacing(k.id, castle);
+        let i = 0;
+        for (const { kind, count } of figures(castle.army)) {
+          const role = UNIT_STYLE[kind].role;
+          const wide = role === 'horse' || role === 'chariot' || role === 'gun';
+          for (let n = 0; n < Math.min(count, wide ? 2 : 4) && i < 8; n++, i++) {
+            const a = facing + ((i % 4) - 1.5) * 0.3;
+            const r = 1.55 + Math.floor(i / 4) * 0.55;
+            place(kind, castle.x + Math.sin(a) * r, castle.z + Math.cos(a) * r, a, k.id);
+          }
+        }
       }
     }
 
@@ -844,6 +850,7 @@ function Route({ data, id }: { data: TerrainData; id: number }) {
     const material = new THREE.MeshBasicMaterial({ color: KINGDOMS[war.attacker].color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
     return { geometry, material };
   }, [data, id]);
+  useDisposed(geometry, material);
   return <mesh geometry={geometry} material={material} renderOrder={1} />;
 }
 

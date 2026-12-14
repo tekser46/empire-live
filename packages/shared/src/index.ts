@@ -669,7 +669,7 @@ export function armyAway(snapshot: Pick<Snapshot, 'wars'> & Partial<Pick<Snapsho
 
 /** Everyone under a state's banner: at the palace, in its castles and on the road. */
 export const armyTotal = (snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot): number =>
-  Math.round([k.army, ...k.castles.map((c) => c.army)].reduce((sum, a) => sum + armyCount(a), 0)) + armyAway(snapshot, k.id);
+  Math.round([k.army, ...k.castles.map((c) => c.army)].reduce((sum, a) => sum + armyCount(a), 0)) + armyAway({ wars: snapshot.wars, kingdoms: [k] }, k.id);
 
 /** Every unit a state has, kind by kind: at home, in its castles and out on campaign. */
 export function armyByKind(snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot): Army {
@@ -726,7 +726,7 @@ export type Fx = { id: number; ts: number } & (
       tent?: boolean;
       user?: LiveUser;
     }
-  | { kind: 'battle'; attacker: KingdomId; defender: KingdomId; war: WarKind; code?: string; at: MapPoint; winner: KingdomId; conquered: boolean; levied?: boolean; city?: string }
+  | { kind: 'battle'; attacker: KingdomId; defender: KingdomId; war: WarKind; code?: string; at: MapPoint; winner: KingdomId; conquered: boolean; levied?: boolean; city?: string; leader?: KingdomId }
 );
 
 export interface LogEntry {

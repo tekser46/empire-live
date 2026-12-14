@@ -218,7 +218,8 @@ function Ruin({ id, data }: { id: KingdomId; data: TerrainData }) {
     const ruin = s?.kingdoms.find((k) => k.id === id)?.ruin;
     return ruin ? `${ruin.x},${ruin.z}` : '';
   });
-  const until = useSnapshot((s) => s?.kingdoms.find((k) => k.id === id)?.ruin?.until ?? 0);
+  // whole hours until the land is lost: a number that changes, so that the label is drawn again
+  const hours = useSnapshot((s) => Math.max(1, Math.ceil(((s?.kingdoms.find((k) => k.id === id)?.ruin?.until ?? 0) - serverNow()) / 3_600_000)));
   const flames = useRef<THREE.InstancedMesh>(null);
   const spot = useMemo(() => {
     if (!at) return;
@@ -261,7 +262,6 @@ function Ruin({ id, data }: { id: KingdomId; data: TerrainData }) {
 
   if (!spot) return null;
   const [x, z] = spot.centre;
-  const hours = Math.max(1, Math.ceil((until - serverNow()) / 3_600_000));
   return (
     <group>
       {/* drawn first: the smoke above it must not be painted over */}

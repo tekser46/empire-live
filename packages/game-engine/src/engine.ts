@@ -110,6 +110,7 @@ function dropRetiredStates(state: EngineState): void {
     p.kingdom = undefined;
     p.citizen = false;
     p.castle = undefined;
+    p.chosen = false;
   }
   for (const id of Object.keys(state.courts ?? {}) as KingdomId[]) if (!exists(id)) delete state.courts[id];
 }
@@ -1701,5 +1702,6 @@ const KINGDOM_ALIASES: Record<string, KingdomId> = {
 };
 
 export function parseKingdom(word: string): KingdomId | undefined {
-  return KINGDOM_IDS.find((k) => k === word) ?? KINGDOM_ALIASES[word];
+  // only the list's own words: "constructor" is a word a viewer may type, not a state
+  return KINGDOM_IDS.find((k) => k === word) ?? (Object.hasOwn(KINGDOM_ALIASES, word) ? KINGDOM_ALIASES[word] : undefined);
 }

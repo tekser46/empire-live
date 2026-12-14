@@ -2,15 +2,17 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { KINGDOMS, KINGDOM_IDS, type Fx, type GiftEffect, type KingdomId } from '@empire/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { onFx, setSpotlight } from '../store';
 import { capitalPosition } from '../world';
 import { DRACO } from './Landscape';
 import { adopt, compose } from './materials';
-import { Firework } from './particles';
+import { Firework, useDisposed } from './particles';
 
 type Gift = Extract<Fx, { kind: 'gift' }>;
+
+useGLTF.preload('/effects/effects.glb', DRACO);
 
 const DURATION: Record<GiftEffect, number> = { flowers: 6, hearts: 6.5, galaxy: 8, lion: 9, universe: 12 };
 const spot = (kingdom?: KingdomId): [number, number, number] => (kingdom ? capitalPosition(kingdom) : [0, 1, 6]);
@@ -57,6 +59,7 @@ function Swarm({ at, shape, life }: { at: [number, number, number]; shape: 'peta
     instanced.frustumCulled = false;
     return instanced;
   }, [shape, count]);
+  useDisposed(mesh.geometry, mesh.material as THREE.Material, mesh);
   const age = useAge();
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const rotation = useMemo(() => new THREE.Euler(), []);
@@ -144,6 +147,7 @@ function Galaxy({ at, life }: { at: [number, number, number]; life: number }) {
     cloud.frustumCulled = false;
     return cloud;
   }, []);
+  useDisposed(points.geometry, points.material as THREE.Material);
   const age = useAge();
   useFrame(() => {
     const t = age.current;
@@ -279,11 +283,11 @@ export function Effects() {
     };
     const stop = onFx((fx) => {
       if (fx.kind === 'gift') {
-        // bigger gifts jump ahead; a flood of small ones is trimmed
+        // bigger gifts jump ahead; a flood of small ones is trimmed: the queue is sorted biggest first,
+        // so its last one makes room for anything bigger
         if (queue.current.length >= 12) {
-          const small = queue.current.findIndex((g) => g.effect === 'flowers');
-          if (small < 0) return;
-          queue.current.splice(small, 1);
+          if (DURATION[fx.effect] <= DURATION[queue.current[queue.current.length - 1]!.effect]) return;
+          queue.current.pop();
         }
         queue.current.push(fx);
         queue.current.sort((a, b) => DURATION[b.effect] - DURATION[a.effect]);
@@ -310,7 +314,8 @@ export function Effects() {
 
   return (
     <>
-      {gift && <GiftShow key={gift.id} gift={gift} />}
+      {/* a model still loading must blank only the show, never the map around it */}
+      <Suspense fallback={null}>{gift && <GiftShow key={gift.id} gift={gift} />}</Suspense>
       {moments.map((m) =>
         m.kind === 'throne' ? (
           <group key={m.id}>
