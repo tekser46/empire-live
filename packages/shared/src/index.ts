@@ -628,8 +628,24 @@ export interface FeedItem {
 
 export type TournamentType = 'trade' | 'construction' | 'gathering' | 'technology';
 
+/** The streamer holding the camera from the panel: a state to look at, or a point of the map. */
+export interface CameraHold {
+  kingdom?: KingdomId;
+  x?: number;
+  z?: number;
+  /** how far back the camera stands */
+  distance: number;
+}
+/** where it may be taken: the map, and from a castle's walls to the whole world */
+export const CAMERA_LIMITS = { xMin: -108, xMax: 84, zMin: -126, zMax: 96, near: 32, far: 440 };
+/** a camera nobody touches goes back to following the game */
+export const CAMERA_IDLE_MS = 180_000;
+/** higher up the further back it stands */
+export const cameraElevation = (distance: number): number => 0.78 + 0.4 * Math.min(1, Math.max(0, (distance - 60) / 340));
+
 export interface Snapshot {
   serverTime: number;
+  camera?: CameraHold | null;
   /** one season is one calendar month: `day` of `days`, `month` as "2026-12" */
   season: { number: number; month: string; day: number; days: number; dayEndsAt: number };
   tournament: { type: TournamentType; title: string; endsAt: number; scores: Record<KingdomId, number> };
@@ -766,6 +782,8 @@ export type Fx = { id: number; ts: number } & (
   | { kind: 'finale'; names: string[] }
   /** a viewer asked how the game is played */
   | { kind: 'help'; user: LiveUser }
+  /** the streamer began or stopped talking into the panel's microphone */
+  | { kind: 'talking'; id: number; ts: number; on: boolean }
   /** a big gift celebrated: the name across the screen, shouted if there is `audio`, for `ms` */
   | { kind: 'shout'; id: number; ts: number; name: string; avatarUrl?: string; kingdom?: KingdomId; coins: number; gift: string; audio?: string; ms: number }
   /** the host saying something aloud; `comment` marks its own remarks, not the game's news */
@@ -847,6 +865,7 @@ export interface AdminState {
   lastEventAt?: number;
   shout: ShoutSettings;
   money: { rates: MoneySettings; coins: CoinTally };
+  camera: CameraHold | null;
 }
 
 /** The celebration of a big gift. */

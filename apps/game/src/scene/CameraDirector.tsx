@@ -1,6 +1,9 @@
-/** Automatic camera: a drifting overview that flies to whatever is happening. */
+/**
+ * Automatic camera: a drifting overview that flies to whatever is happening. The streamer can take it
+ * over, from the panel (every screen) or with the mouse on this window (this one only).
+ */
 import { useFrame, useThree } from '@react-three/fiber';
-import { KINGDOM_IDS, type KingdomId } from '@empire/shared';
+import { CAMERA_LIMITS, KINGDOM_IDS, cameraElevation, type CameraHold, type KingdomId } from '@empire/shared';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { live, onFx, serverNow } from '../store';
@@ -32,6 +35,64 @@ const VIEW_SHIFT = 190;
 /** On a desktop window the ranking stands at the right instead (hud.css): the view shifts left by half of it. */
 const SIDE_SHIFT = 300;
 const FAR_AWAY_WIDE = 200;
+/** seconds a camera moved with this window's own mouse stays where it was put */
+const MOUSE_IDLE = 60;
+const within = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** This window's mouse: drag to move over the map, the wheel to come closer, a double click to let go. */
+function useMouse(element: HTMLElement) {
+  const taken = useRef<{ hold: CameraHold; until: number } | null>(null);
+  useEffect(() => {
+    // inside the panel's preview the panel steers, for every screen at once
+    if (window.top !== window) return;
+    let drag: { px: number; py: number; x: number; z: number; distance: number; moved: boolean } | null = null;
+    const take = (x: number, z: number, distance: number) => {
+      const { xMin, xMax, zMin, zMax, near, far } = CAMERA_LIMITS;
+      taken.current = {
+        hold: { x: within(x, xMin, xMax), z: within(z, zMin, zMax), distance: within(distance, near, far) },
+        until: performance.now() + MOUSE_IDLE * 1000,
+      };
+    };
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      drag = { px: e.clientX, py: e.clientY, x: rig.target.x, z: rig.target.z, distance: rig.distance, moved: false };
+      element.setPointerCapture(e.pointerId);
+    };
+    const move = (e: PointerEvent) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.px;
+      const dy = e.clientY - drag.py;
+      // a click is not a drag
+      drag.moved ||= Math.hypot(dx, dy) > 5;
+      if (!drag.moved) return;
+      // the camera sees 30 degrees from top to bottom
+      const per = (2 * drag.distance * Math.tan(Math.PI / 12)) / element.getBoundingClientRect().height;
+      take(drag.x - dx * per, drag.z - (dy * per) / Math.sin(cameraElevation(drag.distance)), drag.distance);
+    };
+    const up = () => (drag = null);
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const now = taken.current?.hold;
+      take(now?.x ?? rig.target.x, now?.z ?? rig.target.z, (now?.distance ?? rig.distance) * Math.exp(e.deltaY * 0.0012));
+    };
+    const release = () => (taken.current = null);
+    element.addEventListener('pointerdown', down);
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerup', up);
+    element.addEventListener('pointercancel', up);
+    element.addEventListener('wheel', wheel, { passive: false });
+    element.addEventListener('dblclick', release);
+    return () => {
+      element.removeEventListener('pointerdown', down);
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerup', up);
+      element.removeEventListener('pointercancel', up);
+      element.removeEventListener('wheel', wheel);
+      element.removeEventListener('dblclick', release);
+    };
+  }, [element]);
+  return taken;
+}
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -104,7 +165,10 @@ function closeUp(focus: Focus, t: number, since: number, side: number): Pose {
 }
 
 export function CameraDirector() {
-  const { camera, size } = useThree();
+  const { camera, size, gl } = useThree();
+  const mouse = useMouse(gl.domElement);
+  // the panel reads where its preview is looking, to move on from there
+  useEffect(() => void ((window as unknown as { empireCamera?: typeof rig }).empireCamera = rig), []);
   const wide = size.width > size.height;
   const state = useRef({
     queue: [] as (Focus & { priority: number; at: number })[],
@@ -117,6 +181,7 @@ export function CameraDirector() {
     march: null as { attacker: KingdomId; arrived: number } | null,
     from: overview(0, wide),
     current: overview(0, wide),
+    panel: '',
   });
 
   useEffect(() => {
@@ -163,6 +228,37 @@ export function CameraDirector() {
       s.side = -s.side;
     };
 
+    const aim = (pose: Pose) => {
+      const flat = Math.cos(pose.elevation) * pose.distance;
+      camera.position.set(pose.x + Math.sin(pose.azimuth) * flat, pose.y + Math.sin(pose.elevation) * pose.distance, pose.z + Math.cos(pose.azimuth) * flat);
+      camera.lookAt(pose.x, pose.y, pose.z);
+      rig.target.set(pose.x, pose.y, pose.z);
+      rig.distance = pose.distance;
+      // zoomed out, the map's name plates shrink (see hud.css)
+      document.body.classList.toggle('far', pose.distance > (wide ? FAR_AWAY_WIDE : FAR_AWAY));
+    };
+
+    // a hand on the camera: the panel's, or this window's mouse until the panel says otherwise
+    const panel = live.snapshot?.camera ?? null;
+    const word = panel ? JSON.stringify(panel) : '';
+    if (word !== s.panel) {
+      s.panel = word;
+      mouse.current = null;
+    }
+    if (mouse.current && performance.now() > mouse.current.until) mouse.current = null;
+    const hand = mouse.current?.hold ?? panel;
+    if (hand) {
+      const at = hand.kingdom ? locate({ kingdom: hand.kingdom }) : { x: hand.x ?? 0, y: 0, z: hand.z ?? 0 };
+      const goal: Pose = { x: at.x, y: at.y, z: at.z, azimuth: 0, elevation: cameraElevation(hand.distance), distance: hand.distance };
+      const near = 1 - Math.exp(-delta * 8);
+      for (const key of Object.keys(goal) as (keyof Pose)[]) s.current[key] += (goal[key] - s.current[key]) * near;
+      // letting go flies back from here
+      s.from = { ...s.current };
+      s.since = 0;
+      aim(s.current);
+      return;
+    }
+
     s.queue = s.queue.filter((q) => s.elapsed - q.at < 14 || q.priority >= 4);
     let riding: Pose | null = null;
     if (s.march) {
@@ -203,17 +299,7 @@ export function CameraDirector() {
       distance: mix(s.from.distance, goal.distance),
     });
 
-    const flat = Math.cos(pose.elevation) * pose.distance;
-    camera.position.set(
-      pose.x + Math.sin(pose.azimuth) * flat,
-      pose.y + Math.sin(pose.elevation) * pose.distance,
-      pose.z + Math.cos(pose.azimuth) * flat,
-    );
-    camera.lookAt(pose.x, pose.y, pose.z);
-    rig.target.set(pose.x, pose.y, pose.z);
-    rig.distance = pose.distance;
-    // zoomed out, the map's name plates shrink (see hud.css)
-    document.body.classList.toggle('far', pose.distance > (wide ? FAR_AWAY_WIDE : FAR_AWAY));
+    aim(pose);
   });
 
   return null;

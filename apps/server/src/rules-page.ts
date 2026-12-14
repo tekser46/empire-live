@@ -153,7 +153,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
 </head>
 <body>
 <header>
-  <h1 lang="en">Empire Live</h1>
+  <h1 lang="en"><img src="/brand/logo.webp" alt="Empire Live" style="width:min(420px,90%);height:auto"></h1>
   <p>Canlı yayında oynanan krallık kurma oyunu. Yorum yazarak devletini seçersin, beğeniyle halkını büyütürsün, hediyeyle devletin hazinesini doldurursun; orduyu hükümdar kurar. Komutu kopyalamak için üstüne dokun.</p>
 </header>
 <nav aria-label="Bölümler"><ul>

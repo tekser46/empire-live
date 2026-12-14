@@ -69,6 +69,14 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   asker uğultusu, havai fişek ve tezahürat **kayıttır** (`assets/sounds/`, CC0; tezahürat CC BY 4.0 — Gregor
   Quendel'in adı kurallar sayfası ve yayın sonu ekranında kalmalı, bkz. `assets/sounds/CREDITS.md`). Boru öttürme,
   sikke ve davul kodla üretilir. Yeni ses yalnız ticari kullanıma açık lisansla ve kullanıcı onayıyla eklenir
+- **Logo** kullanıcının verdiği görsel: `assets/brand/logo.webp` (oyun üst şeridi, panel, kurallar ve şampiyonlar
+  sayfası). Ekranda “Rise of Nations” yazısı artık yok (aynı zamanda bilinen bir Microsoft oyununun adı)
+- **Kamera yayıncının elinde**: panel önizlemesinde sürükle/tekerlek ve devlet düğmeleri (`apps/admin/src/camera.tsx`,
+  `admin:camera`, `Snapshot.camera`), her ekrana gider; oyun ekranı doğrudan açıksa fare yalnız o pencereyi oynatır.
+  3 dakika (fare 60 sn) dokunulmazsa otomatik kamera döner
+- **Konuşurken sesler kısılır**: spiker, bağırış ve panelde açılırsa yayıncının mikrofonu (`apps/admin/src/mic.ts`;
+  ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner
+- Sıralama ve komutların 5 sn’de bir gizlenmesi yalnız dikey (TikTok) yayında; geniş ekranda sabit
 - Ekran adresine `?onizleme` eklenirse oyun sesleri çalmaz (panel önizlemesi böyle açar)
 - TikTok yerleşimi gerçek bir yayın görüntüsünden ölçüldü: okunacak her şey y 360–1200, x 96–984 içinde kalır
   (üstte profil ve rozetler, altta sohbet, yanlarda kırpma). `?tiktok` örtülen yerleri gri kutuyla çizer

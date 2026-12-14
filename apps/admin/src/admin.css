@@ -103,6 +103,18 @@ input[type='checkbox'] { flex: none; min-width: 0; width: 16px; height: 16px; ma
 .tile.hero strong { font-size: 52px; line-height: 1.1; }
 .quick { margin: 0; }
 .buttons.listen { margin: 10px 0 0; }
+.micbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.micbar .meter { position: relative; width: 220px; height: 14px; border-radius: 7px; background: #27304a; overflow: hidden; }
+.micbar .meter i { display: block; height: 100%; background: #3fbf6f; }
+.micbar .meter b { position: absolute; top: 0; bottom: 0; width: 2px; background: #f2c14e; }
+.micbar .note { flex-basis: 100%; margin: 0; }
+.preview { position: relative; }
+.steer { position: absolute; inset: 0; cursor: grab; touch-action: none; border: 3px solid #f2c14e; border-radius: 10px; }
+.steer:active { cursor: grabbing; }
+.camerabar { width: 350px; margin-top: 10px; }
+.camerabar .buttons { margin: 0 0 8px; }
+.camerabar .places { display: flex; flex-wrap: wrap; gap: 6px; }
+.camerabar .places button { padding: 3px 9px; font-size: 12px; border-width: 1px 1px 1px 5px; border-style: solid; }
 table.money { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 table.money th, table.money td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #2a3350; }
 table.money th:first-child { text-align: left; }
@@ -146,3 +158,4 @@ output { min-width: 40px; }
 .login h1 { font-size: 20px; margin: 0; }
 .login label { display: flex; flex-direction: column; gap: 6px; }
 .login .error { margin: 0; }
+h1 img { height: 46px; vertical-align: middle; margin-right: 8px; }

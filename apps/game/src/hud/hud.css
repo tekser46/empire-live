@@ -16,10 +16,7 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; color: #f4efe2; }
 header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; grid-template-columns: 270px 1fr 270px; align-items: start; padding: 22px 22px 0;
   background: linear-gradient(180deg, rgba(8, 10, 20, 0.94) 55%, rgba(8, 10, 20, 0)); }
 .logo { text-align: center; }
-.logo h1 { font-family: var(--serif); font-size: 64px; letter-spacing: 3px; line-height: 1.05; white-space: nowrap;
-  background: linear-gradient(180deg, #fff3c4 15%, #f2c14e 55%, #9c6a14); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55)); }
-.logo p { font-family: var(--serif); font-size: 22px; letter-spacing: 11px; color: #d9cfb4; border-top: 2px solid var(--line); margin: 6px 26px 0; padding-top: 6px; }
+.logo img { height: 152px; margin-top: -10px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55)); }
 .side { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 10px 16px; display: flex; flex-direction: column; min-height: 118px; }
 .side.right { text-align: right; align-items: flex-end; }
 .side small { font-size: 18px; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
@@ -209,10 +206,15 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 
 /* a desktop window (App.tsx): the map fills it, the ranking and the commands stand in a column at the right */
 .wide header { right: 600px; height: 150px; grid-template-columns: 250px 1fr 250px; }
-.wide .logo h1 { font-size: 50px; }
-.wide .logo p { font-size: 18px; letter-spacing: 8px; }
+.wide .logo img { height: 132px; margin-top: -14px; }
 .wide footer { inset: 0 0 0 auto; width: 600px; height: auto; padding: 14px 14px 10px; display: flex; flex-direction: column; overflow: hidden; background: rgba(9, 12, 23, 0.95); border-left: 2px solid var(--line); }
+.wide footer.away { opacity: 1; transform: none; }
 .wide .board { flex: none; }
+/* the small rows of the ranking: the name gives way so that the score is never cut */
+.wide .row.mini { gap: 6px; padding: 0 8px; box-sizing: border-box; }
+.wide .row.mini > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+.wide .row.mini .ruler { display: none; }
+.wide .row.mini strong { flex: none; font-size: 15px; }
 .wide .row:not(.mini) { gap: 9px; padding: 0 10px; }
 .wide .row:not(.mini) .who { overflow: hidden; }
 .wide .row:not(.mini) .who b { flex: 0 1 auto; min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -251,10 +253,9 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .safe .side small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .safe .side strong { font-size: 24px; }
 .safe .side span { display: none; }
-.safe .logo h1 { font-size: 40px; letter-spacing: 1px; }
-.safe .logo p { display: none; }
+.safe .logo img { height: 96px; margin-top: -4px; }
 
-.safe .banners { top: 428px; left: 96px; right: 96px; gap: 6px; z-index: 2; }
+.safe .banners { top: 448px; left: 96px; right: 96px; gap: 6px; z-index: 2; }
 .safe .likegoal { font-size: 18px; gap: 0 16px; padding: 3px 14px; }
 .safe .heroes { font-size: 17px; gap: 4px 10px; padding: 3px 12px; }
 .safe .heroes b { max-width: 120px; }

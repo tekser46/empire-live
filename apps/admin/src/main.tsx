@@ -1,10 +1,12 @@
 import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, PACES, TROOP_GROUPS, GIFTS as GIFT_LIST, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminDenial, type AdminState, type Snapshot } from '@empire/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
 import { Backups } from './backups';
 import { PriceEditor, UnitEditor, type Send } from './balance';
 import { Checklist } from './checklist';
+import { CameraBar, Steer } from './camera';
+import { useMic } from './mic';
 import { MoneyPanel } from './money';
 import { Overview } from './overview';
 import { PlayerCard } from './player';
@@ -64,7 +66,9 @@ function Login({ denial }: { denial: AdminDenial }) {
         socket.disconnect().connect();
       }}
     >
-      <h1>EMPIRE LIVE · Yönetim Paneli</h1>
+      <h1>
+        <img src="/brand/logo.webp" alt="Empire Live" /> Yönetim Paneli
+      </h1>
       <label>
         Panel parolası
         <input type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -115,6 +119,9 @@ function App() {
   const connection = admin?.connection;
   const gameUrl = location.port === '5174' ? 'http://localhost:5173' : location.origin;
   const [listen, setListen] = useState(false);
+  const [steer, setSteer] = useState(false);
+  const mic = useMic((on) => socket.emit('admin:talking', { on }));
+  const preview = useRef<HTMLIFrameElement>(null);
   const rulesUrl = location.port === '5174' ? 'http://localhost:3001/kurallar' : '/kurallar';
 
   if (denial) return <Login denial={denial} />;
@@ -122,7 +129,9 @@ function App() {
   return (
     <div className="layout">
       <header>
-        <h1>EMPIRE LIVE · Yönetim Paneli</h1>
+        <h1>
+          <img src={`${gameUrl}/brand/logo.webp`} alt="Empire Live" /> Yönetim Paneli
+        </h1>
         <span className={`pill ${online ? 'ok' : 'bad'}`}>{online ? 'Sunucu çalışıyor' : 'Sunucu kapalı'}</span>
         <a className="site" href={rulesUrl} target="_blank" rel="noreferrer">
           Kurallar sitesi ↗
@@ -152,7 +161,7 @@ function App() {
         {/* every tab stays in place, so that what was typed in one is still there */}
         <div className="tab" hidden={tab !== 'live'}>
           {admin?.activity && (
-            <Overview admin={admin} snapshot={snapshot} send={send} sound={sound} onSound={toggleSound} onPick={setPicked} onTab={open} />
+            <Overview admin={admin} snapshot={snapshot} send={send} sound={sound} onSound={toggleSound} mic={mic} onPick={setPicked} onTab={open} />
           )}
         </div>
 
@@ -461,8 +470,10 @@ function App() {
         <h2>Yayın önizlemesi</h2>
         <div className="preview">
           {/* silent unless asked: the panel is not the broadcast */}
-          <iframe key={String(listen)} title="Yayın ekranı" allow="autoplay" src={`${gameUrl}/?${[listen ? '' : 'onizleme', admin?.screen?.safe ? 'tiktok' : ''].filter(Boolean).join('&')}`} />
+          <iframe ref={preview} key={String(listen)} title="Yayın ekranı" allow="autoplay" src={`${gameUrl}/?${[listen ? '' : 'onizleme', admin?.screen?.safe ? 'tiktok' : ''].filter(Boolean).join('&')}`} />
+          {steer && <Steer frame={preview} send={send} />}
         </div>
+        {admin && <CameraBar held={admin.camera} steer={steer} onSteer={() => setSteer(!steer)} send={send} />}
         <div className="buttons listen">
           <button type="button" className={listen ? 'on' : 'ghost'} onClick={() => setListen(!listen)}>
             {listen ? '🔊 Önizlemede ses açık' : '🔇 Önizleme sessiz · sesi aç'}

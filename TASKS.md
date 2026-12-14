@@ -238,3 +238,12 @@
 - [x] Sakin ve savaş müziği, boru, top, kılıç, asker uğultusu, hediye kademesine göre tezahürat ve havai fişek
 - [x] Deneme sunucusunda hediye ve kuşatmayla çaldıkları ölçüldü
 - [ ] Seslerin kulakla dinlenip seviye ayarı (kullanıcı)
+
+## 2026-12-14 — Kamera, logo, konuşurken kısma
+- [x] Panelden kamera: sürükle, yaklaştır, devlete git; oyun ekranında fare
+- [x] Geniş ekranda güç sıralaması sabit, küçük satırlarda puan kesilmiyor
+- [x] Yeni logo ekranda, panelde ve sayfalarda
+- [x] Spiker/bağırış/mikrofon konuşurken müzik ve efektler kısılır (bağırışta müziğin erken açılması düzeltildi)
+- [x] Testler: motor 136, sunucu 22, ekran 9; tarayıcıda denendi (mikrofon yapay sesle)
+- [ ] Gerçek mikrofonla denenmedi (kullanıcının izin vermesi gerekir)
+- [ ] Devletlere özgü müzik: aday arandı, indirme onayı bekliyor

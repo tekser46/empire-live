@@ -9,7 +9,10 @@ let music: GainNode;
 let noise: AudioBuffer;
 let effectsVolume = 0;
 let musicVolume = 0;
-let ducked = false;
+/** who is talking just now: the host, a shouted name, the streamer */
+const talking = new Set<string>();
+const musicLevel = () => musicVolume * (talking.size ? 0.18 : 1);
+const effectsLevel = () => effectsVolume * (talking.size ? 0.55 : 1);
 
 function ready(): AudioContext {
   if (context) return context;
@@ -40,17 +43,21 @@ export function setVolumes(forEffects: number, forMusic: number): void {
   musicVolume = forMusic;
   if (!forEffects && !forMusic && !context) return;
   const now = ready().currentTime;
-  effects.gain.setTargetAtTime(effectsVolume, now, 0.3);
-  music.gain.setTargetAtTime(ducked ? musicVolume * 0.25 : musicVolume, now, 0.3);
+  effects.gain.setTargetAtTime(effectsLevel(), now, 0.3);
+  music.gain.setTargetAtTime(musicLevel(), now, 0.3);
   if (forEffects > 0) RECORDINGS.forEach(load);
   else stopArmy();
   runMusic();
 }
 
-/** the music steps back while the host speaks */
-export function duck(on: boolean): void {
-  ducked = on;
-  if (context) music.gain.setTargetAtTime(on ? musicVolume * 0.25 : musicVolume, context.currentTime, 0.25);
+/** The music steps far back, and the din a little, while anybody speaks: quickly down, gently up. */
+export function duck(who: 'spiker' | 'bagiris' | 'yayinci', on: boolean): void {
+  if (on) talking.add(who);
+  else talking.delete(who);
+  if (!context) return;
+  const ease = on ? 0.12 : 0.5;
+  music.gain.setTargetAtTime(musicLevel(), context.currentTime, ease);
+  effects.gain.setTargetAtTime(effectsLevel(), context.currentTime, ease);
 }
 
 // ---- recordings --------------------------------------------------------------------

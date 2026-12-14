@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, isOffensive, leadsAway, type EngineState } from '@empire/game-engine';
-import { CALLS, MONEY_DEFAULTS, SCREEN_DEFAULTS, SHOUT_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type LiveEvent, type MoneySettings, type ScreenSettings, type ShoutSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { CAMERA_IDLE_MS, CAMERA_LIMITS, KINGDOM_IDS, CALLS, MONEY_DEFAULTS, SCREEN_DEFAULTS, SHOUT_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type CameraHold, type LiveEvent, type MoneySettings, type ScreenSettings, type ShoutSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
@@ -122,7 +122,10 @@ let finale: Finale | undefined;
 const screen = (): ScreenSettings => ({ ...SCREEN_DEFAULTS, ...settings.screen });
 
 /** the picture the screens get: the game, and what the broadcast adds to it */
-const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporters: session.top(), finale, aiVoice: speaking() });
+const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporters: session.top(), finale, aiVoice: speaking(), camera: heldCamera() });
+let camera: CameraHold | null = null;
+let cameraUntil = 0;
+const heldCamera = (): CameraHold | null => (camera && Date.now() < cameraUntil ? camera : (camera = null));
 /** is a synthetic voice on the broadcast? the screen then says so, as TikTok asks of AI content */
 const speaking = () => Boolean(aiHost) && settings.aiVoice && (openAiKey !== '' || process.env.TTS !== '0');
 const feed = createFeed();
@@ -214,7 +217,7 @@ function page(pathname: string): Page | undefined {
   if (pathname === '/kurallar' || pathname === '/kurallar/') return { headers, body: rulesPage(engine.priceRows(), engine.unitStats(), settings.pace) };
   if (pathname === '/sampiyonlar' || pathname === '/sampiyonlar/')
     // viewers' names are on it: no script may run on the panel's own origin
-    return { headers: { ...headers, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" }, body: championsPage(engine.monthRecord(), engine.records()) };
+    return { headers: { ...headers, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'" }, body: championsPage(engine.monthRecord(), engine.records()) };
   return undefined;
 }
 
@@ -290,6 +293,7 @@ function adminState(): AdminState {
     watching,
     lastEventAt: insights.lastEventAt(),
     shout: shoutSettings(),
+    camera: heldCamera(),
     money: { rates: rates(), coins: earnings.coins() },
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
@@ -391,6 +395,26 @@ io.on('connection', (socket: Socket) => {
   command('admin:shoutTest', () =>
     shouter.add({ userId: 'deneme', nickname: 'Deneme Yurttaş', kingdom: 'turk', coins: shoutSettings().coins, gift: 'Galaxy' }, true),
   );
+  // sent every couple of seconds while the streamer talks: no answer and no news to the panel
+  socket.on('admin:talking', (p: { on?: unknown }) => {
+    if (!socket.rooms.has('admins')) return;
+    io.to('viewers').emit('fx', { kind: 'talking', id: -1, ts: Date.now(), on: Boolean(p?.on) });
+  });
+  command('admin:camera', (p) => {
+    if (p.auto) camera = null;
+    else {
+      const within = (value: unknown, low: number, high: number) => Math.min(high, Math.max(low, Number(value)));
+      const distance = Number.isFinite(Number(p.distance)) ? within(p.distance, CAMERA_LIMITS.near, CAMERA_LIMITS.far) : 90;
+      if (KINGDOM_IDS.includes(p.kingdom)) camera = { kingdom: p.kingdom, distance };
+      else {
+        if (!Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.z))) throw new Error('Kamera yeri anlaşılmadı');
+        camera = { x: within(p.x, CAMERA_LIMITS.xMin, CAMERA_LIMITS.xMax), z: within(p.z, CAMERA_LIMITS.zMin, CAMERA_LIMITS.zMax), distance };
+      }
+      cameraUntil = Date.now() + CAMERA_IDLE_MS;
+    }
+    // the screens move at once, not at the next round of pictures
+    io.to('viewers').emit('snapshot', view());
+  });
   command('admin:money', async (p) => {
     const now = rates();
     const positive = (value: unknown, old: number) => (Number(value) > 0 && Number(value) < 100_000 ? Number(value) : old);

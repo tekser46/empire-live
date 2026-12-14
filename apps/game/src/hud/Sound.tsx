@@ -59,7 +59,15 @@ export function Sound() {
   useEffect(() => {
     if (silent) return;
     let coinAt = 0;
+    let hushed: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
+      if (fx.kind === 'talking') {
+        sound.duck('yayinci', fx.on);
+        clearTimeout(hushed);
+        // the panel repeats itself while it lasts: silence from it means it is over
+        if (fx.on) hushed = setTimeout(() => sound.duck('yayinci', false), 5000);
+        return;
+      }
       // a flood of roses is one jingle, not fifty
       if (fx.kind === 'gift' && fx.effect !== 'universe' && fx.effect !== 'lion') {
         if (Date.now() - coinAt < 500) return;
@@ -81,6 +89,8 @@ export function Sound() {
     window.addEventListener('pointerdown', sound.unblock);
     return () => {
       stop();
+      clearTimeout(hushed);
+      sound.duck('yayinci', false);
       clearInterval(battle);
       sound.siege(false);
       window.removeEventListener('pointerdown', sound.unblock);

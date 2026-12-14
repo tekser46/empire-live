@@ -33,10 +33,10 @@ export function Shout() {
       if (!fx.audio || PREVIEW) return;
       voice?.pause();
       voice = new Audio(fx.audio);
-      sound.duck(true);
-      voice.onended = voice.onerror = () => sound.duck(false);
+      sound.duck('bagiris', true);
+      voice.onended = voice.onerror = () => sound.duck('bagiris', false);
       // a browser that wants a click first: the host's own button asks for it
-      void voice.play().catch(() => sound.duck(false));
+      void voice.play().catch(() => sound.duck('bagiris', false));
     });
     return () => {
       stop();

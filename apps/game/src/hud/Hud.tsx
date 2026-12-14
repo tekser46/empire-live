@@ -109,8 +109,7 @@ function Header() {
         <span>{weather ? labels[weather] : ''}</span>
       </div>
       <div className="logo">
-        <h1>EMPIRE LIVE</h1>
-        <p>RISE OF NATIONS</p>
+        <img src="/brand/logo.webp" alt="Empire Live" />
       </div>
       <div className="side right">
         <small>{tournament?.title ?? 'Turnuva'}</small>
@@ -402,8 +401,8 @@ function Narrator() {
   useEffect(() => {
     const audio = (player.current = new Audio());
     // the game's own music and noise step back while the host is heard
-    audio.addEventListener('play', () => duck(true));
-    for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck(false));
+    audio.addEventListener('play', () => duck('spiker', true));
+    for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck('spiker', false));
     let hide: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
       // a big gift is being shouted: the host stops mid-word
@@ -744,7 +743,8 @@ function useComeAndGo(on: boolean): boolean {
 function Footer() {
   const feed = useSnapshot((s) => s?.feed);
   const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
-  const up = useComeAndGo(useSnapshot((s) => s?.screen?.cycle ?? SCREEN_DEFAULTS.cycle));
+  // coming and going is for the TikTok stream, where room is short: a wide window keeps it (hud.css), and so do web watchers
+  const up = useComeAndGo(useSnapshot((s) => (s?.screen?.cycle ?? SCREEN_DEFAULTS.cycle) && !s?.spectator));
   return (
     <footer className={up ? undefined : 'away'}>
       <div className="title">GÜÇ SIRALAMASI</div>

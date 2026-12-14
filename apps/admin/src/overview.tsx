@@ -1,6 +1,7 @@
 /** The screen for while on air: what needs attention, this broadcast's figures, who to thank, what viewers do. */
 import { KINGDOMS, type AdminState, type Snapshot } from '@empire/shared';
 import { worth } from './money';
+import type { Mic } from './mic';
 import type { Send } from './balance';
 import { ActivityTable, Columns } from './charts';
 import { Announcer, LiveFeed } from './live';
@@ -16,6 +17,7 @@ interface Props {
   send: Send;
   sound: boolean;
   onSound(): void;
+  mic: Mic;
   onPick(userId: string): void;
   onTab(tab: 'stream' | 'viewers'): void;
 }
@@ -131,7 +133,30 @@ function Standings({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
-export function Overview({ admin, snapshot, send, sound, onSound, onPick, onTab }: Props) {
+/** How loud the microphone is, and from where on it counts as talking. */
+function MicBar({ mic }: { mic: Mic }) {
+  return (
+    <>
+      {mic.error && <p className="error">{mic.error}</p>}
+      {mic.on && (
+        <div className="micbar">
+          <div className="meter">
+            <i style={{ width: `${mic.level}%` }} />
+            <b style={{ left: `${mic.threshold}%` }} />
+          </div>
+          <label>
+            Eşik
+            <input type="range" min={5} max={90} value={mic.threshold} onChange={(e) => mic.setThreshold(Number(e.target.value))} />
+          </label>
+          <span>{mic.talking ? '🎙 konuşuyorsunuz: sesler kısık' : 'sessiz'}</span>
+          <p className="note">Konuşurken çubuk çizgiyi geçmeli, susunca altında kalmalı. Kulaklık takın; hoparlörden çıkan ses mikrofona girmesin. Ses kaydedilmez.</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Overview({ admin, snapshot, send, sound, onSound, mic, onPick, onTab }: Props) {
   return (
     <>
       <Alerts admin={admin} onTab={onTab} />
@@ -146,7 +171,11 @@ export function Overview({ admin, snapshot, send, sound, onSound, onPick, onTab 
         <button type="button" className={sound ? 'on' : 'ghost'} onClick={onSound} title="Yayına bilgisayar sesini de veriyorsanız izleyiciler de duyar">
           🔔 Sesli uyarı: {sound ? 'açık' : 'kapalı'}
         </button>
+        <button type="button" className={mic.on ? 'on' : 'ghost'} onClick={mic.toggle}>
+          🎙 Konuşurken sesleri kıs: {mic.on ? 'açık' : 'kapalı'}
+        </button>
       </div>
+      <MicBar mic={mic} />
       <Thanks admin={admin} send={send} onPick={onPick} />
       <LiveFeed admin={admin} send={send} onPick={onPick} />
       <Announcer send={send} />

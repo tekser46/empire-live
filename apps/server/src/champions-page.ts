@@ -82,6 +82,7 @@ small { color: var(--muted); }
 </head>
 <body>
 <main>
+<p><img src="/brand/logo.webp" alt="Empire Live" style="width:min(320px,80%);height:auto"></p>
 <h1>Şampiyonlar</h1>
 <p>Her takvim ayı bir sezondur. Ay bitince devletler sıfırlanır; o ayın imparatoru, hükümdarları, vezirleri ve toprakları burada kalır. Toprak, haritadaki karaların ne kadarının devletin sınırları içinde olduğunu gösterir.</p>
 <p><a href="/kurallar">← Oyunun kuralları</a></p>
