@@ -244,21 +244,21 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 /* below the band only the chat is read: the map dims there, so its words stand out */
 .stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 720px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.55) 45%, rgba(9, 12, 23, 0.82)); pointer-events: none; }
 
-.safe header { inset: 118px 80px auto 80px; height: auto; grid-template-columns: 200px 1fr 230px; align-items: center; gap: 8px; padding: 0; background: none; }
+.safe header { inset: 118px 80px auto 80px; height: auto; grid-template-columns: 250px 1fr 250px; align-items: center; gap: 8px; padding: 0; background: none; }
 .safe .side { min-height: 0; padding: 4px 14px 8px; border-radius: 14px; }
-.safe .side small { font-size: 16px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.safe .side strong { font-size: 33px; }
+.safe .side small { font-size: 20px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.safe .side strong { font-size: 40px; white-space: nowrap; }
 .safe .side span { display: none; }
-.safe .logo img { display: block; height: 196px; margin: 0 auto; }
+.safe .logo img { display: block; height: 232px; margin: 0 auto; }
 
-.safe .banners { top: 318px; left: 80px; right: 80px; gap: 8px; z-index: 2; }
-.safe .likegoal { font-size: 22px; gap: 0 16px; padding: 4px 16px; }
-.safe .heroes { font-size: 21px; gap: 4px 12px; padding: 4px 14px; }
-.safe .heroes b { max-width: 140px; }
-.safe .quest { font-size: 23px; }
-.safe .warhour { font-size: 28px; padding: 4px 20px; }
-.safe .warhour span { font-size: 18px; }
-.safe .announce, .safe .thanks { font-size: 26px; padding: 8px 20px; }
+.safe .banners { top: 354px; left: 60px; right: 60px; gap: 10px; z-index: 2; }
+.safe .likegoal { font-size: 29px; font-weight: 700; gap: 0 18px; padding: 6px 20px; border-radius: 30px; }
+.safe .heroes { font-size: 28px; font-weight: 700; gap: 4px 14px; padding: 6px 18px; border-radius: 30px; }
+.safe .heroes b { max-width: 190px; }
+.safe .quest { font-size: 30px; font-weight: 700; padding: 8px 18px; }
+.safe .warhour { font-size: 34px; padding: 6px 20px; }
+.safe .warhour span { font-size: 24px; }
+.safe .announce, .safe .thanks { font-size: 33px; line-height: 1.2; padding: 8px 22px; }
 .safe .war { grid-template-columns: auto 150px 1fr 150px auto; }
 .safe .war:nth-child(n + 3) { display: none; }
 
@@ -297,6 +297,8 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .safe .warbanner { left: 80px; right: 80px; top: 420px; }
 .safe .throne { left: 80px; right: 80px; top: 400px; }
 .safe .lordship { left: 80px; right: 80px; top: 380px; }
+/* the big events cover the strips, not the other way round */
+.safe .warbanner, .safe .throne, .safe .lordship { z-index: 3; }
 .safe .finale { left: 80px; right: 80px; top: 220px; gap: 14px; padding: 26px 22px; }
 .safe .unmute { right: 80px; top: 700px; }
 
@@ -419,7 +421,7 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .hud:has(.throne, .warbanner, .lordship, .finale) .welcome { display: none; }
 
 /* answers to commands, warnings and arriving soldiers: big, in the middle of the map */
-.notice { position: absolute; z-index: 5; left: 36px; right: 36px; top: 418px; padding: 16px 26px 22px; text-align: center; background: rgba(12, 15, 27, 0.97); border: 5px solid var(--gold); border-radius: 30px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65); animation: drop 0.45s ease-out; overflow-wrap: anywhere; }
+.notice { position: absolute; z-index: 5; left: 36px; right: 36px; top: 470px; padding: 16px 26px 22px; text-align: center; background: rgba(12, 15, 27, 0.97); border: 5px solid var(--gold); border-radius: 30px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65); animation: drop 0.45s ease-out; overflow-wrap: anywhere; }
 .safe .notice { left: 80px; right: 80px; }
 .wide .notice { left: 60px; right: 660px; }
 .notice small { display: block; font-size: 30px; font-weight: 700; color: #cfd4e4; }

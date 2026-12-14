@@ -315,3 +315,8 @@
 ## 2026-12-14 — Komut cevapları büyük
 - [x] `!asker`/`!fiyat` cevapları, uyarılar ve asker takviyesi haberi haritanın ortasında büyük kutuda; deneme
   sunucusunda görüldü, yayındaki ekrana henüz alınmadı
+
+## 2026-12-14 — Logo ve altındaki şeritler
+- [x] Telefon fotoğrafında eski ekran vardı (F5 basılmamıştı); oyun penceresi yenilendi, yeni logo ve yukarı
+  alınmış üst sıra yayındaki pencerede görüldü
+- [x] Logo ve altındaki şeritler bir kademe daha büyütüldü; deneme sunucusunda görüldü, yayına henüz alınmadı
