@@ -1,17 +1,20 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { dirname, extname, join, normalize, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, type EngineState } from '@empire/game-engine';
 import { SERVER_PORT, WEATHERS, type AdminState, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
+import { createAdminGate } from './admin-gate';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
 import { rulesPage } from './rules-page';
+import { startSpectator, type Page } from './spectator';
+import { MIME, serveFile } from './static';
 import { createVoice, silent } from './voice';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -19,6 +22,8 @@ await readEnv(join(root, '.env'));
 
 const port = Number(process.env.SERVER_PORT) || SERVER_PORT;
 const host = process.env.SERVER_HOST || '127.0.0.1';
+const adminPassword = process.env.ADMIN_PASSWORD || '';
+const gate = createAdminGate(adminPassword);
 const logFile = join(root, 'logs', 'server.log');
 const startedAt = Date.now();
 const logs: LogEntry[] = [];
@@ -32,6 +37,11 @@ function log(level: LogEntry['level'], source: string, message: string): void {
   void appendFile(logFile, `${line}\n`).catch(() => {});
 }
 await mkdir(dirname(logFile), { recursive: true });
+// the game's own port carries the panel and the paid voice: it stays on this machine unless guarded
+if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !adminPassword) {
+  log('error', 'sunucu', 'SERVER_HOST yalnız bu bilgisayar değil: önce .env dosyasına ADMIN_PASSWORD yazın');
+  process.exit(1);
+}
 
 // ---- game -------------------------------------------------------------------
 
@@ -65,6 +75,7 @@ const voice =
     : windowsVoice;
 let aiHost: ReturnType<typeof startHost> | undefined;
 let speechId = 0;
+let spectators: ReturnType<typeof startSpectator> | undefined;
 let engine = createEngine(saved);
 log('info', 'oyun', saved ? `Kayıt yüklendi: ${saved.players.length} oyuncu` : 'Yeni sezon başlatıldı');
 
@@ -81,6 +92,7 @@ function createEngine(state?: EngineState): GameEngine {
   });
   next.onFx((fx) => {
     io?.to('viewers').emit('fx', fx);
+    spectators?.send(fx);
     aiHost?.hear(fx);
   });
   return next;
@@ -122,35 +134,34 @@ const tiktok = new TikTokLiveAdapter(
 
 // ---- http: built frontends ----------------------------------------------------
 
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.glb': 'model/gltf-binary',
-  '.wasm': 'application/wasm',
-  '.bin': 'application/octet-stream',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-};
+/** The two pages anyone may read, on the game's own port and on the watching one. */
+function page(pathname: string): Page | undefined {
+  const headers = { 'content-type': MIME['.html']!, 'cache-control': 'no-store' };
+  // the players' rules, written afresh so that they always show the prices now in force
+  if (pathname === '/kurallar' || pathname === '/kurallar/') return { headers, body: rulesPage(engine.priceRows(), engine.unitStats()) };
+  if (pathname === '/sampiyonlar' || pathname === '/sampiyonlar/')
+    // viewers' names are on it: no script may run on the panel's own origin
+    return { headers: { ...headers, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" }, body: championsPage(engine.monthRecord(), engine.records()) };
+  return undefined;
+}
 
 function serve(req: IncomingMessage, res: ServerResponse): void {
-  const url = new URL(req.url ?? '/', 'http://localhost');
+  let url: URL;
+  try {
+    url = new URL(req.url ?? '/', 'http://localhost');
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
   if (url.pathname === '/api/health') {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
     return;
   }
-  // the players' rules, written afresh so that it always shows the prices now in force
-  if (url.pathname === '/kurallar' || url.pathname === '/kurallar/') {
-    res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' });
-    res.end(rulesPage(engine.priceRows(), engine.unitStats()));
-    return;
-  }
-  if (url.pathname === '/sampiyonlar' || url.pathname === '/sampiyonlar/') {
-    // viewers' names are on it: no script may run on the panel's own origin
-    res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" });
-    res.end(championsPage(engine.monthRecord(), engine.records()));
+  const readable = page(url.pathname);
+  if (readable) {
+    res.writeHead(200, readable.headers);
+    res.end(readable.body);
     return;
   }
   if (url.pathname.startsWith('/tts/')) {
@@ -166,26 +177,7 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     res.end();
     return;
   }
-  const base = join(root, 'apps', admin ? 'admin' : 'game', 'dist');
-  let path: string;
-  try {
-    path = normalize(join(base, decodeURIComponent(admin ? url.pathname.slice('/admin'.length) : url.pathname)));
-  } catch {
-    res.writeHead(400).end();
-    return;
-  }
-  if (path !== base && !path.startsWith(base + sep)) {
-    res.writeHead(403).end();
-    return;
-  }
-  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
-  if (!existsSync(path)) {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('Bulunamadı. Arayüzleri derlemek için: pnpm build');
-    return;
-  }
-  res.writeHead(200, { 'content-type': MIME[extname(path)] ?? 'application/octet-stream' });
-  createReadStream(path).pipe(res);
+  serveFile(join(root, 'apps', admin ? 'admin' : 'game', 'dist'), admin ? url.pathname.slice('/admin'.length) : url.pathname, res);
 }
 
 const httpServer = createServer(serve);
@@ -208,11 +200,22 @@ function adminState(): AdminState {
     uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     memoryMb: Math.round(process.memoryUsage().rss / 1048576),
     aiVoice: settings.aiVoice,
+    spectators: spectators?.count(),
+    banned: engine.banned().slice(0, 100),
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
 
 setInterval(() => io.to('admins').emit('admin:state', adminState()), 2000);
+
+// whoever calls itself the panel has to know the password, if one is set
+io.use((socket, next) => {
+  if (socket.handshake.auth?.role !== 'admin') return next();
+  const denial = gate.check(socket.handshake.auth.password);
+  if (!denial) return next();
+  if (denial !== 'ask') log('warn', 'panel', denial === 'locked' ? 'Çok fazla yanlış parola: panel 1 dakika kilitli' : 'Yanlış panel parolası');
+  next(new Error(denial));
+});
 
 io.on('connection', (socket: Socket) => {
   socket.join('viewers');
@@ -263,6 +266,10 @@ io.on('connection', (socket: Socket) => {
     await settingsStore.save(settings);
     log('info', 'oyun', p.units === undefined ? 'Asker güçleri varsayılana döndü' : 'Asker güçleri değiştirildi');
   });
+  command('admin:unban', (p) => {
+    engine.unban(String(p.id ?? ''));
+    log('info', 'oyun', 'Bir izleyicinin engeli kaldırıldı');
+  });
   command('admin:sim', (p: SimRequest) => simulator.send(p));
   command('admin:auto', (p) => simulator.setAuto(Boolean(p.on), Number(p.rate) || simulator.rate));
   command('admin:speed', (p) => {
@@ -279,8 +286,10 @@ io.on('connection', (socket: Socket) => {
     const backup = new JsonFileStore<EngineState>(join(root, 'data', `backup-${Date.now()}.json`));
     await backup.save(engine.serialize());
     const records = engine.records();
+    const banned = engine.banned();
     engine = createEngine();
     engine.keepRecords(records);
+    engine.keepBans(banned);
     log('info', 'oyun', 'Oyun sıfırlandı (yedek data/ klasöründe)');
   });
 });
@@ -290,7 +299,11 @@ io.on('connection', (socket: Socket) => {
 if (process.env.AI_HOST !== '0') {
   aiHost = startHost({
     snapshot: () => engine.snapshot(),
-    publish: (text, audio, comment) => io.to('viewers').emit('fx', { kind: 'speech', id: --speechId, ts: Date.now(), text, audio, comment }),
+    publish: (text, audio, comment) => {
+      const speech = { kind: 'speech' as const, id: --speechId, ts: Date.now(), text, audio, comment };
+      io.to('viewers').emit('fx', speech);
+      spectators?.send(speech);
+    },
     voice,
     muted: () => !settings.aiVoice,
     log: (level, message) => log(level, 'sunucu-yz', message),
@@ -310,6 +323,21 @@ httpServer.on('error', (error: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 httpServer.listen(port, host, () => log('info', 'sunucu', `http://localhost:${port} dinleniyor`));
+
+// ---- watching on the web: off unless a port is named ---------------------------
+
+const publicPort = Number(process.env.PUBLIC_PORT) || 0;
+if (publicPort && publicPort !== port) {
+  spectators = startSpectator({
+    port: publicPort,
+    host: process.env.PUBLIC_HOST || '127.0.0.1',
+    gameDir: join(root, 'apps', 'game', 'dist'),
+    maxViewers: Number(process.env.PUBLIC_MAX_VIEWERS) || 200,
+    snapshot: () => engine.snapshot(),
+    page,
+    log: (level, message) => log(level, 'izleme', message),
+  });
+}
 
 if (process.env.TIKTOK_MODE === 'live' && process.env.TIKTOK_USERNAME) {
   void tiktok.connect(process.env.TIKTOK_USERNAME).catch((e) => log('warn', 'tiktok', e.message));

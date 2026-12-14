@@ -127,4 +127,11 @@
 - [x] Sezon takvim ayı oldu; ay sonunda devletler sıfırlanır, oyuncu XP ve başarıları kalır
 - [x] `/sampiyonlar`: ayın imparatoru, hükümdarlar, vezirler, toprak yüzdesi, kale, saray, puan
 - [x] Motor testleri 109/109; test sunucusunda ay devri ve sayfa denendi
-- [ ] İnternetten canlı izleme (barındırma, panel parolası, izleyici modu) — kullanıcı kararı bekliyor
+- [ ] İnternetten canlı izleme: internete açma (tünel ya da barındırma) — kullanıcı kararı bekliyor
+
+## 2026-12-14 — canlı izleme hazırlığı ve kod yazanı engelleme
+- [x] Yalnız izlenen ayrı kapı (`PUBLIC_PORT`); panel, komut ve ses yok; izleyici TikTok kimliği gönderilmez
+- [x] Panel parolası (`ADMIN_PASSWORD`), 5 yanlış denemede 1 dakika kilit
+- [x] Kod yazan izleyici otomatik engellenir; panelde liste ve engel kaldırma
+- [x] Testler: motor 112, sunucu 12; deneme sunucusunda uçtan uca denendi
+- [ ] İnternet üzerinden deneme yapılmadı; aydınlatma metni yazılmadı

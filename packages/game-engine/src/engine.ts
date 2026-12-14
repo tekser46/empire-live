@@ -29,6 +29,7 @@ import {
   goldFor,
   landShares,
   type SeasonRecord,
+  type BannedViewer,
   type Army,
   type Building,
   type BuildingType,
@@ -48,7 +49,7 @@ import {
 } from '@empire/shared';
 import { TOURNAMENT_TITLES, lines, type Language } from './announcer';
 import { seatCourt } from './court';
-import { RateLimiter, fold, safeName } from './moderation';
+import { RateLimiter, fold, isCode, safeName } from './moderation';
 import * as R from './rules';
 import type { EngineState, Kingdom, Player } from './state';
 import { Warfare, castleCode, plainName, emptyArmy, wholeArmy, type CastleState, type DistributiveOmit, type Target, type WarHost } from './war';
@@ -170,6 +171,11 @@ export class GameEngine {
 
   handle(event: LiveEvent): void {
     const t = this.now();
+    const { user } = event;
+    if (this.state.banned?.some((b) => b.id === user.userId)) return;
+    // code typed as a name or a comment puts its writer out of the game
+    const written = [user.nickname, user.uniqueId, event.type === 'comment' ? event.text : ''].find((text) => isCode(text ?? ''));
+    if (written !== undefined) return this.ban(user, written, t);
     const seenBefore = this.players.get(event.user.userId)?.lastSeen;
     const player = this.touch(event.user, t);
     if (seenBefore === undefined) this.newcomers.push(player.nickname);
@@ -1486,6 +1492,37 @@ export class GameEngine {
   serialize(): EngineState {
     this.state.savedAt = this.now();
     return this.state;
+  }
+
+  // ---- banned viewers ------------------------------------------------------
+
+  banned(): BannedViewer[] {
+    return this.state.banned ?? [];
+  }
+
+  /** Lets a viewer back in; they start as a newcomer. */
+  unban(id: string): void {
+    this.state.banned = this.banned().filter((b) => b.id !== id);
+  }
+
+  /** A game started afresh keeps them out. */
+  keepBans(banned: BannedViewer[]): void {
+    this.state.banned = banned;
+  }
+
+  /** Out of the game: their seat at court and their name on castles pass to others. */
+  private ban(user: LiveUser, written: string, t: number): void {
+    (this.state.banned ??= []).unshift({ id: user.userId, nickname: safeName(user.nickname || user.uniqueId), text: written.slice(0, 80), at: t });
+    const player = this.players.get(user.userId);
+    if (player) {
+      this.players.delete(player.id);
+      this.state.players.splice(this.state.players.findIndex((p) => p.id === player.id), 1);
+      this.newcomers = this.newcomers.filter((name) => name !== player.nickname);
+      this.war.forget(player.id);
+      for (const id of KINGDOM_IDS) if (this.state.courts[id]?.some((s) => s.id === player.id)) this.reseat(id, t);
+    }
+    // said without a name, so that nothing they wrote gets onto the screen
+    if (this.ready('ban-news', 60_000, t)) this.announce(lines(this.lang).banned(), undefined, true);
   }
 
   getPlayer(id: string): Readonly<Player> | undefined {

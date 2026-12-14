@@ -118,8 +118,21 @@ function Banners() {
   const announce = useQueue((fx) => (fx.kind === 'announce' ? fx : fx.kind === 'celebrate' ? { id: fx.id, text: `🏆 ${KINGDOMS[fx.kingdom].short}: ${fx.title}`, kingdom: fx.kingdom } : null), 4500);
   const quest = useSnapshot((s) => s?.quest);
   const card = useQueue((fx) => (fx.kind === 'card' ? fx : null), 4200);
+  const watching = useSnapshot((s) => s?.spectator);
   return (
     <div className="banners">
+      {/* only on the web copy: the broadcast never carries it, nor any address */}
+      {watching && (
+        <div className="watching">
+          👁 Canlı izliyorsunuz · oynamak için TikTok yayınına katılın
+          <a href="/sampiyonlar" target="_blank" rel="noreferrer">
+            Şampiyonlar
+          </a>
+          <a href="/kurallar" target="_blank" rel="noreferrer">
+            Kurallar
+          </a>
+        </div>
+      )}
       <WarBoard />
       {announce && (
         <div key={announce.id} className="announce" style={{ borderColor: announce.kingdom ? KINGDOMS[announce.kingdom].color : '#f2c14e' }}>

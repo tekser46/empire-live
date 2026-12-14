@@ -20,6 +20,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - **Sezon = takvim ayı**: ay sonunda devletler sıfırlanır (XP kalır), ay kaydı `/sampiyonlar` sayfasında
   (`apps/server/src/champions-page.ts`; izleyici adları kaçışlanır, sayfa betik çalıştırmaz)
 - Kurallar sitesi `/kurallar` (`apps/server/src/rules-page.ts`)
+- Kod yazan izleyici (ad ya da yorum) otomatik engellenir (`moderation.ts` `isCode`; panelde “Engellenenler”,
+  engel kaldırma; aylık sezon ve oyun sıfırlama engeli silmez)
+- Canlı izleme hazırlığı: ayrı, yalnız izlenen kapı (`PUBLIC_PORT`, `apps/server/src/spectator.ts`) ve panel
+  parolası (`ADMIN_PASSWORD`); varsayılan kapalı, ayrıntı `docs/CANLI-IZLEME.md`
 - 1–5. seviye yapıları (çadırdan başlar, her devlete özgü) ve 6. seviyeden itibaren saray
   (`blender/scripts/levels_east.py` / `levels_west.py` / `cultures.py`; `kingdoms.glb` düğümleri `seat1..seat5`)
 - Ekran: dikey (TikTok) ve geniş pencerede yatay masaüstü görünümü
@@ -37,9 +41,8 @@ Sırada: cami, kilise, savaş gemisi ve tekneler, lider devletin telifsiz müzi�
 
 Henüz yok / doğrulanmadı:
 - Gerçek bir TikTok yayınından olay akışı (kullanıcının canlı yayını gerekli, bkz. `docs/TIKTOK.md`)
-- İnternetten canlı izleme yok: sunucu yalnız `127.0.0.1` dinler. Açmadan önce barındırma (ücretli olabilir,
-  onay gerekir), panel parolası, salt izleyici modu ve ses maliyeti denetimi gerekir. TikTok yayınında site
-  adresi, bağlantı ya da QR kod gösterilmemeli (TikTok LIVE kuralları)
+- Canlı izleme internete açılmadı: tünel ya da barındırma (kullanıcı kararı; ücretliyse onay), HTTPS ve
+  aydınlatma metni gerekiyor. TikTok yayınında site adresi, bağlantı ya da QR kod gösterilmemeli
 - İkinci saray ekranda net olarak doğrulanmadı
 - Küçük ordular düz gider; karayı dolanan yolu yalnız büyük ordu arar
 - 10 devletle uzun süreli yük, OBS içinde deneme
@@ -69,8 +72,8 @@ GitHub: https://github.com/tekser46/empire-live (**herkese açık** depo; `.env`
 - Lisanssız veya ticari kullanıma uygun olmayan model kullanılmaz (tüm modeller `blender/scripts` ile üretildi).
 - Gerçek halklara yönelik düşmanlık içeren içerik yok; devletler kurgusal evrene aittir.
 - Gereksiz bağımlılık eklenmez; çalışan özellikler bozulmaz; her aşama sonunda test edilir.
-- Yönetim panelinin parolası yok: sunucu yalnızca `127.0.0.1` dinler. `SERVER_HOST` değiştirilirse önce
-  kimlik doğrulama eklenmeli.
+- Oyunun kendi kapısı (`SERVER_PORT`) yalnız `127.0.0.1` dinler; `SERVER_HOST` değiştirilirse sunucu
+  `ADMIN_PASSWORD` olmadan açılmaz. İnternete yalnız `PUBLIC_PORT` verilir.
 
 ## Komutlar
 ```

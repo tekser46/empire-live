@@ -650,6 +650,8 @@ export interface Snapshot {
   topPlayers: PlayerSummary[];
   feed: FeedItem[];
   totals: { players: number; likes: number };
+  /** set on the copy sent to people watching on the web */
+  spectator?: boolean;
 }
 
 /** Soldiers of a state who are on the road: marching, besieging, or coming to help a siege. */
@@ -735,6 +737,22 @@ export interface AdminState {
   clients: number;
   /** the AI host reads aloud; off, its news is only written and the owner can speak */
   aiVoice: boolean;
+  /** people watching on the web, when that door is open */
+  spectators?: number;
+  /** viewers kept out of the game, newest first */
+  banned: BannedViewer[];
 }
+
+/** A viewer kept out of the game for typing code. */
+export interface BannedViewer {
+  id: string;
+  nickname: string;
+  /** what they typed, cut short */
+  text: string;
+  at: number;
+}
+
+/** Why the panel was not let in: no password given, a wrong one, or too many wrong ones. */
+export type AdminDenial = 'ask' | 'wrong' | 'locked';
 
 export const SERVER_PORT = 3001;

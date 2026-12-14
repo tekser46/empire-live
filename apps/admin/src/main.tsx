@@ -1,11 +1,15 @@
-import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, TROOP_GROUPS, GIFTS as GIFT_LIST, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminState, type Snapshot } from '@empire/shared';
+import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, TROOP_GROUPS, GIFTS as GIFT_LIST, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminDenial, type AdminState, type Snapshot } from '@empire/shared';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
 import { PriceEditor, UnitEditor, type Send } from './balance';
 import './admin.css';
 
-const socket = io({ auth: { role: 'admin' } });
+/** the password is kept only while this tab is open */
+const PASSWORD_KEY = 'panel-parola';
+const DENIALS: AdminDenial[] = ['ask', 'wrong', 'locked'];
+// opened once the listeners stand, so that a refusal is not missed
+const socket = io({ autoConnect: false, auth: (send) => send({ role: 'admin', password: sessionStorage.getItem(PASSWORD_KEY) ?? '' }) });
 const GIFTS = GIFT_LIST.map((g) => g.gift);
 const COMMANDS = [
   '!asker hepsi', '!okçu hepsi', '!süvari hepsi', '!tüfekli hepsi', '!mızraklı hepsi', '!topçu 10', '!fiyat',
@@ -17,19 +21,54 @@ function useServer() {
   const [admin, setAdmin] = useState<AdminState>();
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [online, setOnline] = useState(socket.connected);
+  const [denial, setDenial] = useState<AdminDenial>();
   useEffect(() => {
-    socket.on('connect', () => setOnline(true));
+    socket.on('connect', () => {
+      setDenial(undefined);
+      setOnline(true);
+    });
+    socket.on('connect_error', (error) => {
+      const refused = DENIALS.find((d) => d === error.message);
+      if (refused) setDenial(refused);
+    });
     socket.on('disconnect', () => setOnline(false));
     socket.on('admin:state', setAdmin);
     socket.on('snapshot', setSnapshot);
     setOnline(socket.connected);
-    return () => void socket.off();
+    socket.connect();
+    return () => void socket.off().disconnect();
   }, []);
-  return { admin, snapshot, online };
+  return { admin, snapshot, online, denial };
+}
+
+function Login({ denial }: { denial: AdminDenial }) {
+  const [password, setPassword] = useState('');
+  return (
+    <form
+      className="login"
+      onSubmit={(e) => {
+        e.preventDefault();
+        sessionStorage.setItem(PASSWORD_KEY, password);
+        setPassword('');
+        socket.disconnect().connect();
+      }}
+    >
+      <h1>EMPIRE LIVE · Yönetim Paneli</h1>
+      <label>
+        Panel parolası
+        <input type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </label>
+      <button type="submit" disabled={!password}>
+        Giriş
+      </button>
+      {denial === 'wrong' && <p className="error">Parola yanlış.</p>}
+      {denial === 'locked' && <p className="error">Çok fazla yanlış deneme: 1 dakika sonra yeniden deneyin.</p>}
+    </form>
+  );
 }
 
 function App() {
-  const { admin, snapshot, online } = useServer();
+  const { admin, snapshot, online, denial } = useServer();
   const [username, setUsername] = useState('');
   const [viewer, setViewer] = useState('Ayşe');
   const [comment, setComment] = useState('!turk');
@@ -46,6 +85,8 @@ function App() {
   const gameUrl = location.port === '5174' ? 'http://localhost:5173' : location.origin;
   const rulesUrl = location.port === '5174' ? 'http://localhost:3001/kurallar' : '/kurallar';
 
+  if (denial) return <Login denial={denial} />;
+
   return (
     <div className="layout">
       <header>
@@ -59,7 +100,7 @@ function App() {
         </a>
         {admin && (
           <span className="stats">
-            Çalışma {Math.floor(admin.uptimeSec / 60)} dk · Bellek {admin.memoryMb} MB · Ekran {admin.clients} · Oyuncu {snapshot?.totals.players ?? 0}
+            Çalışma {Math.floor(admin.uptimeSec / 60)} dk · Bellek {admin.memoryMb} MB · Ekran {admin.clients}{admin.spectators !== undefined && ` · İzleyen ${admin.spectators}`} · Oyuncu {snapshot?.totals.players ?? 0}
           </span>
         )}
       </header>
@@ -279,6 +320,38 @@ function App() {
 
         {snapshot?.prices && <PriceEditor prices={snapshot.prices} stats={snapshot.units} send={send} />}
         {snapshot?.units && <UnitEditor stats={snapshot.units} send={send} />}
+
+        <section>
+          <h2>Engellenenler</h2>
+          <p className="note">
+            Adında ya da yorumunda kod yazan izleyici oyundan kendiliğinden engellenir; beğenisi, yorumu ve hediyesi sayılmaz. TikTok yayınından da çıkarmak için
+            TikTok’ta adına dokunup engelleyin.
+          </p>
+          {admin?.banned.length ? (
+            <table>
+              <tbody>
+                {admin.banned.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <time>{new Date(b.at).toLocaleString('tr-TR')}</time>
+                    </td>
+                    <td>{b.nickname}</td>
+                    <td>
+                      <code>{b.text}</code>
+                    </td>
+                    <td>
+                      <button type="button" className="small ghost" onClick={() => send('admin:unban', { id: b.id })}>
+                        Engeli kaldır
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="note">Engellenen yok.</p>
+          )}
+        </section>
 
         <section>
           <h2>Kayıtlar</h2>

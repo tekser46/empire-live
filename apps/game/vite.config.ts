@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { '/socket.io': { target: 'http://127.0.0.1:3001', ws: true }, '/tts': 'http://127.0.0.1:3001', '/kurallar': 'http://127.0.0.1:3001' },
+    proxy: { '/socket.io': { target: 'http://127.0.0.1:3001', ws: true }, '/tts': 'http://127.0.0.1:3001', '/kurallar': 'http://127.0.0.1:3001', '/sampiyonlar': 'http://127.0.0.1:3001' },
   },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 2500 },
 });

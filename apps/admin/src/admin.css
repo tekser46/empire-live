@@ -32,6 +32,7 @@ button.danger { background: #8d2f3a; margin-left: auto; }
 .status.reconnecting, .status.connecting { color: #f2c14e; }
 .status small { display: block; font-weight: 400; color: #9aa3bb; white-space: pre-wrap; }
 .note { color: #8c95ad; font-size: 12px; margin-top: 8px; }
+td code { overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #262f49; }
 th { color: #8c95ad; font-weight: 500; }
@@ -57,3 +58,8 @@ th { color: #8c95ad; font-weight: 500; }
 .matrix input.strong { background: #1c4a30; border-color: #3f9a66; }
 .matrix input.weak { background: #4a2129; border-color: #a4505c; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { position: static; } }
+/* the password screen */
+.login { display: flex; flex-direction: column; gap: 12px; width: min(340px, 90vw); margin: 18vh auto 0; }
+.login h1 { font-size: 20px; margin: 0; }
+.login label { display: flex; flex-direction: column; gap: 6px; }
+.login .error { margin: 0; }

@@ -1758,6 +1758,15 @@ export class Warfare {
 
   // ---- output ------------------------------------------------------------------
 
+  /** A banned viewer leaves no name on any castle. */
+  forget(viewer: string): void {
+    for (const c of this.host.warState().castles) {
+      if (c.givers) delete c.givers[viewer];
+      if (c.bey !== viewer) continue;
+      c.bey = Object.entries(c.givers ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+    }
+  }
+
   /** Whose name a castle carries: its own lord's, else (once finished) the state's ruler's. */
   private lord(c: CastleState): Castle['bey'] {
     const id = c.bey ?? (isCastle(c.garrisons) ? this.host.court(c.kingdom).find((s) => s.rank === 'king')?.id : undefined);

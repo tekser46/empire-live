@@ -27,6 +27,23 @@ export function isOffensive(text: string): boolean {
   return BLOCKED.some((bad) => (bad.length <= 4 ? words.includes(bad) : squashed.includes(bad)));
 }
 
+/**
+ * What someone trying to break into a screen types: page, script, template or database code. Kept
+ * narrow on purpose, as a ban is heavy: "<3", "->", "=)" or "<<<" are ordinary chat.
+ */
+const CODE: RegExp[] = [
+  /<\s*\/?\s*(script|img|iframe|svg|object|embed|style|link|meta|video|audio|body|form|input|marquee|details|base)\b/i,
+  /<[a-z][^<>]*[\s/](on[a-z]+|href|src)\s*=/i,
+  /javascript\s*:/i,
+  /\bon(error|load|click|mouseover|focus)\s*=/i,
+  /\b(alert|eval)\s*\(/i,
+  /\b(document\s*\.\s*(cookie|write|location)|window\s*\.\s*location|localStorage\b|innerHTML\b)/i,
+  /\$\{[^}]*\}|\{\{[^}]*\}\}/,
+  /\bunion\s+(all\s+)?select\b|\bdrop\s+table\b|'\s*or\s*'?1'?\s*=\s*'?1/i,
+];
+
+export const isCode = (text: string): boolean => CODE.some((rule) => rule.test(text));
+
 export function safeName(nickname: string): string {
   const clean = nickname.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g, '').trim().slice(0, 24);
   if (!clean || isOffensive(clean) || URL_LIKE.test(clean)) return 'Gizli Yurttaş';

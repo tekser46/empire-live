@@ -30,6 +30,8 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 .banners { position: absolute; left: 36px; right: 36px; top: 176px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .announce { font-family: var(--serif); font-size: 28px; text-align: center; background: var(--panel); border: 2px solid; border-radius: 40px; padding: 10px 30px; animation: drop 0.5s ease-out; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
 .quest { font-size: 21px; background: var(--panel); border: 2px dashed; border-radius: 12px; padding: 6px 18px; }
+.watching { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 24px; background: var(--panel); border: 2px solid var(--line); border-radius: 30px; padding: 6px 24px; }
+.watching a { color: var(--gold); pointer-events: auto; }
 
 .maplabel { display: flex; flex-direction: column; align-items: center; white-space: nowrap; background: rgba(14, 18, 30, 0.8); border: 2px solid; border-radius: 12px; padding: 3px 14px 5px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .maplabel b { font-family: var(--serif); font-size: 21px; }

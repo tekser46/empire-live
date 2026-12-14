@@ -186,6 +186,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   <h2>Oyuna katılmak</h2>
   <ol class="steps">
     <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır.</li>
+    <li><b>Kod yazmak yasak.</b> Adında ya da yorumunda kod (betik, etiket, sorgu) yazan izleyici oyundan engellenir; beğenisi ve hediyesi sayılmaz.</li>
     <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
     <li><b>Hediye gönder.</b> Her jeton devletinin hazinesine ${GOLD_PER_COIN} altın ve ${R.POINTS.perCoin} puan yazar. Askeri hazineden <b>hükümdar</b> alır.</li>
     <li><b>Yayını paylaş.</b> ${R.SHARE_SOLDIERS} asker ve ${R.SHARE_CANNONS} top (10 dakikada bir).</li>

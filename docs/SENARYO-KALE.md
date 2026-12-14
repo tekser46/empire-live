@@ -236,3 +236,8 @@ Kendinden **büyük** (puanı yüksek) bir devlet fetih harekâtı yaptığında
 - Biten ayın tam oyun kaydı bir sonraki ay sonuna kadar `data/gecen-ay.json` dosyasında durur.
 - Sunucu ay değişirken kapalıysa, açıldığında biten ay kayda geçer ve sıfırlanır.
 
+## 19. Kod yazana engel
+Adında ya da yorumunda kod yazan (sayfa etiketi, betik, şablon ya da veritabanı sorgusu) izleyici oyundan
+kendiliğinden engellenir: beğenisi, yorumu ve hediyesi sayılmaz, divan sırası ve kalelerdeki adı başkasına
+geçer. Yayında adı ve yazdığı gösterilmeden tek satırlık duyuru çıkar. Panelde “Engellenenler” listesinden
+engel kaldırılır. TikTok yayınından çıkarmak yayıncının TikTok’taki engelleme düğmesiyle olur.

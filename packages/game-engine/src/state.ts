@@ -1,5 +1,5 @@
 /** Shapes of the persisted game state. */
-import type { Army, Building, KingdomId, Rank, Resources, TournamentType, SeasonRecord } from '@empire/shared';
+import type { Army, Building, KingdomId, Rank, Resources, TournamentType, SeasonRecord, BannedViewer } from '@empire/shared';
 import type { Target, WarState } from './war';
 
 export interface Player {
@@ -96,6 +96,8 @@ export interface EngineState extends WarState {
   players: Player[];
   /** a season is a calendar month; `date` is the day last seen, "2026-12-14" */
   season: { number: number; startedAt: number; month?: string; date?: string };
+  /** viewers kept out of the game for typing code, newest first */
+  banned?: BannedViewer[];
   /** how each past month ended, newest first */
   records?: SeasonRecord[];
   tournament: { type: TournamentType; endsAt: number; base: Record<KingdomId, number> };
