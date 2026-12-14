@@ -35,6 +35,7 @@ import {
   landShares,
   type SeasonRecord,
   type BannedViewer,
+  type RosterRow,
   type Army,
   type Building,
   type BuildingType,
@@ -54,7 +55,7 @@ import {
 } from '@empire/shared';
 import { TOURNAMENT_TITLES, lines, type Language } from './announcer';
 import { seatCourt } from './court';
-import { RateLimiter, fold, isCode, safeName } from './moderation';
+import { HIDDEN_NAME, RateLimiter, fold, isCode, safeName } from './moderation';
 import * as R from './rules';
 import type { EngineState, Kingdom, Player } from './state';
 import { Warfare, castleCode, plainName, emptyArmy, wholeArmy, type CastleState, type DistributiveOmit, type Target, type WarHost } from './war';
@@ -74,6 +75,7 @@ export interface EngineOptions {
   pace?: number;
   /** minutes between war hours, 0 or absent for none */
   warHourEvery?: number;
+  blockedWords?: string[];
   /** the game as a month left it, just before every state starts again */
   onMonthEnd?: (state: EngineState, record: SeasonRecord) => void;
 }
@@ -138,6 +140,8 @@ export class GameEngine {
   private readonly lang: Language;
   private state: EngineState;
   private readonly players = new Map<string, Player>();
+  /** the operator's own words kept off the screen */
+  private words: string[] = [];
   private readonly listeners = new Set<(fx: Fx) => void>();
   private feed: FeedItem[] = [];
   private cooldowns = new Map<string, number>();
@@ -224,6 +228,7 @@ export class GameEngine {
     const every = WAR_HOUR_EVERY.find((m) => m === options.warHourEvery) ?? 0;
     this.prices = R.priceTable(options.prices);
     this.stats = R.unitStats(options.units);
+    this.words = options.blockedWords ?? [];
     this.now = options.now ?? Date.now;
     this.random = options.random ?? Math.random;
     this.lang = options.language ?? 'tr';
@@ -232,6 +237,8 @@ export class GameEngine {
     for (const p of this.state.players) this.players.set(p.id, p);
     this.war = new Warfare(this.warHost());
     this.war.resite(this.arrived);
+    // a copy taken before a word was added still holds the name
+    if (this.words.length) this.setBlockedWords(this.words);
     // a save keeps the hour it was counting down to
     this.warEvery = every;
     if (every && !this.state.warHour?.next) this.state.warHour = { until: this.state.warHour?.until ?? 0, next: this.now() + every * 60_000 };
@@ -1291,7 +1298,7 @@ export class GameEngine {
       player = {
         id: user.userId,
         uniqueId: user.uniqueId,
-        nickname: safeName(user.nickname || user.uniqueId),
+        nickname: safeName(user.nickname || user.uniqueId, this.words),
         avatarUrl: user.avatarUrl,
         xp: 0,
         builds: 0,
@@ -1319,7 +1326,7 @@ export class GameEngine {
           `Seviye ${playerLevel(player.xp)}`,
         ]);
       }
-      player.nickname = safeName(user.nickname || user.uniqueId);
+      player.nickname = safeName(user.nickname || user.uniqueId, this.words);
       player.avatarUrl = user.avatarUrl ?? player.avatarUrl;
       player.lastSeen = t;
     }
@@ -1656,15 +1663,65 @@ export class GameEngine {
     this.state.banned = this.banned().filter((b) => b.id !== id);
   }
 
-  /** A game started afresh keeps them out. */
+  /** A game started afresh, or brought back from a copy, keeps them out. */
   keepBans(banned: BannedViewer[]): void {
     this.state.banned = banned;
+    for (const b of banned) this.remove(b.id, this.now());
+  }
+
+  /** The operator puts a viewer out by hand. */
+  block(id: string, nickname?: string): void {
+    if (!id || this.banned().some((b) => b.id === id)) return;
+    const player = this.players.get(id);
+    const name = player?.nickname ?? nickname ?? id;
+    this.shutOut({ userId: id, uniqueId: player?.uniqueId ?? id, nickname: name }, 'panelden engellendi', this.now());
+  }
+
+  /** Words the operator keeps off the screen: names holding them are hidden, those already kept too. */
+  setBlockedWords(words: string[]): void {
+    this.words = words;
+    for (const p of this.players.values()) if (p.nickname !== HIDDEN_NAME) p.nickname = safeName(p.nickname, words);
+  }
+
+  /** The players, the biggest givers first, or those whose name holds what was searched for. */
+  roster(query = '', limit = 50): RosterRow[] {
+    const wanted = fold(query.trim()).replace(/^@/, '');
+    return [...this.players.values()]
+      .filter((p) => !wanted || fold(p.nickname).includes(wanted) || fold(p.uniqueId).includes(wanted))
+      .sort((a, b) => b.coins - a.coins || b.xp - a.xp || b.lastSeen - a.lastSeen)
+      .slice(0, limit)
+      .map((p) => ({
+        id: p.id,
+        nickname: p.nickname,
+        uniqueId: p.uniqueId,
+        kingdom: p.kingdom,
+        rank: this.rank(p),
+        level: playerLevel(p.xp),
+        coins: p.coins,
+        likes: p.likes,
+        lastSeen: p.lastSeen,
+      }));
+  }
+
+  /** The operator's own line on the screen; `read`: the host says it too. */
+  notice(text: string, read: boolean): void {
+    this.announce(`📣 ${text}`, undefined, !read);
   }
 
   /** Out of the game: their seat at court and their name on castles pass to others. */
   private ban(user: LiveUser, written: string, t: number): void {
-    (this.state.banned ??= []).unshift({ id: user.userId, nickname: safeName(user.nickname || user.uniqueId), text: written.slice(0, 80), at: t });
-    const player = this.players.get(user.userId);
+    this.shutOut(user, written, t);
+    // said without a name, so that nothing they wrote gets onto the screen
+    if (this.ready('ban-news', 60_000, t)) this.announce(lines(this.lang).banned(), undefined, true);
+  }
+
+  private shutOut(user: LiveUser, written: string, t: number): void {
+    (this.state.banned ??= []).unshift({ id: user.userId, nickname: safeName(user.nickname || user.uniqueId, this.words), text: written.slice(0, 80), at: t });
+    this.remove(user.userId, t);
+  }
+
+  private remove(id: string, t: number): void {
+    const player = this.players.get(id);
     if (player) {
       this.players.delete(player.id);
       this.state.players.splice(this.state.players.findIndex((p) => p.id === player.id), 1);
@@ -1673,8 +1730,6 @@ export class GameEngine {
       this.war.forget(player.id);
       for (const id of KINGDOM_IDS) if (this.state.courts[id]?.some((s) => s.id === player.id)) this.reseat(id, t);
     }
-    // said without a name, so that nothing they wrote gets onto the screen
-    if (this.ready('ban-news', 60_000, t)) this.announce(lines(this.lang).banned(), undefined, true);
   }
 
   getPlayer(id: string): Readonly<Player> | undefined {

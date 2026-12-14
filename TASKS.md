@@ -207,3 +207,11 @@
 - [x] Haraç ödeyen kalenin iki yan burcunda kendi bayrağı ve haraç alanın bayrağı (haraç bitince eski tek bayrak)
 - [x] Haraçgüzar payitaht ve haraç ödeyen ikinci saray da iki bayrak asıyor
 - [x] Testler: ekran 9; derlendi; deneme sayfasında haraç verisi taklit edilerek gözle bakıldı
+
+## 2026-12-14 — TikTok kuralları ve panel
+- [x] Bütün kontroller baştan: 6 pakette tip hatası yok, testler geçti, derleme tamam
+- [x] TikTok LIVE kuralları resmi sayfalardan okundu, `docs/TIKTOK.md`ye tablo yazıldı
+- [x] Seyrek etkileşim çağrısı, yapay zekâ sesi etiketi, bağlantı reddi, kurallar sayfasına yaş ve “ödül yok” notu
+- [x] Panel sekmeli; canlı akış, duyuru, kontrol listesi, oyuncu engelleme, yasaklı sözcük, yedek al/geri yükle
+- [x] Testler: motor 134, sunucu 18, bağlayıcı 6, ekran 9; panel deneme sunucusunda elle denendi
+- [ ] Karar bekliyor: devletlerin gerçek halk adları (TikTok çatışma/ayrışma kuralı riski)

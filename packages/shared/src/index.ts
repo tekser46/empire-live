@@ -662,6 +662,8 @@ export interface Snapshot {
   supporters?: Supporters;
   /** the closing screen, while the stream is being ended (added by the server) */
   finale?: Finale;
+  /** a synthetic voice is narrating: the screen says so (added by the server) */
+  aiVoice?: boolean;
 }
 
 export interface ScreenSettings {
@@ -674,8 +676,12 @@ export interface ScreenSettings {
   /** 0 is silent, 1 full */
   effects: number;
   music: number;
+  /** how often the host and the screen ask for likes, follows and gifts: TikTok penalises repeated asking */
+  calls: Calls;
 }
-export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3 };
+export const CALLS = ['rare', 'normal', 'off'] as const;
+export type Calls = (typeof CALLS)[number];
+export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3, calls: 'rare' };
 /** how long the ranking is up, and how long it is away, when it comes and goes */
 export const CYCLE_SECONDS = 5;
 
@@ -823,6 +829,44 @@ export interface AdminState {
   streams: StreamStats[];
   /** the closing screen is up */
   ending: boolean;
+  /** what viewers have just done, newest first */
+  feed: FeedEntry[];
+  /** words the operator keeps off the screen, on top of the built-in list */
+  words: string[];
+}
+
+/** One thing a viewer did, as the panel lists it. */
+export interface FeedEntry {
+  id: number;
+  ts: number;
+  userId: string;
+  nickname: string;
+  type: LiveEventType;
+  /** the comment, the gift, the number of likes */
+  text: string;
+}
+
+/** A player as the panel's search finds them. */
+export interface RosterRow {
+  id: string;
+  nickname: string;
+  uniqueId: string;
+  kingdom?: KingdomId;
+  rank: Rank;
+  level: number;
+  coins: number;
+  likes: number;
+  lastSeen: number;
+}
+
+/** A saved copy of the game. */
+export interface BackupInfo {
+  name: string;
+  savedAt: number;
+  /** the month the game in it was in, e.g. 2026-12 */
+  month: string;
+  players: number;
+  castles: number;
 }
 
 /** How long a war hour lasts, and how often the panel may set one. */

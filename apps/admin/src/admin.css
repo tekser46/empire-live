@@ -58,6 +58,23 @@ th { color: #8c95ad; font-weight: 500; }
 .matrix input.strong { background: #1c4a30; border-color: #3f9a66; }
 .matrix input.weak { background: #4a2129; border-color: #a4505c; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { position: static; } }
+.tabs { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { display: flex; flex-direction: column; gap: 14px; }
+.tab[hidden] { display: none; }
+.feed { max-height: 320px; overflow: auto; }
+.feed > div { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid #262f49; }
+.feed time { color: #6f7892; font-size: 12px; font-variant-numeric: tabular-nums; }
+.feed b { white-space: nowrap; }
+.feed .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.feed .gift { background: rgba(107, 63, 143, 0.28); }
+.feed .like, .feed .share { color: #9aa3bb; }
+.warning { color: #f2c14e; margin-bottom: 6px; }
+.checks { list-style: none; }
+.checks label { align-items: flex-start; color: inherit; padding: 3px 0; }
+h2 small { color: #9aa3bb; font-weight: 400; margin-left: 6px; }
+textarea { width: 100%; background: #0d111d; color: inherit; border: 1px solid #39446a; border-radius: 7px; padding: 7px 10px; font: inherit; margin-bottom: 8px; resize: vertical; }
+input[type='checkbox'] { flex: none; min-width: 0; width: 16px; height: 16px; margin-top: 2px; }
+.backups { max-height: 360px; overflow: auto; }
 .numbers th, .numbers td { white-space: nowrap; text-align: right; font-size: 12px; }
 .numbers th:first-child, .numbers td:first-child { text-align: left; }
 .numbers tr.now td { color: #ffe29a; font-weight: 600; }

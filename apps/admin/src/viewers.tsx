@@ -1,0 +1,98 @@
+/** The players: finding them, putting one out, and the words kept off the screen. */
+import { KINGDOMS, RANK_NAMES, type AdminState, type RosterRow } from '@empire/shared';
+import { useEffect, useState } from 'react';
+import type { Send } from './balance';
+
+export type Ask = <T>(event: string, payload?: object) => Promise<T>;
+
+export function Players({ ask, send, active }: { ask: Ask; send: Send; active: boolean }) {
+  const [query, setQuery] = useState('');
+  const [rows, setRows] = useState<RosterRow[]>([]);
+  const search = (text = query) => void ask<RosterRow[]>('admin:players', { query: text }).then(setRows, () => {});
+  // fresh every time the tab is opened
+  useEffect(() => {
+    if (active) search();
+  }, [active]);
+  return (
+    <section>
+      <h2>Oyuncular</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          search();
+        }}
+      >
+        <input placeholder="Ad ya da @kullanıcı ara" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button>Ara</button>
+      </form>
+      <div className="scroll">
+        <table className="numbers">
+          <thead>
+            <tr>
+              <th>Oyuncu</th>
+              <th>Devlet</th>
+              <th>Rütbe</th>
+              <th>Seviye</th>
+              <th>Jeton</th>
+              <th>Beğeni</th>
+              <th>Son görülme</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr key={p.id}>
+                <td title={`@${p.uniqueId}`}>{p.nickname}</td>
+                <td style={p.kingdom && { color: KINGDOMS[p.kingdom].color }}>{p.kingdom ? KINGDOMS[p.kingdom].short : '—'}</td>
+                <td>{RANK_NAMES[p.rank]}</td>
+                <td>{p.level}</td>
+                <td>{p.coins.toLocaleString('tr-TR')}</td>
+                <td>{p.likes.toLocaleString('tr-TR')}</td>
+                <td>{new Date(p.lastSeen).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="small ghost"
+                    onClick={() => confirm(`“${p.nickname}” oyundan engellensin mi?`) && send('admin:block', { id: p.id }, () => search())}
+                  >
+                    Engelle
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="note">{rows.length ? 'En çok jeton gönderenler üstte; en çok 60 kişi gösterilir.' : 'Oyuncu bulunamadı.'}</p>
+    </section>
+  );
+}
+
+export function Words({ admin, send }: { admin: AdminState; send: Send }) {
+  const [text, setText] = useState(admin.words.join('\n'));
+  const [saved, setSaved] = useState(false);
+  return (
+    <section>
+      <h2>Ekrandan uzak tutulan sözcükler</h2>
+      <textarea
+        rows={5}
+        value={text}
+        placeholder="Her satıra bir sözcük"
+        onChange={(e) => {
+          setText(e.target.value);
+          setSaved(false);
+        }}
+      />
+      <div className="buttons">
+        <button type="button" onClick={() => send('admin:words', { words: text.split(/[\n,]/) }, () => setSaved(true))}>
+          Kaydet
+        </button>
+        {saved && <span className="status connected">Kaydedildi</span>}
+      </div>
+      <p className="note">
+        Adında bu sözcüklerden biri geçen izleyici ekranda “Gizli Yurttaş” görünür. Yaygın küfür ve nefret sözcükleri zaten gizlenir; buraya kendi ekleriniz
+        yazılır. Dört harfe kadar olanlar yalnız tek başına geçerse sayılır.
+      </p>
+    </section>
+  );
+}

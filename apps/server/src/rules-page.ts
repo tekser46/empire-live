@@ -174,6 +174,13 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
     <li><b>Savaş saati.</b> Ekranda ilan edilince ${WAR_HOUR_MINUTES} dakika boyunca beğeni ve paylaşım ${WAR_HOUR_RECRUITS} kat asker getirir, altınla alınan asker ${WAR_HOUR_PURCHASE} kat gelir.</li>
     <li><b>${n(BEYLIK_COINS)} jetonluk hediye</b> (biriktirerek de olur) adına bir garnizon kurar. ${CASTLE_GARRISONS} garnizon bir kale eder; bir kaleye en çok garnizonu veren kimse kale onun adını taşır.</li>
   </ol>
+  <h3>Bilmeniz gerekenler</h3>
+  <ul class="plain">
+    <li><b>Yaş:</b> TikTok’ta canlı yayında hediye göndermek için 18 yaşından büyük olmak gerekir.</li>
+    <li><b>Para ve ödül yok:</b> oyunda para, ödül ya da çekiliş kazanılmaz; şans oyunu değildir. Hediyeler yalnız oyunun içinde etki eder.</li>
+    <li><b>Kurgu:</b> devletler hayal ürünüdür; gerçek halklar ve siyasetle ilgisi yoktur. Hakaret ve nefret sözü yazanlar oyundan çıkarılabilir.</li>
+    <li><b>Ekranda görünenler:</b> TikTok adınız, profil resminiz ve oyundaki katkınız yayında gösterilir.</li>
+  </ul>
   <h3>Rütbeler</h3>
   <p>Devletine en çok jeton gönderen <b>hükümdar</b>, sonraki ikisi <b>vezir</b>, dördüncü <b>serasker</b>, sonraki beşi <b>komutan</b> olur. Bunlar divandır. Tahtı almak için hükümdardan fazlasını göndermek gerekir.</p>
   ${states}

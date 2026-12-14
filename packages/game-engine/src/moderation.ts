@@ -20,12 +20,19 @@ const BLOCKED = [
 
 const URL_LIKE = /(https?:|www\.|\.com\b|\.net\b|t\.me\/)/i;
 
-export function isOffensive(text: string): boolean {
+/** Short words must stand alone; longer ones are found inside others too. `extra`: the operator's own. */
+export function isOffensive(text: string, extra: readonly string[] = []): boolean {
   const folded = fold(text);
   const words = folded.split(/[^a-z0-9]+/).filter(Boolean);
   const squashed = words.join('');
-  return BLOCKED.some((bad) => (bad.length <= 4 ? words.includes(bad) : squashed.includes(bad)));
+  return [...BLOCKED, ...extra.map((word) => fold(word).replace(/[^a-z0-9]+/g, ''))]
+    .filter(Boolean)
+    .some((bad) => (bad.length <= 4 ? words.includes(bad) : squashed.includes(bad)));
 }
+
+/** What the operator may not put on the broadcast: addresses, QR codes, other platforms (TikTok forbids them). */
+const ELSEWHERE = /(\.(org|io|gg|me|ly|app|xyz|tr)\b|@\w|\bqr\b|instagram|whatsapp|telegram|discord|youtube|twitch|kick\b)/i;
+export const leadsAway = (text: string): boolean => URL_LIKE.test(text) || ELSEWHERE.test(fold(text));
 
 /**
  * What someone trying to break into a screen types: page, script, template or database code. Kept
@@ -44,9 +51,11 @@ const CODE: RegExp[] = [
 
 export const isCode = (text: string): boolean => CODE.some((rule) => rule.test(text));
 
-export function safeName(nickname: string): string {
+export const HIDDEN_NAME = 'Gizli Yurttaş';
+
+export function safeName(nickname: string, extra: readonly string[] = []): string {
   const clean = nickname.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g, '').trim().slice(0, 24);
-  if (!clean || isOffensive(clean) || URL_LIKE.test(clean)) return 'Gizli Yurttaş';
+  if (!clean || isOffensive(clean, extra) || URL_LIKE.test(clean)) return HIDDEN_NAME;
   return clean;
 }
 

@@ -4,7 +4,7 @@
  * (ChatGPT, or Ollama on this computer). It only talks: the rules stay in the engine, and no
  * viewer-written text is ever given to the model.
  */
-import { KINGDOMS, kingdomTitle, stageName, type Fx, type Snapshot } from '@empire/shared';
+import { KINGDOMS, kingdomTitle, stageName, type Calls, type Fx, type Snapshot } from '@empire/shared';
 import { speakable } from './speech';
 import type { Voice } from './voice';
 
@@ -19,7 +19,12 @@ export interface HostOptions {
   writer?: Writer;
   /** is anyone watching? nothing is spoken, or paid for, to an empty room */
   audience(): boolean;
+  /** how often the model may be told to ask for likes, follows and gifts */
+  calls?(): Calls;
 }
+
+/** when the panel says rarely, this long passes between two remarks that ask viewers for something */
+export const CALL_GAP_MS = 10 * 60_000;
 
 export interface Writer {
   name: string;
@@ -70,24 +75,29 @@ Kurallar:
 - Yorum yazmaya, beğeniye, takibe ve paylaşıma içten bir dille davet edebilirsin. Baskı yapma, yalvarma, karşılığında söz verme, hediye isteme.
 - Yalnız söyleyeceğin cümleyi yaz.`;
 
+/** what the host talks about of its own accord: the game itself */
 const TOPICS = [
   'Sıralamayı bir maç spikeri gibi özetle.',
-  'En gerideki devletin halkını yardıma çağır.',
   'Liderle ikinci arasındaki yarışı heyecanlandır.',
-  'Boş bir tahtı haber ver; ilk destek veren oturacak.',
-  'Beğeninin asker, her hediyenin hazineye altın demek olduğunu eğlenceli bir benzetmeyle söyle.',
   'Hükümdarı olan bir devletin halkını savaşa hazırlık için yüreklendir.',
   'İzleyiciye hangi tarafı tuttuğunu sor.',
   'Kalenin sur arkasında iki kat savunduğunu, her on topun bir gedik açtığını, yüz gedikte surların yıkıldığını anlat.',
   'Kendinden büyük bir devlet fethe gelirse hükümdarın "teslim" yazarak ordusunu kurtarabileceğini anlat.',
   'Sarayı düşen devletin bir gün içinde yeni bey çıkarmazsa toprağını yitireceğini anlat.',
-  'Beğeninin halkı büyüttüğünü, savaşta yenilen kalenin halkı biterse elden gittiğini, paylaşımın orduya bir top kattığını anlat.',
   'Süvarinin askeri, mızraklının süvariyi, tüfeklinin ikisini birden ezdiğini eğlenceli biçimde anlat.',
   'Öndeki devletin bir sonraki unvanını merakla anlat.',
   'Hükümdarın hazinedeki altınla komut yazarak asker aldığını hatırlat: örneğin “süvari yüz”.',
-  'Beş yüz jetonluk hediyenin izleyici adına bir garnizon kurduğunu, on garnizonun bir kale olduğunu anlat.',
   'Tarih anlatır gibi, destansı tek bir cümleyle meydanı tasvir et.',
   'İzleyiciye merak uyandıran bir soru sor: sence bu ayı hangi devlet kazanır, yorumlara yazsın.',
+];
+
+/** remarks that ask viewers for something; TikTok penalises a stream that keeps on asking */
+const CALLING = [
+  'En gerideki devletin halkını yardıma çağır.',
+  'Boş bir tahtı haber ver; ilk destek veren oturacak.',
+  'Beğeninin asker, her hediyenin hazineye altın demek olduğunu eğlenceli bir benzetmeyle söyle.',
+  'Beğeninin halkı büyüttüğünü, savaşta yenilen kalenin halkı biterse elden gittiğini, paylaşımın orduya bir top kattığını anlat.',
+  'Beş yüz jetonluk hediyenin izleyici adına bir garnizon kurduğunu, on garnizonun bir kale olduğunu anlat.',
   'Yayını yeni izleyenleri, savaşları kaçırmamak için takibe samimi bir dille davet et.',
   'Beğenenlere teşekkür et ve her beğeninin halkı büyüttüğünü neşeyle söyle.',
   'Arkadaşını da çağırmak isteyene yayını paylaşmayı hatırlat: paylaşım orduya bir top katar.',
@@ -96,8 +106,8 @@ const TOPICS = [
 const GREETINGS = [
   (who: string) => `Vay, hoş geldiniz ${who}! Hadi bakalım, hangi ülkedensiniz? Yorumlara yazın, safınızı belli edin!`,
   (who: string) => `${who}, hoş geldiniz! Türk, Kürdistan, Irak, İran, Rus, Lehistan, Alman, Fransız, İngiliz, Arap... Hangisi sizin?`,
-  (who: string) => `Kimler gelmiş kimler: ${who}! Ülkeni yaz, beğeniye bas, orduya katıl, hadi!`,
-  (who: string) => `Selam ${who}! Sizce taht kimin olacak? En çok destek veren hükümdar oluyor, ona göre!`,
+  (who: string) => `Kimler gelmiş kimler: ${who}! Ülkenizi yorumlara yazın, meydan sizi bekliyor!`,
+  (who: string) => `Selam ${who}! Sizce taht kimin olacak? Yorumlara yazın bakalım!`,
 ];
 
 const THANKS = [
@@ -142,6 +152,9 @@ export function startHost(options: HostOptions) {
   let lastSpoke = Date.now();
   let thinking = false;
   let topic = Math.floor(Math.random() * TOPICS.length);
+  let call = Math.floor(Math.random() * CALLING.length);
+  let remarked = 0;
+  let calledAt = Date.now();
   let greeted = 0;
   let explained = 0;
   let thanked = 0;
@@ -193,11 +206,23 @@ export function startHost(options: HostOptions) {
     return [...states, ...(wars.length ? wars : ['Şu an savaş yok'])].join('\n');
   }
 
+  /** What to talk about next, and whether it asks viewers for something. */
+  function nextTopic(): { task: string; asks: boolean } {
+    const mode = options.calls?.() ?? 'normal';
+    remarked++;
+    const due = mode === 'normal' ? remarked % 3 === 0 : mode === 'rare' && Date.now() - calledAt >= CALL_GAP_MS;
+    if (!due) return { task: TOPICS[topic++ % TOPICS.length]!, asks: false };
+    calledAt = Date.now();
+    return { task: CALLING[call++ % CALLING.length]!, asks: true };
+  }
+
   async function improvise(writer: Writer): Promise<void> {
     thinking = true;
     try {
       const before = remarks.length ? `\n\nDaha önce söylediklerin (bunları ve kalıplarını tekrarlama):\n- ${remarks.join('\n- ')}` : '';
-      const answer = await writer.write(SYSTEM, `Oyun durumu:\n${situation()}${before}\n\nGörev: ${TOPICS[topic++ % TOPICS.length]}`);
+      const { task, asks } = nextTopic();
+      const quietly = asks ? '' : ' Bu sözde beğeni, takip, paylaşım ya da hediye isteme.';
+      const answer = await writer.write(SYSTEM, `Oyun durumu:\n${situation()}${before}\n\nGörev: ${task}${quietly}`);
       const text = answer.replace(/^["“\s]+|["”\s]+$/g, '').replace(/\s+/g, ' ');
       modelDown = false;
       if (text.length > 12 && text.length < 240 && SPEAKABLE.test(text) && !remarks.some((r) => alike(r, text))) {

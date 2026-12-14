@@ -3,11 +3,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
-import { GameEngine, type EngineState } from '@empire/game-engine';
-import { SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type LiveEvent, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { GameEngine, isOffensive, leadsAway, type EngineState } from '@empire/game-engine';
+import { CALLS, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type LiveEvent, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
+import { createBackups } from './backups';
+import { createFeed } from './feed';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
@@ -48,7 +50,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !adminPassword) {
 const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
 const store = new JsonFileStore<EngineState>(stateFile);
 /** what the panel switches, kept beside the save */
-type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number };
+type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number; words?: string[] };
 const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
 const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
 let saved: EngineState | undefined;
@@ -75,6 +77,9 @@ const voice =
     : windowsVoice;
 let aiHost: ReturnType<typeof startHost> | undefined;
 let speechId = 0;
+const backups = createBackups(dirname(stateFile));
+// the save as it was found, before anything touches it
+if (saved) void backups.save(saved, 'auto').catch((error) => log('warn', 'kayıt', `Yedek alınamadı: ${error.message}`));
 let spectators: ReturnType<typeof startSpectator> | undefined;
 let engine = createEngine(saved);
 log('info', 'oyun', saved ? `Kayıt yüklendi: ${saved.players.length} oyuncu` : 'Yeni sezon başlatıldı');
@@ -86,6 +91,7 @@ function createEngine(state?: EngineState): GameEngine {
     units: settings.units,
     pace: settings.pace,
     warHourEvery: settings.warHour,
+    blockedWords: settings.words,
     // the game's data lives a month: the one just ended is kept until the next one ends
     onMonthEnd: (ending, record) => {
       void new JsonFileStore<EngineState>(join(dirname(stateFile), 'gecen-ay.json')).save(ending);
@@ -109,12 +115,16 @@ let finale: Finale | undefined;
 const screen = (): ScreenSettings => ({ ...SCREEN_DEFAULTS, ...settings.screen });
 
 /** the picture the screens get: the game, and what the broadcast adds to it */
-const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporters: session.top(), finale });
+const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporters: session.top(), finale, aiVoice: speaking() });
+/** is a synthetic voice on the broadcast? the screen then says so, as TikTok asks of AI content */
+const speaking = () => Boolean(aiHost) && settings.aiVoice && (openAiKey !== '' || process.env.TTS !== '0');
+const feed = createFeed();
 
 /** an event goes to the game first, which decides who is let in, and is then counted */
 function receive(event: LiveEvent): void {
   engine.handle(event);
   session.add(event);
+  if (!engine.banned().some((b) => b.id === event.user.userId)) feed.add(event);
 }
 
 let speed = 1;
@@ -127,6 +137,7 @@ setInterval(() => {
 }, 1000);
 setInterval(() => io.to('viewers').emit('snapshot', view()), 500);
 setInterval(() => void save(), 10_000);
+setInterval(() => void backups.save(engine.serialize(), 'auto').catch((error) => log('warn', 'kayıt', `Yedek alınamadı: ${error.message}`)), 60 * 60_000);
 
 async function save(): Promise<void> {
   try {
@@ -230,6 +241,8 @@ function adminState(): AdminState {
     stream: session.stats(),
     streams: session.history().slice(0, 8),
     ending: finale !== undefined,
+    feed: feed.list(),
+    words: settings.words ?? [],
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
@@ -268,6 +281,56 @@ io.on('connection', (socket: Socket) => {
       io.to('admins').emit('admin:state', adminState());
     });
 
+  /** a command that answers with something */
+  const ask = (name: string, run: (payload: any) => unknown) =>
+    socket.on(name, async (payload: unknown, ack?: (r: { ok: boolean; data?: unknown; error?: string }) => void) => {
+      try {
+        if (!socket.rooms.has('admins')) throw new Error('Yetkisiz');
+        ack?.({ ok: true, data: await run(payload ?? {}) });
+      } catch (error) {
+        log('warn', 'panel', `${name}: ${(error as Error).message}`);
+        ack?.({ ok: false, error: (error as Error).message });
+      }
+    });
+  ask('admin:players', (p) => engine.roster(String(p.query ?? '').slice(0, 40), 60));
+  ask('admin:backups', () => backups.list());
+  command('admin:backupNow', async () => {
+    await backups.save(engine.serialize());
+    log('info', 'oyun', 'Yedek alındı');
+  });
+  command('admin:restore', async (p) => {
+    const state = await backups.load(String(p.name ?? ''));
+    // what is there now is kept first, so that a wrong choice can be undone
+    await backups.save(engine.serialize());
+    const records = engine.records();
+    const banned = engine.banned();
+    engine = createEngine(state);
+    engine.keepRecords(records);
+    engine.keepBans([...banned, ...engine.banned().filter((b) => !banned.some((other) => other.id === b.id))]);
+    finale = undefined;
+    await save();
+    log('info', 'oyun', 'Oyun yedekten geri yüklendi (önceki hali de yedeklendi)');
+  });
+  command('admin:block', (p) => {
+    const id = String(p.id ?? '');
+    engine.block(id, p.nickname === undefined ? undefined : String(p.nickname));
+    feed.drop(id);
+    log('info', 'oyun', 'Bir izleyici panelden engellendi');
+  });
+  command('admin:words', async (p) => {
+    if (!Array.isArray(p.words)) throw new Error('Sözcük listesi okunamadı');
+    const words = [...new Set(p.words.map((w: unknown) => String(w).trim().slice(0, 40)).filter(Boolean))].slice(0, 200) as string[];
+    settings.words = words;
+    engine.setBlockedWords(words);
+    await settingsStore.save(settings);
+  });
+  command('admin:announce', (p) => {
+    const text = String(p.text ?? '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 80) throw new Error('Duyuru 1–80 harf olmalı');
+    if (leadsAway(text)) throw new Error('Bağlantı, @adres ya da başka platform adı yazılamaz: TikTok yasaklıyor');
+    if (isOffensive(text, settings.words)) throw new Error('Duyuruda yasaklı bir sözcük var');
+    engine.notice(text, Boolean(p.read));
+  });
   command('admin:connect', async (p) => {
     // returns at once; progress arrives through status updates
     void tiktok.connect(String(p.username ?? '')).catch((e) => log('warn', 'tiktok', e.message));
@@ -314,6 +377,7 @@ io.on('connection', (socket: Socket) => {
       camera: ['off', 'left', 'right'].includes(p.camera) ? p.camera : now.camera,
       effects: volume(p.effects, now.effects),
       music: volume(p.music, now.music),
+      calls: CALLS.includes(p.calls) ? p.calls : now.calls,
     };
     await settingsStore.save(settings);
   });
@@ -325,6 +389,7 @@ io.on('connection', (socket: Socket) => {
   command('admin:warHourNow', () => engine.startWarHour());
   // the closing screen goes up: tonight's heroes, and when the next stream is
   command('admin:streamEnd', async (p) => {
+    if (leadsAway(String(p.next ?? ''))) throw new Error('Bağlantı ya da başka platform adı yazılamaz: TikTok yasaklıyor');
     const snapshot = engine.snapshot();
     const champion = [...snapshot.kingdoms].sort((a, b) => b.power - a.power)[0]!.id;
     const top = session.top();
@@ -353,8 +418,7 @@ io.on('connection', (socket: Socket) => {
   command('admin:levelUp', (p) => engine.testLevelUp(p.kingdom));
   command('admin:reset', async () => {
     await store.save(engine.serialize());
-    const backup = new JsonFileStore<EngineState>(join(dirname(stateFile), `backup-${Date.now()}.json`));
-    await backup.save(engine.serialize());
+    await backups.save(engine.serialize());
     const records = engine.records();
     const banned = engine.banned();
     engine = createEngine();
@@ -378,6 +442,7 @@ if (process.env.AI_HOST !== '0') {
     },
     voice,
     muted: () => !settings.aiVoice,
+    calls: () => screen().calls,
     log: (level, message) => log(level, 'sunucu-yz', message),
     writer: openAiKey
       ? openAiWriter(openAiKey, process.env.OPENAI_TEXT_MODEL || 'gpt-6-luna')

@@ -1,0 +1,84 @@
+/** The panel's copies of the game and its list of what viewers do; the host asking rarely. */
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { GameEngine } from '@empire/game-engine';
+import type { LiveEvent } from '@empire/shared';
+import { createBackups } from '../src/backups';
+import { createFeed } from '../src/feed';
+import { startHost } from '../src/host';
+
+const event = (id: string, body: Record<string, unknown>) => ({ id: 'x', ts: 0, user: { userId: id, uniqueId: id, nickname: id }, ...body }) as LiveEvent;
+
+test('copies are listed newest first, opened only by their own name, the hourly ones thinned out', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yedek-'));
+  try {
+    let time = 1_000_000;
+    const backups = createBackups(dir, () => (time += 1000));
+    const state = new GameEngine().serialize();
+    const mine = await backups.save(state);
+    for (let i = 0; i < 30; i++) await backups.save(state, 'auto');
+    await writeFile(join(dir, 'state.json'), '{}');
+    const list = await backups.list();
+    assert.equal(list.length, 25, 'one asked for and 24 hourly');
+    assert.ok(list.some((b) => b.name === mine), 'the one asked for is never removed');
+    assert.ok(list[0]!.name.startsWith('auto-'));
+    assert.equal((await backups.load(mine)).kingdoms.length, state.kingdoms.length);
+    for (const name of ['state.json', '../state.json', 'backup-1.json']) await assert.rejects(backups.load(name), name);
+    assert.ok((await readdir(dir)).includes('state.json'));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('likes are gathered, arrivals left out, and one who is put out leaves the list', () => {
+  let time = 1_000;
+  const feed = createFeed(() => time);
+  feed.add(event('a', { type: 'like', count: 10 }));
+  time += 5_000;
+  feed.add(event('a', { type: 'like', count: 5 }));
+  feed.add(event('a', { type: 'join' }));
+  feed.add(event('b', { type: 'comment', text: 'selam' }));
+  feed.add(event('b', { type: 'gift', giftName: 'Rose', count: 3, coins: 1 }));
+  assert.deepEqual(feed.list().map((e) => e.text), ['3× Rose · 3 jeton', 'selam', '15 beğeni']);
+  time += 60_000;
+  feed.add(event('a', { type: 'like', count: 1 }));
+  assert.equal(feed.list().length, 4, 'a later like is a line of its own');
+  feed.drop('b');
+  assert.deepEqual(feed.list().map((e) => e.userId), ['a', 'a']);
+});
+
+test('asked to ask rarely, the host asks viewers for nothing in its first ten minutes', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 1_000_000 });
+  const engine = new GameEngine({ now: Date.now });
+  const tasks: string[] = [];
+  startHost({
+    snapshot: () => engine.snapshot(),
+    publish: () => {},
+    voice: { render: async () => undefined, file: () => undefined },
+    log: () => {},
+    audience: () => true,
+    calls: () => 'rare',
+    writer: {
+      name: 'deneme',
+      async write(_system, prompt) {
+        tasks.push(prompt.slice(prompt.lastIndexOf('Görev:')));
+        return `Bakalım kim öne geçecek, ${'abcçdefgğh'[tasks.length % 10]} takımı hazır mı`;
+      },
+    },
+  });
+  const pass = async (minutes: number) => {
+    for (let i = 0; i < minutes * 60; i++) {
+      t.mock.timers.tick(1000);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  };
+  await pass(9);
+  assert.ok(tasks.length >= 5, `${tasks.length} remarks`);
+  assert.ok(tasks.every((task) => task.endsWith('hediye isteme.')), tasks.join('\n'));
+  await pass(4);
+  assert.equal(tasks.filter((task) => !task.endsWith('hediye isteme.')).length, 1, 'then one, and no more for a while');
+});

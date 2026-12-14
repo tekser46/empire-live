@@ -86,6 +86,14 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
           Sıralama ve komutlar: {screen.cycle ? `${CYCLE_SECONDS} sn görünür, ${CYCLE_SECONDS} sn gizli` : 'sürekli görünür'}
         </button>
         <label>
+          Beğeni, takip ve hediye çağrıları
+          <select value={screen.calls} onChange={(e) => set({ calls: e.target.value as ScreenSettings['calls'] })}>
+            <option value="rare">Seyrek (önerilen)</option>
+            <option value="normal">Sık</option>
+            <option value="off">Hiç</option>
+          </select>
+        </label>
+        <label>
           Kamera alanı
           <select value={screen.camera} onChange={(e) => set({ camera: e.target.value as ScreenSettings['camera'] })}>
             <option value="off">Yok</option>
@@ -94,6 +102,10 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
           </select>
         </label>
       </div>
+      <p className="note">
+        Seyrek: spiker en çok 10 dakikada bir bir şey ister. TikTok, tekrar tekrar hediye ya da etkileşim isteyen yayınları para kazanma dışında bırakıyor. Hiç:
+        ekrandaki “Takip et” yazısı da kalkar.
+      </p>
       <p className="note">
         TikTok yerleşimi açıkken sıralama ve komutlar, sohbetin örtmediği kısma alınır. Kamera alanı boş bir çerçevedir: kameranızı OBS ya da TikTok LIVE Studio’da
         onun üstüne koyun.

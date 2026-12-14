@@ -38,6 +38,12 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Ortak beğeni hedefi (her beğeni sayılır; dolunca oyundaki her devlete 100 asker, hedef beğeni hızına göre
   büyür), takip edene toplu teşekkür, panelde puan çarpanı ×1/2/5/10 (`pace`, varsayılan ×1)
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
+- TikTok kurallarına uyum (`docs/TIKTOK.md` → “Yayın kuralları”): spiker beğeni/takip/hediyeyi seyrek ister
+  (panelde `screen.calls`: seyrek/sık/hiç), yapay zekâ sesi açıkken ekranda etiket, duyuru ve kapanış yazısında
+  bağlantı reddedilir (`moderation.ts` `leadsAway`), `/kurallar` sayfasında 18 yaş ve “ödül yok” notu
+- Panel sekmeli: canlı akış (yorum, hediye; oradan engelleme), ekrana duyuru, yayın öncesi kontrol listesi,
+  oyuncu arama/engelleme, ek yasaklı sözcükler, yedek alma ve geri yükleme (`apps/server/src/backups.ts`;
+  açılışta ve saatte bir otomatik, son 24)
 - Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
   dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
 - **Kıyı çizgisine dokunulmaz** (deniz, boğazlar, Marmara, adalar). Suya denk gelen yapı taşınır:
@@ -68,7 +74,7 @@ Henüz yok / doğrulanmadı:
 - İkinci saray gerçek bir fetihten sonra ekranda görülmedi (çizimi deneme verisiyle doğrulandı)
 - 10 devletle uzun süreli yük, OBS içinde deneme
 - PostgreSQL + Prisma (kayıt şu an `data/state.json`)
-- Panelde: oyuncu yönetimi, moderasyon, hediye eşleştirme, model yönetimi, yedekten dönme
+- Panelde: hediye eşleştirme, model yönetimi, oyuncuya elle puan/rütbe verme
 - LOD, doku atlası
 
 GitHub: https://github.com/tekser46/empire-live (**herkese açık** depo; `.env` ve `data/` girmez).

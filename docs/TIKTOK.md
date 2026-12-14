@@ -44,3 +44,26 @@ EULER_API_KEY=
 
 `packages/tiktok-connector/src/adapter.ts` içindeki `LiveAdapter` arayüzünü uygulayan başka bir sınıf yazıp
 `apps/server/src/index.ts` içinde kullanmanız yeterli. Oyun motoru yalnızca `LiveEvent` tipini bilir.
+
+## Yayın kuralları (14 Aralık 2026’da bakıldı)
+
+Kaynaklar: [LIVE para kazanma kuralları](https://www.tiktok.com/live/creators/en-US/rules_and_guidance/live_monetization_guidelines),
+[LIVE yayıncı kuralları](https://www.tiktok.com/live/studio/help/article/Before-you-go-LIVE/Community-Guidelines),
+[hesap ve yaş sınırları](https://www.tiktok.com/community-guidelines/en/accounts-features),
+[dürüstlük](https://www.tiktok.com/community-guidelines/en/integrity-authenticity).
+
+| Kural | Bu oyunda durum |
+|---|---|
+| Yayın yapmak ve hediye göndermek 18+ | `/kurallar` sayfasında yazıyor; denetimi TikTok yapar |
+| Yayıncının olmadığı, ağırlıkla otomatik yürüyen yayın para kazanamaz | **Sizin işiniz:** kamera açık, yorumlara yanıt. Panelde canlı akış ve kontrol listesi |
+| Kayıttan ya da döngüye alınmış görüntü olmaz | Oyun gerçek zamanlı |
+| Mekanik, tekrar tekrar hediye/etkileşim istemek “hediye yemi” | Spiker en çok 10 dakikada bir ister (panelden “hiç” yapılabilir); karşılamalardaki baskılı sözler kaldırıldı |
+| Hediye, takip karşılığı söz vermek olmaz | Spikere yasak; siz de vermeyin |
+| Yalnız karşıt taraflar gösterip hediye/yorum istemek; tartışmalı konuyu kışkırtmak; gerçek çatışma | **Açık risk:** devletler gerçek halk adları taşıyor. Yayında siyaset konuşmayın |
+| Nefret söylemi | Küfür ve nefret sözcüklü adlar gizlenir; panelden ek sözcük ve elle engelleme |
+| Yapay zekâ içeriği belli edilmeli (kural gerçekçi görüntüler için yazılmış, ses açıkça geçmiyor) | Ses açıkken ekranda “yapay zekâ sesi” etiketi |
+| QR kod, bağlantı, başka platform gösterilmez | Duyuru ve kapanış yazısında reddedilir |
+| Kumar tanıtımı olmaz | Şans ya da ödül yok; `/kurallar` bunu yazar |
+| Üçüncü taraf araçlardan yayıncı sorumlu | Panel ve engelleme ile izleyin |
+
+Bu tablo bir hukuk görüşü değildir ve TikTok kuralları sık değişir; yayından önce kaynaklara yeniden bakın.

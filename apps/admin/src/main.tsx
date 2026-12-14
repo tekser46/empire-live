@@ -2,12 +2,19 @@ import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, PACES, TROOP_GROUPS, GIFTS 
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
+import { Backups } from './backups';
 import { PriceEditor, UnitEditor, type Send } from './balance';
+import { Checklist } from './checklist';
+import { Announcer, LiveFeed } from './live';
 import { ScreenPanel, StreamPanel } from './stream';
+import { Players, Words, type Ask } from './viewers';
 import './admin.css';
 
 /** the password is kept only while this tab is open */
 const PASSWORD_KEY = 'panel-parola';
+const TAB_KEY = 'panel-sekme';
+const TABS = { stream: 'Yayın', game: 'Oyun', viewers: 'İzleyiciler', test: 'Test', system: 'Sistem' };
+type Tab = keyof typeof TABS;
 const DENIALS: AdminDenial[] = ['ask', 'wrong', 'locked'];
 // opened once the listeners stand, so that a refusal is not missed
 const socket = io({ autoConnect: false, auth: (send) => send({ role: 'admin', password: sessionStorage.getItem(PASSWORD_KEY) ?? '' }) });
@@ -74,6 +81,14 @@ function App() {
   const [viewer, setViewer] = useState('Ayşe');
   const [comment, setComment] = useState('!turk');
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<Tab>(() => {
+    const kept = sessionStorage.getItem(TAB_KEY);
+    return kept && kept in TABS ? (kept as Tab) : 'stream';
+  });
+  const open = (next: Tab) => {
+    sessionStorage.setItem(TAB_KEY, next);
+    setTab(next);
+  };
 
   const send: Send = (event, payload = {}, done) =>
     socket.emit(event, payload, (r: { ok: boolean; error?: string }) => {
@@ -81,6 +96,15 @@ function App() {
       if (r.ok) done?.();
     });
   const sim = (type: string, extra: object = {}) => send('admin:sim', { type, user: viewer.trim() || undefined, ...extra });
+  /** a command that answers with something */
+  const ask: Ask = <T,>(event: string, payload: object = {}) =>
+    new Promise<T>((resolve, reject) =>
+      socket.emit(event, payload, (r: { ok: boolean; data?: T; error?: string }) => {
+        setError(r.ok ? '' : (r.error ?? 'Hata'));
+        if (r.ok) resolve(r.data as T);
+        else reject(new Error(r.error));
+      }),
+    );
 
   const connection = admin?.connection;
   const gameUrl = location.port === '5174' ? 'http://localhost:5173' : location.origin;
@@ -107,7 +131,17 @@ function App() {
       </header>
       {error && <div className="error">{error}</div>}
 
+      <nav className="tabs">
+        {(Object.keys(TABS) as Tab[]).map((id) => (
+          <button type="button" key={id} className={tab === id ? 'on' : 'ghost'} onClick={() => open(id)}>
+            {TABS[id]}
+          </button>
+        ))}
+      </nav>
+
       <fieldset className="controls" disabled={!online}>
+        {/* every tab stays in place, so that what was typed in one is still there */}
+        <div className="tab" hidden={tab !== 'stream'}>
         <section>
           <h2>Yapay zekâ spikeri</h2>
           <p className={`status ${admin?.aiVoice ? 'connected' : 'idle'}`}>
@@ -143,6 +177,9 @@ function App() {
           </p>
         </section>
 
+        {admin?.feed && <LiveFeed admin={admin} send={send} />}
+        <Announcer send={send} />
+        {admin?.screen && <Checklist admin={admin} />}
         {admin?.stream && <StreamPanel admin={admin} send={send} />}
         {admin?.screen && <ScreenPanel admin={admin} send={send} />}
 
@@ -161,6 +198,9 @@ function App() {
           </div>
         </section>
 
+        </div>
+
+        <div className="tab" hidden={tab !== 'test'}>
         <section>
           <h2>Test simülatörü</h2>
           <div className="buttons">
@@ -228,6 +268,9 @@ function App() {
           </div>
         </section>
 
+        </div>
+
+        <div className="tab" hidden={tab !== 'game'}>
         <section>
           <h2>Devletler</h2>
           <div className="scroll">
@@ -328,23 +371,21 @@ function App() {
             <button className="ghost" onClick={() => send('admin:endTournament')}>
               Turnuvayı şimdi bitir
             </button>
-            <button
-              className="danger"
-              onClick={() => confirm('Tüm oyun sıfırlansın mı? Yedek alınacak.') && send('admin:reset')}
-            >
-              Oyunu sıfırla
-            </button>
           </div>
         </section>
 
         {snapshot?.prices && <PriceEditor prices={snapshot.prices} stats={snapshot.units} send={send} />}
         {snapshot?.units && <UnitEditor stats={snapshot.units} send={send} />}
+        </div>
 
+        <div className="tab" hidden={tab !== 'viewers'}>
+        <Players ask={ask} send={send} active={online && tab === 'viewers'} />
+        {admin?.words && <Words admin={admin} send={send} />}
         <section>
           <h2>Engellenenler</h2>
           <p className="note">
-            Adında ya da yorumunda kod yazan izleyici oyundan kendiliğinden engellenir; beğenisi, yorumu ve hediyesi sayılmaz. TikTok yayınından da çıkarmak için
-            TikTok’ta adına dokunup engelleyin.
+            Adında ya da yorumunda kod yazan izleyici oyundan kendiliğinden engellenir; sizin engelledikleriniz de buradadır. Beğenisi, yorumu ve hediyesi sayılmaz.
+            TikTok yayınından da çıkarmak için TikTok’ta adına dokunup engelleyin.
           </p>
           {admin?.banned.length ? (
             <table>
@@ -372,6 +413,19 @@ function App() {
           )}
         </section>
 
+        </div>
+
+        <div className="tab" hidden={tab !== 'system'}>
+        <Backups ask={ask} send={send} active={online && tab === 'system'} month={snapshot?.season.month} />
+        <section>
+          <h2>Oyunu sıfırla</h2>
+          <p className="note">Bütün devletler, kaleler ve katkılar baştan başlar. Önce yedek alınır; yukarıdaki listeden geri dönebilirsiniz.</p>
+          <div className="buttons">
+            <button className="danger" onClick={() => confirm('Tüm oyun sıfırlansın mı? Yedek alınacak.') && send('admin:reset')}>
+              Oyunu sıfırla
+            </button>
+          </div>
+        </section>
         <section>
           <h2>Kayıtlar</h2>
           <div className="logs">
@@ -382,6 +436,7 @@ function App() {
             ))}
           </div>
         </section>
+        </div>
       </fieldset>
 
       <aside>
