@@ -49,8 +49,8 @@ test('a state is chosen once: not even the next day does anyone walk over to ano
   assert.equal(kingdom('iran').king?.nickname, 'a', 'the ruler stays on the throne');
 });
 
-test('someone placed by a gift may still choose while they have not risen there', () => {
-  const { engine, send, join } = setup();
+test('someone placed by a gift still has their one choice, whatever the gift won them', () => {
+  const { engine, send, join, kingdom } = setup();
   join('boss', 'iran');
   send('boss', { type: 'gift', giftName: 'Galaxy', count: 1, coins: 1000 });
   // a like before naming a state chooses nothing
@@ -59,11 +59,19 @@ test('someone placed by a gift may still choose while they have not risen there'
   assert.equal(engine.getPlayer('b')?.kingdom, 'turk');
   join('b', 'irak');
   assert.equal(engine.getPlayer('b')?.kingdom, 'turk');
-  // a gift with no state named: placed, seated as ruler of the smallest, and so it stays
+  // a gift with no state named: placed and seated as ruler of the smallest; the first name they write
+  // is still their choice, and the throne stays behind
   send('c', { type: 'gift', giftName: 'Galaxy', count: 1, coins: 1000 });
   const home = engine.getPlayer('c')!.kingdom!;
-  join('c', home === 'iran' ? 'turk' : 'iran');
-  assert.equal(engine.getPlayer('c')?.kingdom, home);
+  assert.equal(kingdom(home).king?.nickname, 'c');
+  const picked = home === 'iran' ? 'turk' : 'iran';
+  join('c', picked);
+  assert.equal(engine.getPlayer('c')?.kingdom, picked);
+  assert.notEqual(kingdom(home).king?.nickname, 'c');
+  assert.ok(engine.serialize().castles.every((castle) => castle.kingdom === picked || (castle.bey !== 'c' && !castle.givers?.['c'])));
+  // and that was the one choice
+  join('c', home);
+  assert.equal(engine.getPlayer('c')?.kingdom, picked);
 });
 
 test('!insaat starts a building that finishes over time', () => {

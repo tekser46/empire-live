@@ -15,8 +15,9 @@
 | `arap` (`emevi`) | Emevî | Şam | Şeyhliği |
 
 - Harita sahipsiz başlar; her devlet yalnız payitahtıdır.
-- **Devlet ayda bir seçilir**, ay sonuna kadar değiştirilemez. Hediyeyle bir ülkeye yazılan ama hiç seçim
-  yapmamış izleyici bir kez seçebilir.
+- **Her izleyici sıfırlanana kadar tek devlet seçer** (ay sonu ya da “Oyunu sıfırla”); sıfırlanınca yeniden
+  seçer. Ülke yazmadan hediye gönderen en küçük devlete yerleşir ama seçim hakkı durur: ilk yazdığı ülke
+  seçimidir, hediyeyle kazandığı taht ve kale adı eski devlette kalır.
 - Ekranda açılışta ve her 30 saniyede bir, 12 saniyeliğine on devletin adı ve katılma adımları gösterilir.
 
 ## 2. Puan, altın ve asker

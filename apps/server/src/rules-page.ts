@@ -185,7 +185,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
 <section id="katil">
   <h2>Oyuna katılmak</h2>
   <ol class="steps">
-    <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır.</li>
+    <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır; sonra ilk yazdığı ülke onun seçimi olur.</li>
     <li><b>Kod yazmak yasak.</b> Adında ya da yorumunda kod (betik, etiket, sorgu) yazan izleyici oyundan engellenir; beğenisi ve hediyesi sayılmaz.</li>
     <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes * pace} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
     <li><b>Beğeni hedefi.</b> Yayındaki herkesin beğenisi tek çubuğu doldurur. Dolunca oyundaki her devlete ${R.LIKE_GOAL_SOLDIERS} asker gelir ve yeni hedef başlar.</li>

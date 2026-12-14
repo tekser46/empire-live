@@ -100,3 +100,14 @@ test('a computer clock set back does not wipe the running month', () => {
   moveClock(new Date(2027, 0, 1, 12));
   assert.equal(kingdom('turk').points, 0, 'a real new month still starts afresh');
 });
+
+test('one state until the reset, and a new choice after it', () => {
+  const { say, moveClock, engine } = setup();
+  say('a', '!turk');
+  say('a', '!iran');
+  assert.equal(engine.getPlayer('a')!.kingdom, 'turk');
+  moveClock(new Date(2027, 0, 1, 12));
+  say('a', '!iran');
+  assert.equal(engine.getPlayer('a')!.kingdom, 'iran');
+});
+

@@ -544,15 +544,16 @@ export class GameEngine {
         this.card(player, 'Halka katıl', [`${this.title(kingdom)} halkı olmak için beğen ❤️`]);
       return;
     }
-    // A state is chosen once. Someone who was only put in one (a gift sent before naming any) may
-    // still choose, unless they have risen there: a ruler never walks over to another state.
-    const risen = old && (this.state.courts[old]?.some((seat) => seat.id === player.id) || this.war.principality(player.id));
-    if (old && (player.chosen || risen)) {
+    // Everyone has one choice until the reset. Being put somewhere by a gift sent before naming any state
+    // is not that choice: the first name they write is.
+    if (old && player.chosen) {
       if (this.ready(`switch:${player.id}`, 60_000, t))
         this.card(player, 'Ülke ayda bir seçilir', [`Sen ${this.title(old)} halkındansın; ay sonuna kadar devlet değiştirilemez.`]);
       return;
     }
     if (old) {
+      // whatever the gift had won there, a throne or a name on a castle, stays behind
+      this.war.forget(player.id);
       player.citizen = false;
       player.coins = 0; // rank does not travel
       player.castle = undefined;
