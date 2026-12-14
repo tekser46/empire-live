@@ -1,6 +1,6 @@
 /** The panel's side of a broadcast: its counters, the closing screen, the layout, the sounds. */
 import { CYCLE_SECONDS, SCREEN_DEFAULTS, WAR_HOUR_EVERY, type AdminState, type ScreenSettings, type StreamStats } from '@empire/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Send } from './balance';
 
 const number = (n: number) => n.toLocaleString('tr-TR');
@@ -60,6 +60,46 @@ export function StreamPanel({ admin, send }: { admin: AdminState; send: Send }) 
       </form>
       <p className="note">
         Yayına başlarken “Yeni yayın”a basın: sayaçlar ve yayının kahramanları sıfırdan başlar, biten yayın bu tabloda kalır. Oyun ve devletler etkilenmez.
+      </p>
+    </section>
+  );
+}
+
+export function ShoutPanel({ admin, send }: { admin: AdminState; send: Send }) {
+  const shout = admin.shout;
+  const [coins, setCoins] = useState(String(shout.coins));
+  useEffect(() => setCoins(String(shout.coins)), [shout.coins]);
+  return (
+    <section>
+      <h2>Büyük hediye kutlaması</h2>
+      <div className="buttons">
+        <button type="button" className={shout.on ? 'on' : 'ghost'} onClick={() => send('admin:shout', { on: !shout.on })}>
+          Kutlama: {shout.on ? 'açık' : 'kapalı'}
+        </button>
+        <button type="button" className={shout.voice ? 'on' : 'ghost'} onClick={() => send('admin:shout', { voice: !shout.voice })}>
+          İsmi yapay zekâ bağırsın: {shout.voice ? 'açık' : 'kapalı'}
+        </button>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send('admin:shout', { coins: Number(coins) });
+        }}
+      >
+        <label>
+          En az
+          <input className="narrow" type="number" min={1} value={coins} onChange={(e) => setCoins(e.target.value)} />
+          jeton
+        </label>
+        <button>Kaydet</button>
+        <button type="button" className="ghost" onClick={() => send('admin:shoutTest')}>
+          Dene
+        </button>
+      </form>
+      <p className="note">
+        Bu tutarda ya da üstünde hediye gelince isim ekranı kaplar, stadyum uğultusu çalar ve yapay zekâ ismi bağırır. Ses ücretli OpenAI sesidir (“Dene” de
+        ücretlidir), günlük karakter sınırına sayılır ve spiker sesi kapalıyken de çalışır. Sesi duymak için oyun ekranı açık olmalı ya da sağdaki önizlemede ses açılmalı. Yayında “şu kadar gönder, adın bağırılsın” demeyin: TikTok bunu
+        hediye yemi sayar.
       </p>
     </section>
   );

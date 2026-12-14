@@ -128,6 +128,36 @@ export const coins = () =>
   });
 export const sparkle = () =>
   play((t) => [880, 1108, 1318, 1760, 2217].forEach((pitch, i) => tone(effects, t + i * 0.08, pitch, 0.5, 0.14, 'sine')));
+/** noise that rises and falls away: a crowd */
+function swell(at: number, length: number, level: number, pitch: number): void {
+  const audio = ready();
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  source.buffer = noise;
+  source.loop = true;
+  filter.type = 'bandpass';
+  filter.Q.value = 0.8;
+  filter.frequency.setValueAtTime(pitch * 0.7, at);
+  filter.frequency.linearRampToValueAtTime(pitch * 1.3, at + length * 0.35);
+  filter.frequency.linearRampToValueAtTime(pitch, at + length);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(level, at + length * 0.25);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  source.connect(filter).connect(gain).connect(effects);
+  source.start(at);
+  source.stop(at + length + 0.05);
+}
+
+/** a goal in a stadium: two blasts of a horn and the crowd getting up */
+export const roar = () =>
+  play((t) => {
+    swell(t, 3.6, 0.42, 700);
+    swell(t + 0.15, 3.2, 0.24, 1500);
+    [0, 0.42].forEach((d) => [233, 294].forEach((pitch) => tone(effects, t + d, pitch, d ? 0.8 : 0.34, 0.13, 'sawtooth', undefined, 0.02, 2400)));
+    [0, 0.42].forEach((d) => drum(effects, t + d, 0.7));
+  });
+
 export const cannon = () =>
   play((t) => {
     burst(effects, t, 1.3, 0.55, 'lowpass', 1400, 70);

@@ -1,5 +1,6 @@
 /** The screen for while on air: what needs attention, this broadcast's figures, who to thank, what viewers do. */
 import { KINGDOMS, type AdminState, type Snapshot } from '@empire/shared';
+import { worth } from './money';
 import type { Send } from './balance';
 import { ActivityTable, Columns } from './charts';
 import { Announcer, LiveFeed } from './live';
@@ -58,6 +59,13 @@ function Tiles({ admin }: Pick<Props, 'admin'>) {
         <span>Bu yayında jeton</span>
         <strong>{number(s.coins)}</strong>
       </div>
+      {admin.money && (
+        <div className="tile">
+          <span>Size kalan (tahmini)</span>
+          <strong className="yours">{Math.round(worth(admin.money.coins.broadcast, admin.money.rates).yours).toLocaleString('tr-TR')} TL</strong>
+          <small>gerçek hediyeler</small>
+        </div>
+      )}
       {tiles.map(([label, value, note]) => (
         <div className="tile" key={label}>
           <span>{label}</span>

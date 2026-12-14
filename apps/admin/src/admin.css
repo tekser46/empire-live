@@ -102,6 +102,13 @@ input[type='checkbox'] { flex: none; min-width: 0; width: 16px; height: 16px; ma
 .tile.hero { grid-column: span 2; grid-row: span 2; justify-content: center; }
 .tile.hero strong { font-size: 52px; line-height: 1.1; }
 .quick { margin: 0; }
+.buttons.listen { margin: 10px 0 0; }
+table.money { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.money th, table.money td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #2a3350; }
+table.money th:first-child { text-align: left; }
+table.money thead th { font-weight: 600; font-size: 12px; opacity: 0.75; }
+.yours { color: #7fe0a0; font-weight: 700; }
+form input.narrow { flex: none; min-width: 0; width: 90px; }
 button.name { background: none; color: inherit; padding: 0; font-weight: 700; text-align: left; white-space: nowrap; }
 button.name:hover { text-decoration: underline; }
 .thanksqueue { max-height: 260px; overflow: auto; }

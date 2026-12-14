@@ -252,6 +252,11 @@ export function startHost(options: HostOptions) {
   if (options.writer) options.log('info', `Yapay zekâ sunucu: ${options.writer.name}`);
 
   return {
+    /** Somebody else has the microphone for this long. */
+    hold(ms: number): void {
+      busyUntil = Math.max(busyUntil, Date.now() + ms);
+      lastSpoke = Math.max(lastSpoke, busyUntil);
+    },
     /** Feed it every effect the game emits. */
     hear(fx: Fx): void {
       // what is happening at the walls is worth saying only while it is happening

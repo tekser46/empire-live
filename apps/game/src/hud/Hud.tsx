@@ -30,8 +30,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flagCanvas } from '../scene/flags';
 import { duck } from '../sound';
 import { Avatar } from './Avatar';
+import { Shout } from './Shout';
 import { Covered } from './Covered';
-import { Sound } from './Sound';
+import { PREVIEW, Sound } from './Sound';
 import { CameraFrame, Finale, Heroes, WarHour } from './Stream';
 import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
 
@@ -405,6 +406,8 @@ function Narrator() {
     for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck(false));
     let hide: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
+      // a big gift is being shouted: the host stops mid-word
+      if (fx.kind === 'shout') audio.pause();
       if (fx.kind !== 'speech') return;
       // the game's own news is already in the banners: only the host's remarks are written out
       if (fx.comment) {
@@ -412,7 +415,8 @@ function Narrator() {
         clearTimeout(hide);
         hide = setTimeout(() => setLine(''), 3000 + fx.text.length * 70);
       }
-      if (fx.audio) {
+      // the panel's silent preview stays silent, the host's voice included
+      if (fx.audio && !PREVIEW) {
         audio.src = fx.audio;
         audio.play().then(
           () => setBlocked(false),
@@ -800,6 +804,7 @@ export function Hud() {
       <Throne />
       <Lordship />
       <Spotlights />
+      <Shout />
       <Footer />
       <CameraFrame />
       <Finale />

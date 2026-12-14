@@ -225,3 +225,10 @@
 - [x] Canlı sekmesi: uyarılar, yayın sayıları, teşekkür sırası, akış, duyuru, grafikler, devlet güçleri
 - [x] Oyuncu kartı (her ada tıklanır), isteğe bağlı sesli uyarı
 - [x] Testler: motor 136, sunucu 20, ekran 9; panel deneme sunucusunda denendi
+
+## 2026-12-14 — Büyük hediye kutlaması ve kazanç
+- [x] 200+ jetonda ekran efekti, stadyum sesi, yapay zekâ spiker bağırışı; panel ayarı ve deneme düğmesi
+- [x] Panel önizlemesinde ses açma düğmesi
+- [x] Kazanç sekmesi (tahmini tutarlar, düzenlenebilir oranlar, yalnız gerçek hediyeler)
+- [x] Testler: motor 136, sunucu 22, ekran 9
+- [ ] Ücretli spiker bağırışı gerçek OpenAI sesiyle dinlenmedi

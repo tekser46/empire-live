@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, isOffensive, leadsAway, type EngineState } from '@empire/game-engine';
-import { CALLS, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type LiveEvent, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { CALLS, MONEY_DEFAULTS, SCREEN_DEFAULTS, SHOUT_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type LiveEvent, type MoneySettings, type ScreenSettings, type ShoutSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
@@ -12,6 +12,8 @@ import { createBackups } from './backups';
 import { createFeed } from './feed';
 import { createFlags } from './flags';
 import { createInsights } from './insights';
+import { createEarnings, type EarningsData } from './earnings';
+import { createShouter } from './shout';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
@@ -52,7 +54,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !adminPassword) {
 const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
 const store = new JsonFileStore<EngineState>(stateFile);
 /** what the panel switches, kept beside the save */
-type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number; words?: string[] };
+type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number; words?: string[]; shout?: ShoutSettings; money?: MoneySettings };
 const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
 const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
 let saved: EngineState | undefined;
@@ -111,6 +113,9 @@ function createEngine(state?: EngineState): GameEngine {
 // ---- the broadcast being run ----------------------------------------------------
 
 const sessionStore = new JsonFileStore<SessionData>(join(dirname(stateFile), 'yayin.json'));
+const earningsStore = new JsonFileStore<EarningsData>(join(dirname(stateFile), 'kazanc.json'));
+const earnings = createEarnings(await earningsStore.load().catch(() => undefined));
+const rates = (): MoneySettings => ({ ...MONEY_DEFAULTS, ...settings.money });
 const session = createSession(await sessionStore.load().catch(() => undefined), (id) => engine.getPlayer(id));
 /** the closing screen, while it is up */
 let finale: Finale | undefined;
@@ -134,7 +139,24 @@ function receive(event: LiveEvent): void {
   if (engine.banned().some((b) => b.id === event.user.userId)) return;
   feed.add(event, flags.add(event, settings.words));
   insights.add(event);
+  if (event.type !== 'gift') return;
+  // as the game knows them: the name already cleaned, the state already chosen
+  const giver = engine.getPlayer(event.user.userId);
+  if (giver) {
+    const coins = (Number(event.coins) || 0) * (Number(event.count) || 0);
+    shouter.add({ userId: giver.id, nickname: giver.nickname, avatarUrl: giver.avatarUrl, kingdom: giver.kingdom, coins, gift: String(event.giftName) });
+  }
 }
+const shoutSettings = (): ShoutSettings => ({ ...SHOUT_DEFAULTS, ...settings.shout });
+const shouter = createShouter({
+  settings: shoutSettings,
+  voice,
+  publish: (fx) => {
+    io.to('viewers').emit('fx', fx);
+    spectators?.send(fx);
+  },
+  hold: (ms) => aiHost?.hold(ms),
+});
 
 let speed = 1;
 setInterval(() => {
@@ -153,6 +175,7 @@ async function save(): Promise<void> {
     await store.save(engine.serialize());
     await sessionStore.save(session.data());
     await flagStore.save(flags.list());
+    await earningsStore.save(earnings.data());
   } catch (error) {
     log('error', 'kayıt', (error as Error).message);
   }
@@ -163,7 +186,11 @@ async function save(): Promise<void> {
 const simulator = new Simulator(receive);
 const tiktok = new TikTokLiveAdapter(
   {
-    onEvent: receive,
+    onEvent: (event) => {
+      receive(event);
+      // only what TikTok sends is money; a banned giver's coins were paid all the same
+      if (event.type === 'gift') earnings.add((Number(event.coins) || 0) * (Number(event.count) || 0));
+    },
     onViewers: (count) => {
       session.watching(count);
       watching = count;
@@ -262,6 +289,8 @@ function adminState(): AdminState {
     thanks: insights.thanks(),
     watching,
     lastEventAt: insights.lastEventAt(),
+    shout: shoutSettings(),
+    money: { rates: rates(), coins: earnings.coins() },
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
@@ -348,6 +377,25 @@ io.on('connection', (socket: Socket) => {
     // without a name the whole list is cleared
     if (p.id === undefined) flags.clear();
     else flags.drop(String(p.id));
+  });
+  command('admin:shout', async (p) => {
+    const now = shoutSettings();
+    settings.shout = {
+      on: typeof p.on === 'boolean' ? p.on : now.on,
+      voice: typeof p.voice === 'boolean' ? p.voice : now.voice,
+      coins: Number.isFinite(Number(p.coins)) && Number(p.coins) >= 1 ? Math.min(100_000, Math.floor(Number(p.coins))) : now.coins,
+    };
+    await settingsStore.save(settings);
+  });
+  // a made-up giver, so that the look and the voice can be tried
+  command('admin:shoutTest', () =>
+    shouter.add({ userId: 'deneme', nickname: 'Deneme Yurttaş', kingdom: 'turk', coins: shoutSettings().coins, gift: 'Galaxy' }, true),
+  );
+  command('admin:money', async (p) => {
+    const now = rates();
+    const positive = (value: unknown, old: number) => (Number(value) > 0 && Number(value) < 100_000 ? Number(value) : old);
+    settings.money = { coinTry: positive(p.coinTry, now.coinTry), coinUsd: positive(p.coinUsd, now.coinUsd), usdTry: positive(p.usdTry, now.usdTry) };
+    await settingsStore.save(settings);
   });
   command('admin:words', async (p) => {
     if (!Array.isArray(p.words)) throw new Error('Sözcük listesi okunamadı');
@@ -436,6 +484,8 @@ io.on('connection', (socket: Socket) => {
   command('admin:streamNew', async () => {
     session.restart();
     insights.reset();
+    earnings.restart();
+    await earningsStore.save(earnings.data());
     finale = undefined;
     await sessionStore.save(session.data());
     log('info', 'oyun', 'Yeni yayın sayacı başladı');

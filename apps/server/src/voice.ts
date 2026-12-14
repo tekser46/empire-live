@@ -11,9 +11,12 @@ export interface Spoken {
   seconds?: number;
 }
 
+/** how a line is to be said; only the paid voice can do more than read it */
+export type VoiceStyle = 'shout';
+
 export interface Voice {
   /** the spoken line, or undefined when there is no voice to say it */
-  render(text: string): Promise<Spoken | undefined>;
+  render(text: string, style?: VoiceStyle): Promise<Spoken | undefined>;
   file(name: string): string | undefined;
 }
 

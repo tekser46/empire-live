@@ -5,17 +5,18 @@ import { io } from 'socket.io-client';
 import { Backups } from './backups';
 import { PriceEditor, UnitEditor, type Send } from './balance';
 import { Checklist } from './checklist';
+import { MoneyPanel } from './money';
 import { Overview } from './overview';
 import { PlayerCard } from './player';
 import { useAlertSound } from './sound';
-import { ScreenPanel, StreamPanel } from './stream';
+import { ScreenPanel, ShoutPanel, StreamPanel } from './stream';
 import { Flagged, Players, Words, type Ask } from './viewers';
 import './admin.css';
 
 /** the password is kept only while this tab is open */
 const PASSWORD_KEY = 'panel-parola';
 const TAB_KEY = 'panel-sekme';
-const TABS = { live: 'Canlı', stream: 'Yayın', game: 'Oyun', viewers: 'İzleyiciler', test: 'Test', system: 'Sistem' };
+const TABS = { live: 'Canlı', stream: 'Yayın', game: 'Oyun', viewers: 'İzleyiciler', money: 'Kazanç', test: 'Test', system: 'Sistem' };
 type Tab = keyof typeof TABS;
 const DENIALS: AdminDenial[] = ['ask', 'wrong', 'locked'];
 // opened once the listeners stand, so that a refusal is not missed
@@ -113,6 +114,7 @@ function App() {
 
   const connection = admin?.connection;
   const gameUrl = location.port === '5174' ? 'http://localhost:5173' : location.origin;
+  const [listen, setListen] = useState(false);
   const rulesUrl = location.port === '5174' ? 'http://localhost:3001/kurallar' : '/kurallar';
 
   if (denial) return <Login denial={denial} />;
@@ -190,6 +192,7 @@ function App() {
           </p>
         </section>
 
+        {admin?.shout && <ShoutPanel admin={admin} send={send} />}
         {admin?.screen && <Checklist admin={admin} />}
         {admin?.stream && <StreamPanel admin={admin} send={send} />}
         {admin?.screen && <ScreenPanel admin={admin} send={send} />}
@@ -389,6 +392,8 @@ function App() {
         {snapshot?.units && <UnitEditor stats={snapshot.units} send={send} />}
         </div>
 
+        <div className="tab" hidden={tab !== 'money'}>{admin?.money && <MoneyPanel admin={admin} send={send} />}</div>
+
         <div className="tab" hidden={tab !== 'viewers'}>
         {admin?.flagged && <Flagged admin={admin} send={send} onPick={setPicked} />}
         <Players ask={ask} send={send} active={online && tab === 'viewers'} onPick={setPicked} />
@@ -455,9 +460,19 @@ function App() {
       <aside>
         <h2>Yayın önizlemesi</h2>
         <div className="preview">
-          {/* silent: the panel is not the broadcast */}
-          <iframe title="Yayın ekranı" src={`${gameUrl}/?onizleme${admin?.screen?.safe ? '&tiktok' : ''}`} />
+          {/* silent unless asked: the panel is not the broadcast */}
+          <iframe key={String(listen)} title="Yayın ekranı" allow="autoplay" src={`${gameUrl}/?${[listen ? '' : 'onizleme', admin?.screen?.safe ? 'tiktok' : ''].filter(Boolean).join('&')}`} />
         </div>
+        <div className="buttons listen">
+          <button type="button" className={listen ? 'on' : 'ghost'} onClick={() => setListen(!listen)}>
+            {listen ? '🔊 Önizlemede ses açık' : '🔇 Önizleme sessiz · sesi aç'}
+          </button>
+        </div>
+        <p className="note">
+          {listen
+            ? 'Oyun sesleri ve yapay zekâ sesi buradan da çıkıyor. Yayın ekranı ya da OBS de açıksa sesler üst üste biner; yayındayken kapatın.'
+            : 'Yayına gidecek ses aşağıdaki adresteki oyun ekranından çıkar; o ekrana bir kez tıklamanız gerekir.'}
+        </p>
         <p className="note">
           OBS Browser Source: <code>{gameUrl}</code> · 1080 × 1920
         </p>
