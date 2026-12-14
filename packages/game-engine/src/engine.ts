@@ -12,6 +12,10 @@ import {
   isCastle,
   MAX_LEVEL,
   PACES,
+  WAR_HOUR_EVERY,
+  WAR_HOUR_MINUTES,
+  WAR_HOUR_PURCHASE,
+  WAR_HOUR_RECRUITS,
   PALACE_LEVEL,
   levelFor,
   stageName,
@@ -68,6 +72,8 @@ export interface EngineOptions {
   units?: unknown;
   /** what viewers' points are multiplied by (PACES) */
   pace?: number;
+  /** minutes between war hours, 0 or absent for none */
+  warHourEvery?: number;
   /** the game as a month left it, just before every state starts again */
   onMonthEnd?: (state: EngineState, record: SeasonRecord) => void;
 }
@@ -164,14 +170,58 @@ export class GameEngine {
   private pace: number;
   private followers: string[] = [];
   private nextThanks = 0;
+  private warEvery = 0;
 
   setPace(pace: unknown): number {
     return (this.pace = validPace(pace));
   }
 
+  /** Minutes from one war hour to the next; 0 switches them off (one already running still ends). */
+  setWarHour(minutes: unknown): number {
+    const every = WAR_HOUR_EVERY.find((m) => m === Number(minutes)) ?? 0;
+    if (every !== this.warEvery) {
+      this.warEvery = every;
+      const hour = this.state.warHour;
+      const next = every ? this.now() + every * 60_000 : 0;
+      this.state.warHour = hour?.until && hour.until > this.now() ? { ...hour, next, warned: false } : every ? { until: 0, next } : undefined;
+    }
+    return every;
+  }
+
+  /** The panel rings the war hour now, whatever the clock says. */
+  startWarHour(): void {
+    const t = this.now();
+    if (this.fighting(t)) return;
+    this.state.warHour = { until: t + WAR_HOUR_MINUTES * 60_000, next: this.warEvery ? t + this.warEvery * 60_000 : 0 };
+    this.announce(lines(this.lang).warHourStart(WAR_HOUR_MINUTES, WAR_HOUR_RECRUITS, WAR_HOUR_PURCHASE));
+    this.emit({ kind: 'warhour', phase: 'start' });
+  }
+
+  private fighting(t = this.now()): boolean {
+    return (this.state.warHour?.until ?? 0) > t;
+  }
+
+  private tickWarHour(t: number): void {
+    const hour = this.state.warHour;
+    if (!hour) return;
+    if (hour.until && t >= hour.until) {
+      hour.until = 0;
+      this.announce(lines(this.lang).warHourEnd());
+      this.emit({ kind: 'warhour', phase: 'end' });
+    }
+    if (!this.warEvery || this.fighting(t) || !hour.next) return;
+    if (!hour.warned && t >= hour.next - R.WAR_HOUR_WARNING_MS) {
+      hour.warned = true;
+      this.announce(lines(this.lang).warHourSoon());
+      this.emit({ kind: 'warhour', phase: 'soon' });
+    }
+    if (t >= hour.next) this.startWarHour();
+  }
+
   constructor(options: EngineOptions = {}) {
     this.onMonthEnd = options.onMonthEnd;
     this.pace = validPace(options.pace);
+    const every = WAR_HOUR_EVERY.find((m) => m === options.warHourEvery) ?? 0;
     this.prices = R.priceTable(options.prices);
     this.stats = R.unitStats(options.units);
     this.now = options.now ?? Date.now;
@@ -182,6 +232,10 @@ export class GameEngine {
     for (const p of this.state.players) this.players.set(p.id, p);
     this.war = new Warfare(this.warHost());
     this.war.resite(this.arrived);
+    // a save keeps the hour it was counting down to
+    this.warEvery = every;
+    if (every && !this.state.warHour?.next) this.state.warHour = { until: this.state.warHour?.until ?? 0, next: this.now() + every * 60_000 };
+    if (!every && this.state.warHour) this.state.warHour.next = 0;
     const t = this.now();
     this.startedAt = t;
     this.nextQuestCheck = t + R.QUEST_CHECK_MS;
@@ -243,7 +297,8 @@ export class GameEngine {
             this.support(player.kingdom);
             this.earn(player.kingdom, R.POINTS.share);
             this.attract(player.kingdom, R.FOLK_SHARE);
-            this.war.recruit(player.kingdom, armyOf({ soldier: R.SHARE_SOLDIERS, cannon: R.SHARE_CANNONS }), player.castle, false);
+            const times = this.fighting(t) ? WAR_HOUR_RECRUITS : 1;
+            this.war.recruit(player.kingdom, armyOf({ soldier: R.SHARE_SOLDIERS * times, cannon: R.SHARE_CANNONS * times }), player.castle, false);
           }
           this.log(`${player.nickname} yayını paylaştı`, player.kingdom);
         }
@@ -333,8 +388,9 @@ export class GameEngine {
         `Hazinede ${k.treasury.toLocaleString('tr-TR')} altın: en çok ${affordable.toLocaleString('tr-TR')} ${name}.`,
       ]);
     k.treasury -= cost;
-    this.war.recruit(id, armyOf({ [row.kind]: count }), player.castle, true);
-    this.announce(lines(this.lang).bought(this.rankTitle(player), player.nickname, count, name, cost), id, true);
+    const arrive = count * (this.fighting(t) ? WAR_HOUR_PURCHASE : 1);
+    this.war.recruit(id, armyOf({ [row.kind]: arrive }), player.castle, true);
+    this.announce(lines(this.lang).bought(this.rankTitle(player), player.nickname, arrive, name, cost), id, true);
     this.focus(id, 3);
   }
 
@@ -712,7 +768,7 @@ export class GameEngine {
     this.likeLeft.set(player.id, pending % R.LIKES_PER_SOLDIER);
     if (recruits) {
       this.earn(player.kingdom, recruits * R.POINTS.perLikes);
-      this.war.recruit(player.kingdom, armyOf({ soldier: recruits }), player.castle, false);
+      this.war.recruit(player.kingdom, armyOf({ soldier: recruits * (this.fighting(t) ? WAR_HOUR_RECRUITS : 1) }), player.castle, false);
     }
     const total = (this.likeRemainder.get(player.id) ?? 0) + accepted;
     const packs = Math.floor(total / 10);
@@ -835,6 +891,7 @@ export class GameEngine {
     this.tickGreetings(t);
     this.tickThanks(t);
     this.tickLikeGoal(t);
+    this.tickWarHour(t);
   }
 
   /** Newcomers are welcomed together, not one by one. */
@@ -1142,8 +1199,22 @@ export class GameEngine {
     this.emit({ kind: 'celebrate', kingdom: champion.id, title: 'Günün şampiyonu' });
     for (const k of this.state.kingdoms) k.dayPoints = 0;
     season.date = today;
+    this.forgetLurkers(t);
     // only forwards: a computer clock set back must not wipe the running month
     if (today.slice(0, 7) > season.month!) this.endMonth(t);
+  }
+
+  /**
+   * A viewer who only looked in (no state, no gift, nothing earned) need not be kept: the save would
+   * otherwise grow with every passer-by of every stream.
+   */
+  private forgetLurkers(t: number): void {
+    const idle = (p: Player) =>
+      !p.kingdom && !p.gifts && !p.followed && !p.xp && !p.achievements.length && t - p.lastSeen > R.LURKER_KEPT_MS;
+    const gone = this.state.players.filter(idle);
+    if (!gone.length) return;
+    for (const p of gone) this.players.delete(p.id);
+    this.state.players = this.state.players.filter((p) => this.players.has(p.id));
   }
 
   /**
@@ -1333,6 +1404,10 @@ export class GameEngine {
       }
     }
     state.tournament.endsAt += gap;
+    if (state.warHour) {
+      if (state.warHour.until) state.warHour.until += gap;
+      if (state.warHour.next) state.warHour.next += gap;
+    }
     if (state.likeGoal) {
       state.likeGoal.since += gap;
       state.likeGoal.checked += gap;
@@ -1692,6 +1767,7 @@ export class GameEngine {
       topPlayers,
       feed: this.feed.slice(0, 6),
       totals: { players: this.players.size, likes: this.state.totalLikes },
+      warHour: this.fighting(t) ? { until: this.state.warHour!.until } : this.state.warHour?.next ? { next: this.state.warHour.next } : undefined,
       likeGoal: { count: this.state.likeGoal?.count ?? 0, target: this.state.likeGoal?.target ?? R.LIKE_GOAL_MIN, soldiers: R.LIKE_GOAL_SOLDIERS },
     };
   }

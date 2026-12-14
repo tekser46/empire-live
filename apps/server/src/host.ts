@@ -106,6 +106,11 @@ const THANKS = [
   (who: string) => `Eyvallah ${who}, takibiniz için çok teşekkürler!`,
 ];
 
+const GOODBYES = [
+  (who: string) => `Bu gecelik bu kadar! Bu yayının kahramanları: ${who}. Hepinize teşekkürler, takip edin, bir sonraki savaşta görüşelim!`,
+  (who: string) => `Meydan sizindi! Özellikle ${who}, sağ olun var olun. Takipte kalın, yine bekleriz!`,
+];
+
 const EXPLANATIONS = [
   (who: string) =>
     `${who}, hemen anlatıyorum, çok kolay! Ülkeni yorumlara yaz. Beğen, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale eder. En çok destek veren hükümdar olur, askeri de o alır.`,
@@ -237,6 +242,7 @@ export function startHost(options: HostOptions) {
         const who = others > 0 ? `${fx.names.join(', ')} ve ${others} kişi` : fx.names.join(' ve ');
         add(THANKS[thanked++ % THANKS.length](who || 'yeni takipçiler'), 2, true);
       }
+      if (fx.kind === 'finale') add(GOODBYES[fx.ts % GOODBYES.length]!(fx.names.join(', ') || 'bu akşam burada olan herkes'), 4, true);
       if (fx.kind === 'help') add(EXPLANATIONS[explained++ % EXPLANATIONS.length](fx.user.nickname), 4, true);
     },
   };

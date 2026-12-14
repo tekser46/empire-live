@@ -160,3 +160,14 @@
   devlet seçemiyor
 - [ ] Açık: izleyici kayıtları hiç silinmiyor (çok kalabalık uzun yayında kayıt büyür); internetten izlemede
   izleyici başına yaklaşık 1 Mbit/sn gider
+
+## 2026-12-14 — yayın akışı: yerleşim, sayaçlar, savaş saati, yayın sonu, sesler
+- [x] TikTok yerleşimi (sıralama sohbetin üstünde, alt bölüm karartılır) ve solda/sağda kamera alanı
+- [x] Ekranda yayının en çok jeton gönderen ve en çok beğenen üçer kişisi
+- [x] Panelde yayın sayaçları ve önceki yayınlar (`data/yayin.json`); yayın sonu ekranı ve spiker vedası
+- [x] Savaş saati (panelden aralık ya da hemen): beğeni/paylaşım 3 kat, alınan asker 2 kat
+- [x] Oyun içinde üretilen ses efektleri ve fon müziği (en güçlü devletin makamıyla), panelden ses düzeyi
+- [x] Fetih seferindeyken alınan asker orduya katılıyor; yalnız bakıp geçen izleyici kaydı ertesi gün siliniyor
+- [x] Testler: motor 129, sunucu 15, ekran 2, bağlantı 6; deneme sunucusunda ekranda denendi
+- [ ] Sesler kulakla dinlenmedi; TikTok yerleşimi gerçek yayında denenmedi
+

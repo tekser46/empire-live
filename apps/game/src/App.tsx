@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Hud } from './hud/Hud';
 import { World } from './scene/World';
+import { useSnapshot } from './store';
 
 interface Stage {
   width: number;
@@ -44,8 +45,10 @@ class Fallback extends Component<{ children: ReactNode }, { error?: string }> {
 
 export function App() {
   const { width, height, wide, scale } = useStage();
+  // what TikTok covers and where the camera goes matter only on the upright stream, not to web watchers
+  const layout = useSnapshot((s) => (s?.screen && !s.spectator ? `${s.screen.safe ? ' safe' : ''}${s.screen.camera === 'off' ? '' : ` cam-${s.screen.camera}`}` : ''));
   return (
-    <div className={wide ? 'stage wide' : 'stage'} style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
+    <div className={wide ? 'stage wide' : `stage${layout}`} style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
       <Fallback>
         <Canvas
           shadows="percentage"

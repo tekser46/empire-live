@@ -190,6 +190,11 @@ export function Landscape({ data }: { data: TerrainData }) {
   });
   return (
     <>
+      {/* open sea past the map's edges, where the view reaches further than the land does */}
+      <mesh rotation-x={-Math.PI / 2} position={[-12, -6, -15]}>
+        <planeGeometry args={[1400, 1400]} />
+        <meshStandardMaterial color="#14557d" roughness={0.7} />
+      </mesh>
       <Terrain data={data} />
       <Water data={data} />
       <Vegetation data={data} />

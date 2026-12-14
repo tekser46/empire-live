@@ -654,6 +654,61 @@ export interface Snapshot {
   likeGoal: { count: number; target: number; soldiers: number };
   /** set on the copy sent to people watching on the web */
   spectator?: boolean;
+  /** the war hour: running until `until`, else the next one due at `next` */
+  warHour?: { until?: number; next?: number };
+  /** how the screen is laid out and heard, as the panel sets it (added by the server) */
+  screen?: ScreenSettings;
+  /** who has given this stream the most (added by the server) */
+  supporters?: Supporters;
+  /** the closing screen, while the stream is being ended (added by the server) */
+  finale?: Finale;
+}
+
+export interface ScreenSettings {
+  /** keep clear of what TikTok draws over an upright stream */
+  safe: boolean;
+  /** a frame left free for the streamer's camera */
+  camera: 'off' | 'left' | 'right';
+  /** 0 is silent, 1 full */
+  effects: number;
+  music: number;
+}
+export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, camera: 'off', effects: 0.6, music: 0.3 };
+
+export interface Supporter {
+  id: string;
+  nickname: string;
+  avatarUrl?: string;
+  value: number;
+}
+export interface Supporters {
+  /** by coins given */
+  gifts: Supporter[];
+  likes: Supporter[];
+}
+
+/** One broadcast, counted. */
+export interface StreamStats {
+  startedAt: number;
+  endedAt?: number;
+  likes: number;
+  follows: number;
+  shares: number;
+  comments: number;
+  gifts: number;
+  coins: number;
+  /** different viewers who did anything */
+  viewers: number;
+  /** most watching at once, as TikTok reports it (0 when it never did) */
+  peak: number;
+}
+
+export interface Finale {
+  stats: StreamStats;
+  top: Supporters;
+  champion: KingdomId;
+  /** when the next stream is, in the owner's words */
+  next?: string;
 }
 
 /** Soldiers of a state who are on the road: marching, besieging, or coming to help a siege. */
@@ -695,6 +750,10 @@ export type Fx = { id: number; ts: number } & (
   | { kind: 'thanks'; names: string[]; count: number }
   /** the stream's shared like goal has been filled */
   | { kind: 'likegoal'; target: number }
+  /** the war hour is near, begins or ends */
+  | { kind: 'warhour'; phase: 'soon' | 'start' | 'end' }
+  /** the stream is being ended: the host takes leave of its supporters */
+  | { kind: 'finale'; names: string[] }
   /** a viewer asked how the game is played */
   | { kind: 'help'; user: LiveUser }
   /** the host saying something aloud; `comment` marks its own remarks, not the game's news */
@@ -752,7 +811,22 @@ export interface AdminState {
   banned: BannedViewer[];
   /** what viewers' points are multiplied by */
   pace: number;
+  screen: ScreenSettings;
+  /** minutes from one war hour to the next, 0 when there are none */
+  warHour: number;
+  stream: StreamStats;
+  /** earlier broadcasts, newest first */
+  streams: StreamStats[];
+  /** the closing screen is up */
+  ending: boolean;
 }
+
+/** How long a war hour lasts, and how often the panel may set one. */
+export const WAR_HOUR_MINUTES = 5;
+export const WAR_HOUR_EVERY = [0, 15, 30, 60] as const;
+/** during it likes and shares bring this many times the soldiers, and bought ones this many times */
+export const WAR_HOUR_RECRUITS = 3;
+export const WAR_HOUR_PURCHASE = 2;
 
 /** A viewer kept out of the game for typing code. */
 export interface BannedViewer {

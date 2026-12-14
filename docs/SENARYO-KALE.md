@@ -254,3 +254,18 @@ engel kaldırılır. TikTok yayınından çıkarmak yayıncının TikTok’taki 
 ## 21. Kara ve deniz
 Gemiler dışında hiçbir birlik suyun üstünde yürümez: yol kıyıdan dolanır. Başka yol yoksa (ada gibi) ya da
 geçit çok darsa sudan geçilir; açık denizde askerler güvertededir, yalnız gemiler görünür.
+
+## 22. Yayın akışı
+- **Savaş saati** (panelden: kapalı, 15, 30 ya da 60 dakikada bir; istenirse hemen): 5 dakika sürer. Beğeni ve
+  paylaşım 3 kat asker getirir, altınla alınan asker aynı fiyata 2 kat gelir. Bir dakika önceden haber verilir.
+- **Bu yayının kahramanları:** ekranda, o yayında en çok jeton gönderen ve en çok beğenen üçer kişi sırayla yazar.
+- **Yayın sayaçları** (yalnız panelde): süre, en çok izleyen (TikTok bildirirse), katılan, beğeni, takip,
+  paylaşım, yorum, hediye, jeton. Yayına başlarken **Yeni yayın**: sayaçlar sıfırlanır, biten yayın tabloda kalır.
+- **Yayın sonu ekranı** (panelden “Yayını bitir”): bu gecenin kahramanları, en güçlü devlet ve yazdığınız sonraki
+  yayın saati; spiker açıksa veda eder. “Yeni yayın” ile kapanır.
+- **TikTok yerleşimi** (açık gelir): sohbetin örttüğü alt bölüm karartılır, sıralama onun üstüne alınır; üstte
+  yayıncı adı ve izleyici sayısı için boşluk bırakılır. **Kamera alanı** solda ya da sağda boş bir çerçevedir.
+- **Sesler ve müzik:** savaş davulu, boru, zafer, hediye, kılıç ve top sesleri ile fon müziği oyunun içinde
+  üretilir (kayıt ya da hazır parça yok, telif yok). Müzik en güçlü devletin makamıyla çalar, spiker konuşurken
+  kısılır. Ses düzeyleri panelden; izleme sitesi ve panel önizlemesi sessizdir.
+

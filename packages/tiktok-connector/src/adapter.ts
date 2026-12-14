@@ -9,6 +9,8 @@ export interface LiveAdapter {
 
 export interface AdapterHooks {
   onEvent(event: LiveEvent): void;
+  /** how many are watching right now, whenever the platform says */
+  onViewers?(count: number): void;
   onStatus(status: ConnectionStatus): void;
   onError(message: string): void;
 }

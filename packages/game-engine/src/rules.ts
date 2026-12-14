@@ -84,6 +84,10 @@ export function giftEffect(name: string, coins: number): GiftEffect {
 
 export const LIKES_PER_SOLDIER = 3;
 /** The stream's shared like goal: its smallest size, how long it should take, and what it brings. */
+export const WAR_HOUR_WARNING_MS = 60_000;
+/** a viewer who only looked in is forgotten after this long away: nothing of theirs is lost */
+export const LURKER_KEPT_MS = 24 * 60 * 60_000;
+
 export const LIKE_GOAL_MIN = 500;
 export const LIKE_GOAL_MINUTES = 3;
 export const LIKE_GOAL_SOLDIERS = 100;

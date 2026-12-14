@@ -8,7 +8,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { width: 100%; height: 100%; overflow: hidden; background: #070a12; }
 body { font-family: 'Segoe UI', system-ui, sans-serif; color: #f4efe2; }
-.stage { position: absolute; left: 50%; top: 50%; transform-origin: center; overflow: hidden; }
+/* --foot: how far up the ranking reaches from the bottom of the stage */
+.stage { position: absolute; left: 50%; top: 50%; transform-origin: center; overflow: hidden; --foot: 786px; }
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .fatal, .waiting { position: absolute; left: 90px; right: 90px; top: 760px; padding: 28px; text-align: center; font-size: 30px; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; }
 
@@ -56,7 +57,7 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 .far .maplabel .lord .avatar { width: 20px !important; height: 20px !important; border-width: 2px; }
 .far .maplabel .lord strong { font-size: 13px; max-width: 130px; white-space: nowrap; }
 
-.spotlights { position: absolute; left: 28px; right: 28px; bottom: 806px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.spotlights { position: absolute; left: 28px; right: 28px; bottom: calc(var(--foot) + 20px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .avatar { border-radius: 50%; border: 3px solid; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: #27304a; font-weight: 700; flex: none; }
 .card { align-self: flex-end; display: flex; gap: 14px; align-items: center; background: var(--panel); border: 2px solid; border-radius: 16px; padding: 12px 20px; max-width: 720px; animation: slide 0.4s ease-out; }
 .card div { display: flex; flex-direction: column; }
@@ -158,7 +159,7 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .warbanner i { font-style: normal; font-size: 70px; color: #fff; }
 .warbanner b { font-family: var(--serif); font-size: 40px; line-height: 1.2; }
 
-.howto { position: absolute; left: 24px; right: 24px; bottom: 794px; padding: 10px 16px 12px; background: var(--panel); border: 3px solid var(--gold); border-radius: 20px; animation: rise-in 0.4s ease-out; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.howto { position: absolute; left: 24px; right: 24px; bottom: calc(var(--foot) + 8px); padding: 10px 16px 12px; background: var(--panel); border: 3px solid var(--gold); border-radius: 20px; animation: rise-in 0.4s ease-out; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
 .howto h2 { font-family: var(--serif); font-size: 28px; color: var(--gold); text-align: center; margin-bottom: 8px; }
 .howto .states { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .howto .states div { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 2px solid; border-radius: 10px; background: rgba(28, 34, 52, 0.85); }
@@ -181,16 +182,16 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .howto .orders kbd { font-size: 16px; padding: 1px 8px; }
 .howto .orders span { font-size: 15px; color: #d5cfbe; overflow: hidden; text-overflow: ellipsis; }
 
-.howto ~ .narrator { bottom: 1096px; }
-.howto ~ .spotlights { bottom: 1100px; }
+.howto ~ .narrator { bottom: calc(var(--foot) + 310px); }
+.howto ~ .spotlights { bottom: calc(var(--foot) + 314px); }
 /* the great moments have the screen to themselves */
 .hud:has(.throne, .warbanner, .lordship) .howto { display: none; }
-.hud:has(.throne, .warbanner, .lordship) .howto ~ .narrator { bottom: 800px; }
-.hud:has(.throne, .warbanner, .lordship) .howto ~ .spotlights { bottom: 806px; }
+.hud:has(.throne, .warbanner, .lordship) .howto ~ .narrator { bottom: calc(var(--foot) + 14px); }
+.hud:has(.throne, .warbanner, .lordship) .howto ~ .spotlights { bottom: calc(var(--foot) + 20px); }
 
 @keyframes rise-in { from { transform: translateY(24px); opacity: 0; } }
 
-.narrator { position: absolute; left: 80px; right: 80px; bottom: 800px; padding: 14px 26px; text-align: center; font-size: 28px; line-height: 1.3; background: rgba(12, 16, 30, 0.9); border: 2px solid var(--gold); border-radius: 22px; animation: drop 0.4s ease-out; }
+.narrator { position: absolute; left: 80px; right: 80px; bottom: calc(var(--foot) + 14px); padding: 14px 26px; text-align: center; font-size: 28px; line-height: 1.3; background: rgba(12, 16, 30, 0.9); border: 2px solid var(--gold); border-radius: 22px; animation: drop 0.4s ease-out; }
 .unmute { position: absolute; right: 24px; top: 1040px; pointer-events: auto; cursor: pointer; font: 700 26px 'Segoe UI', system-ui, sans-serif; color: #2a1c00; background: var(--gold); border: 0; border-radius: 30px; padding: 12px 22px; }
 .fortlabel.lord { display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 3px; border-radius: 24px; }
 .fortlabel.lord span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
@@ -234,3 +235,61 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .wide .hud:has(.throne, .warbanner, .lordship) .howto ~ .narrator { bottom: 24px; }
 .wide .hud:has(.throne, .warbanner, .lordship) .howto ~ .spotlights { bottom: 120px; }
 .wide .unmute { right: 624px; top: 170px; }
+
+/* ---- the upright stream, clear of what TikTok draws over it: the host's name and the viewer count at
+   the top, the chat and its box over the bottom. Nothing that must be read stands there. */
+.stage.safe { --safe-top: 104px; --foot: 980px; }
+/* under the ranking only the chat is read: the map dims there, so its words stand out */
+.stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.74) 40%, rgba(9, 12, 23, 0.92)); pointer-events: none; }
+.safe header { top: var(--safe-top); }
+.safe footer { bottom: 500px; height: 480px; padding: 30px 34px 8px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.93) 40px, rgba(9, 12, 23, 0.93) calc(100% - 26px), rgba(9, 12, 23, 0)); }
+.safe footer .columns, .safe .commands p.legend, .safe .commands p ~ p { display: none; }
+.safe .commands p { font-size: 16.5px; }
+.safe .banners { top: 280px; }
+.safe .warbanner { top: 560px; }
+.safe .throne { top: 520px; }
+.safe .lordship { top: 400px; }
+.safe .unmute { top: 830px; }
+
+.unmute.sounds { top: 1120px; }
+.safe .unmute.sounds { top: 910px; }
+
+.camera { position: absolute; width: 290px; height: 380px; top: 210px; border: 4px solid var(--gold); border-radius: 22px; background: rgba(8, 10, 20, 0.3); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
+.safe .camera { top: 314px; }
+.camera.right { right: 24px; }
+.camera.left { left: 24px; }
+.stage.cam-right .banners { right: 330px; }
+.stage.cam-left .banners { left: 330px; }
+.stage.cam-left .heroes, .stage.cam-right .heroes { font-size: 17px; gap: 4px 8px; padding: 4px 10px; }
+.stage.cam-left .heroes b, .stage.cam-right .heroes b { max-width: 110px; }
+.wide .camera { display: none; }
+
+.heroes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; font-size: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 4px 18px; }
+.heroes em { font-style: normal; color: var(--gold); font-weight: 700; }
+.heroes span { display: flex; align-items: center; gap: 6px; }
+.heroes b { max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.warhour { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 16px; font-family: var(--serif); font-size: 30px; font-weight: 900; color: #ffe29a; background: linear-gradient(100deg, rgba(150, 34, 10, 0.96), rgba(60, 10, 30, 0.96)); border: 3px solid #ff6a3d; border-radius: 30px; padding: 6px 28px; animation: blaze 1s ease-in-out infinite alternate; }
+.warhour b { font-variant-numeric: tabular-nums; color: #fff; }
+.warhour span { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 18px; font-weight: 700; color: #fff; }
+.warhour.soon { font-size: 25px; animation: none; }
+@keyframes blaze { from { box-shadow: 0 0 10px rgba(255, 106, 61, 0.35); } to { box-shadow: 0 0 34px rgba(255, 106, 61, 0.95); } }
+
+.finale { position: absolute; left: 50px; right: 50px; top: 330px; display: flex; flex-direction: column; gap: 18px; text-align: center; padding: 34px 30px; border-radius: 34px; border: 5px solid var(--gold);
+  background: linear-gradient(160deg, rgba(48, 20, 70, 0.98), rgba(10, 14, 30, 0.98)); box-shadow: 0 0 90px rgba(255, 215, 106, 0.5); animation: pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.finale h2 { font-family: var(--serif); font-size: 46px; color: #ffe29a; }
+.podiums { display: flex; justify-content: center; gap: 30px; }
+.podium { flex: 1; min-width: 0; }
+.podium h3 { font-family: var(--serif); font-size: 28px; color: var(--gold); margin-bottom: 10px; }
+.podium p { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 27px; text-align: left; }
+.podium p em { font-style: normal; font-size: 34px; }
+.podium p b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.finale .tally { font-size: 26px; }
+.finale .champion { font-size: 28px; }
+.finale .next { font-size: 32px; color: #fff; }
+.finale .next b { color: #ffe29a; }
+.finale .bye { font-size: 22px; color: #cbc6b8; }
+.wide .finale { left: 140px; right: 740px; top: 90px; }
+/* the goodbye has the screen to itself */
+.hud:has(.finale) .howto, .hud:has(.finale) .narrator, .hud:has(.finale) .spotlights, .hud:has(.finale) .warbanner, .hud:has(.finale) .throne, .hud:has(.finale) .lordship, .hud:has(.finale) .banners { display: none; }

@@ -623,8 +623,8 @@ export class Warfare {
   recruit(id: KingdomId, troops: Army, code: string | undefined, march: boolean): void {
     const siege = this.host.warState().wars.find((w) => w.phase === 'battle' && w.target === id && w.kind !== 'relief');
     const out = march && !siege ? this.offensive(id) : undefined;
-    // on a full campaign the garrisons stand empty: new soldiers stay home and guard them
-    const war = out?.kind === 'raid' && !out.support ? out : undefined;
+    // what the ruler buys follows the state's own campaign, raid or conquest
+    const war = out && out.kind !== 'relief' && !out.support ? out : undefined;
     const home = war || siege || !code ? undefined : this.castle(id, code);
     if (war?.phase === 'battle') this.convoy(war, false, troops, [this.seatOf(id)]);
     else if (war) {

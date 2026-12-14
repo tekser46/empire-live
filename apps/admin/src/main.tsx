@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
 import { PriceEditor, UnitEditor, type Send } from './balance';
+import { ScreenPanel, StreamPanel } from './stream';
 import './admin.css';
 
 /** the password is kept only while this tab is open */
@@ -141,6 +142,9 @@ function App() {
             Bağlantı resmi olmayan <code>tiktok-live-connector</code> ile yapılır; TikTok şartları otomatik erişimi yasaklar. Ayrıntı: docs/TIKTOK.md
           </p>
         </section>
+
+        {admin?.stream && <StreamPanel admin={admin} send={send} />}
+        {admin?.screen && <ScreenPanel admin={admin} send={send} />}
 
         <section>
           <h2>Küçük yayın hızı</h2>
@@ -383,7 +387,8 @@ function App() {
       <aside>
         <h2>Yayın önizlemesi</h2>
         <div className="preview">
-          <iframe title="Yayın ekranı" src={gameUrl} />
+          {/* silent: the panel is not the broadcast */}
+          <iframe title="Yayın ekranı" src={`${gameUrl}/?onizleme`} />
         </div>
         <p className="note">
           OBS Browser Source: <code>{gameUrl}</code> · 1080 × 1920

@@ -4,13 +4,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, type EngineState } from '@empire/game-engine';
-import { SERVER_PORT, WEATHERS, type AdminState, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type LiveEvent, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
+import { createSession, type SessionData } from './session';
 import { rulesPage } from './rules-page';
 import { startSpectator, type Page } from './spectator';
 import { MIME, sendFile, serveFile } from './static';
@@ -47,7 +48,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !adminPassword) {
 const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
 const store = new JsonFileStore<EngineState>(stateFile);
 /** what the panel switches, kept beside the save */
-type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number };
+type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number };
 const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
 const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
 let saved: EngineState | undefined;
@@ -84,6 +85,7 @@ function createEngine(state?: EngineState): GameEngine {
     prices: settings.prices,
     units: settings.units,
     pace: settings.pace,
+    warHourEvery: settings.warHour,
     // the game's data lives a month: the one just ended is kept until the next one ends
     onMonthEnd: (ending, record) => {
       void new JsonFileStore<EngineState>(join(dirname(stateFile), 'gecen-ay.json')).save(ending);
@@ -98,6 +100,23 @@ function createEngine(state?: EngineState): GameEngine {
   return next;
 }
 
+// ---- the broadcast being run ----------------------------------------------------
+
+const sessionStore = new JsonFileStore<SessionData>(join(dirname(stateFile), 'yayin.json'));
+const session = createSession(await sessionStore.load().catch(() => undefined), (id) => engine.getPlayer(id));
+/** the closing screen, while it is up */
+let finale: Finale | undefined;
+const screen = (): ScreenSettings => ({ ...SCREEN_DEFAULTS, ...settings.screen });
+
+/** the picture the screens get: the game, and what the broadcast adds to it */
+const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporters: session.top(), finale });
+
+/** an event goes to the game first, which decides who is let in, and is then counted */
+function receive(event: LiveEvent): void {
+  engine.handle(event);
+  session.add(event);
+}
+
 let speed = 1;
 setInterval(() => {
   try {
@@ -106,12 +125,13 @@ setInterval(() => {
     log('error', 'oyun', (error as Error).stack ?? String(error));
   }
 }, 1000);
-setInterval(() => io.to('viewers').emit('snapshot', engine.snapshot()), 500);
+setInterval(() => io.to('viewers').emit('snapshot', view()), 500);
 setInterval(() => void save(), 10_000);
 
 async function save(): Promise<void> {
   try {
     await store.save(engine.serialize());
+    await sessionStore.save(session.data());
   } catch (error) {
     log('error', 'kayıt', (error as Error).message);
   }
@@ -119,10 +139,11 @@ async function save(): Promise<void> {
 
 // ---- live audience -------------------------------------------------------------
 
-const simulator = new Simulator((event) => engine.handle(event));
+const simulator = new Simulator(receive);
 const tiktok = new TikTokLiveAdapter(
   {
-    onEvent: (event) => engine.handle(event),
+    onEvent: receive,
+    onViewers: (count) => session.watching(count),
     onStatus: (status) => {
       log('info', 'tiktok', `${status.state}${status.username ? ` @${status.username}` : ''}`);
       io.to('admins').emit('admin:state', adminState());
@@ -204,6 +225,11 @@ function adminState(): AdminState {
     spectators: spectators?.count(),
     banned: engine.banned().slice(0, 100),
     pace: settings.pace ?? 1,
+    screen: screen(),
+    warHour: settings.warHour ?? 0,
+    stream: session.stats(),
+    streams: session.history().slice(0, 8),
+    ending: finale !== undefined,
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
@@ -221,7 +247,7 @@ io.use((socket, next) => {
 
 io.on('connection', (socket: Socket) => {
   socket.join('viewers');
-  socket.emit('snapshot', engine.snapshot());
+  socket.emit('snapshot', view());
 
   // The panel names itself in the handshake, so it is an admin before its first command arrives.
   if (socket.handshake.auth?.role === 'admin') {
@@ -279,6 +305,42 @@ io.on('connection', (socket: Socket) => {
     await settingsStore.save(settings);
     log('info', 'oyun', `Puan çarpanı ×${settings.pace}`);
   });
+  command('admin:screen', async (p) => {
+    const now = screen();
+    const volume = (value: unknown, fallback: number) => (Number.isFinite(Number(value)) && value !== undefined ? Math.min(1, Math.max(0, Number(value))) : fallback);
+    settings.screen = {
+      safe: typeof p.safe === 'boolean' ? p.safe : now.safe,
+      camera: ['off', 'left', 'right'].includes(p.camera) ? p.camera : now.camera,
+      effects: volume(p.effects, now.effects),
+      music: volume(p.music, now.music),
+    };
+    await settingsStore.save(settings);
+  });
+  command('admin:warHour', async (p) => {
+    settings.warHour = engine.setWarHour(p.every);
+    await settingsStore.save(settings);
+    log('info', 'oyun', settings.warHour ? `Savaş saati ${settings.warHour} dakikada bir` : 'Savaş saati kapalı');
+  });
+  command('admin:warHourNow', () => engine.startWarHour());
+  // the closing screen goes up: tonight's heroes, and when the next stream is
+  command('admin:streamEnd', async (p) => {
+    const snapshot = engine.snapshot();
+    const champion = [...snapshot.kingdoms].sort((a, b) => b.power - a.power)[0]!.id;
+    const top = session.top();
+    finale = { stats: { ...session.stats(), endedAt: Date.now() }, top, champion, next: String(p.next ?? '').trim().slice(0, 60) || undefined };
+    const fx = { kind: 'finale' as const, id: --speechId, ts: Date.now(), names: top.gifts.map((s) => s.nickname) };
+    io.to('viewers').emit('fx', fx);
+    spectators?.send(fx);
+    aiHost?.hear(fx);
+    log('info', 'oyun', 'Yayın sonu ekranı açıldı');
+  });
+  // the closing screen comes down and the counting starts again
+  command('admin:streamNew', async () => {
+    session.restart();
+    finale = undefined;
+    await sessionStore.save(session.data());
+    log('info', 'oyun', 'Yeni yayın sayacı başladı');
+  });
   command('admin:speed', (p) => {
     speed = Math.min(20, Math.max(1, Number(p.speed) || 1));
   });
@@ -297,6 +359,8 @@ io.on('connection', (socket: Socket) => {
     engine = createEngine();
     engine.keepRecords(records);
     engine.keepBans(banned);
+    session.restart();
+    finale = undefined;
     log('info', 'oyun', 'Oyun sıfırlandı (yedek data/ klasöründe)');
   });
 });
@@ -340,7 +404,7 @@ if (publicPort && publicPort !== port) {
     host: process.env.PUBLIC_HOST || '127.0.0.1',
     gameDir: join(root, 'apps', 'game', 'dist'),
     maxViewers: Number(process.env.PUBLIC_MAX_VIEWERS) || 200,
-    snapshot: () => engine.snapshot(),
+    snapshot: view,
     page,
     log: (level, message) => log(level, 'izleme', message),
   });

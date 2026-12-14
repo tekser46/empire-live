@@ -26,7 +26,10 @@ import {
 } from '@empire/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flagCanvas } from '../scene/flags';
+import { duck } from '../sound';
 import { Avatar } from './Avatar';
+import { Sound } from './Sound';
+import { CameraFrame, Finale, Heroes, WarHour } from './Stream';
 import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
 
 const number = (n: number) => n.toLocaleString('tr-TR');
@@ -153,6 +156,8 @@ function Banners() {
           <span>➕ Takip et, savaşları kaçırma</span>
         </div>
       )}
+      <WarHour />
+      <Heroes />
       {thanks && (
         <div key={thanks.id} className="thanks">
           💙 Takip için teşekkürler{thanks.names.length ? ', ' : ''}
@@ -388,6 +393,9 @@ function Narrator() {
   const player = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     const audio = (player.current = new Audio());
+    // the game's own music and noise step back while the host is heard
+    audio.addEventListener('play', () => duck(true));
+    for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck(false));
     let hide: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
       if (fx.kind !== 'speech') return;
@@ -764,6 +772,9 @@ export function Hud() {
       <Lordship />
       <Spotlights />
       <Footer />
+      <CameraFrame />
+      <Finale />
+      <Sound />
       {!ready && <div className="waiting">Sunucuya bağlanılıyor…</div>}
     </div>
   );

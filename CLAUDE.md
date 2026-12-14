@@ -35,6 +35,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
   dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
+- Yayın akışı: TikTok yerleşimi ve kamera alanı (`hud.css` `.safe`, `.cam-*`), yayının kahramanları ve sayaçları
+  (`apps/server/src/session.ts`, `data/yayin.json`), yayın sonu ekranı, savaş saati (`setWarHour`), oyun içinde
+  üretilen sesler ve müzik (`apps/game/src/sound.ts`, kayıt kullanılmaz); ayarlar panelde
+- Ekran adresine `?onizleme` eklenirse oyun sesleri çalmaz (panel önizlemesi böyle açar)
 - Parolasız sunucu yalnız `localhost` / `127.0.0.1` adıyla gelen isteklere yanıt verir (`ownHost`)
 - Ay yalnız ileri döner: bilgisayar saati geri alınırsa oyun sıfırlanmaz
 - Eski kayıtlar açılışta taşınır (`GameEngine.migrate`); sunucu kapalıyken süreler işlemez
@@ -43,8 +47,6 @@ Not: seviye yapılarının çizimleri kullanıcıya gösterildi ama açık bir �
 kullanıcı beğenmezse geri alınabilir.
 
 **Denetimden açık kalanlar:** `docs/KARSILASTIRMA.md` → “Mantık hataları” → “Güncel durum”.
-
-Sırada: cami, kilise, savaş gemisi ve tekneler, lider devletin telifsiz müziği.
 
 Henüz yok / doğrulanmadı:
 - Gerçek bir TikTok yayınından olay akışı (kullanıcının canlı yayını gerekli, bkz. `docs/TIKTOK.md`)

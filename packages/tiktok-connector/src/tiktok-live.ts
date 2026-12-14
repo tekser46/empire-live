@@ -114,6 +114,7 @@ export class TikTokLiveAdapter implements LiveAdapter {
     on(WebcastEvent.FOLLOW, (d) => this.forward(d, { type: 'follow' }));
     on(WebcastEvent.SHARE, (d) => this.forward(d, { type: 'share' }));
     on(WebcastEvent.MEMBER, (d) => this.forward(d, { type: 'join' }));
+    on(WebcastEvent.ROOM_USER, (d) => this.hooks.onViewers?.(Number(d.viewerCount) || 0));
     on(WebcastEvent.GIFT, (d) => {
       const gift = d.gift ?? {};
       // Streakable gifts report every tap; count them once, when the streak ends.

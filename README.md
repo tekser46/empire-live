@@ -38,6 +38,10 @@ pnpm start
 OBS → Kaynaklar → Tarayıcı: URL `http://localhost:3001`, genişlik 1080, yükseklik 1920.
 Panel: `http://localhost:3001/admin/`.
 
+- Sesin yayına gitmesi için tarayıcı kaynağında **“Sesi OBS ile kontrol et”** seçeneğini işaretleyin.
+- Yayına başlarken panelde **Yeni yayın**, bitirirken **Yayını bitir**.
+- Kameranız için panelden **Kamera alanı**nı açıp kamera kaynağını boş çerçevenin üstüne koyun.
+
 ## Diğer komutlar
 
 | Komut | İş |
