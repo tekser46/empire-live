@@ -74,7 +74,7 @@ footer { transition: opacity 0.45s ease, transform 0.45s ease; }
 footer.away { opacity: 0; transform: translateY(40px); }
 .title { text-align: center; font-family: var(--serif); font-size: 22px; letter-spacing: 8px; color: var(--gold); margin-bottom: 6px; }
 .board { position: relative; height: 330px; }
-.row { position: absolute; left: 0; right: 0; top: 0; height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(28, 34, 52, 0.85); overflow: hidden; transition: transform 0.6s ease; }
+.row { transform: translateY(calc(var(--i, 0) * 66px)); position: absolute; left: 0; right: 0; top: 0; height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(28, 34, 52, 0.85); overflow: hidden; transition: transform 0.6s ease; }
 .fill { position: absolute; inset: 0 auto 0 0; transition: width 0.6s ease; }
 .row > :not(.fill) { position: relative; }
 .rank { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 21px; background: #39415c; flex: none; }
@@ -82,7 +82,8 @@ footer.away { opacity: 0; transform: translateY(40px); }
 .rank.r2 { background: linear-gradient(180deg, #eef2f7, #98a4b5); color: #17202c; }
 .rank.r3 { background: linear-gradient(180deg, #f0b487, #a5612f); color: #2a1202; }
 .emblem { border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); flex: none; }
-.row.mini { right: auto; width: calc(50% - 3px); height: 30px; gap: 8px; padding: 0 10px; border-radius: 9px; }
+.row.mini { right: auto; width: calc(50% - 3px); height: 30px; gap: 8px; padding: 0 10px; border-radius: 9px; transform: translate(calc(var(--c2) * (100% + 6px)), calc(198px + var(--l2) * 33px)); }
+.brief, .commands p.brief { display: none; }
 .row.mini .rank { width: 24px; height: 24px; font-size: 15px; }
 .row.mini > b { font-family: var(--serif); font-size: 17px; white-space: nowrap; }
 .row.mini .ruler { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; }
@@ -238,31 +239,80 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .wide .hud:has(.throne, .warbanner, .lordship) .howto ~ .spotlights { bottom: 120px; }
 .wide .unmute { right: 624px; top: 170px; }
 
-/* ---- the upright stream, clear of what TikTok draws over it: the host's name and the viewer count at
-   the top, the chat and its box over the bottom. Nothing that must be read stands there. */
-.stage.safe { --safe-top: 104px; --foot: 980px; }
-/* under the ranking only the chat is read: the map dims there, so its words stand out */
-.stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.74) 40%, rgba(9, 12, 23, 0.92)); pointer-events: none; }
-.safe header { top: var(--safe-top); }
-.safe footer { bottom: 500px; height: 480px; padding: 30px 34px 8px; overflow: hidden;
-  background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.93) 40px, rgba(9, 12, 23, 0.93) calc(100% - 26px), rgba(9, 12, 23, 0)); }
-.safe footer .columns, .safe .commands p.legend, .safe .commands p ~ p { display: none; }
-.safe .commands p { font-size: 16.5px; }
-.safe .banners { top: 280px; }
-.safe .warbanner { top: 560px; }
-.safe .throne { top: 520px; }
-.safe .lordship { top: 400px; }
-.safe .unmute { top: 830px; }
+/* ---- the upright stream as it looks on a phone (measured on a real broadcast, see Covered.tsx): TikTok
+   draws the host's name, the viewers and its badges down to y≈350, the chat from y≈1230 to the bottom, and
+   tall phones cut about 98px off each side. Whatever must be read stands between those: y 360–1200, x 96–984. */
+.stage.safe { --foot: 1066px; }
+/* below the band only the chat is read: the map dims there, so its words stand out */
+.stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 720px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.55) 45%, rgba(9, 12, 23, 0.82)); pointer-events: none; }
+
+.safe header { inset: 356px 96px auto 96px; height: auto; grid-template-columns: 200px 1fr 250px; align-items: center; gap: 8px; padding: 0; background: none; }
+.safe .side { min-height: 0; padding: 3px 12px 5px; border-radius: 12px; }
+.safe .side small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.safe .side strong { font-size: 24px; }
+.safe .side span { display: none; }
+.safe .logo h1 { font-size: 40px; letter-spacing: 1px; }
+.safe .logo p { display: none; }
+
+.safe .banners { top: 428px; left: 96px; right: 96px; gap: 6px; z-index: 2; }
+.safe .likegoal { font-size: 18px; gap: 0 16px; padding: 3px 14px; }
+.safe .heroes { font-size: 17px; gap: 4px 10px; padding: 3px 12px; }
+.safe .heroes b { max-width: 120px; }
+.safe .warhour { font-size: 24px; padding: 3px 18px; }
+.safe .warhour span { font-size: 15px; }
+.safe .announce, .safe .thanks { font-size: 22px; padding: 6px 18px; }
+.safe .war { grid-template-columns: auto 150px 1fr 150px auto; }
+.safe .war:nth-child(n + 3) { display: none; }
+
+/* the ranking and the commands: one compact panel at the foot of the band */
+.safe footer { left: 96px; right: 96px; bottom: 720px; height: auto; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(9, 12, 23, 0.88); }
+.safe footer .columns { display: none; }
+.safe .title { font-size: 16px; letter-spacing: 6px; margin-bottom: 4px; }
+.safe .board { height: 230px; }
+.safe .row { height: 52px; gap: 10px; padding: 0 12px; transform: translateY(calc(var(--i, 0) * 56px)); }
+.safe .row:not(.mini) .emblem { width: 50px !important; height: 31px !important; }
+.safe .row:not(.mini) .who b { font-size: 22px; white-space: nowrap; }
+.safe .row:not(.mini) .who small { font-size: 14px; }
+.safe .row:not(.mini) .ruler { font-size: 18px; }
+.safe .row:not(.mini) strong { font-size: 27px; }
+.safe .vizier { display: none; }
+.safe .row.mini { width: calc(25% - 5px); height: 28px; gap: 5px; padding: 0 6px; transform: translate(calc(var(--c4) * (100% + 6px)), calc(168px + var(--l4) * 31px)); }
+.safe .row.mini .rank { width: 20px; height: 20px; font-size: 13px; }
+.safe .row.mini .emblem { width: 24px !important; height: 15px !important; }
+.safe .row.mini > b { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; }
+.safe .row.mini .ruler, .safe .row.mini .full { display: none; }
+.safe .row.mini .brief { display: inline; }
+.safe .row.mini strong { font-size: 15px; }
+.safe .commands { margin-top: 6px; }
+.safe .commands div { flex-wrap: wrap; gap: 5px; }
+.safe .commands div kbd { font-size: 15px; padding: 2px 8px; }
+.safe .commands p { display: none; }
+.safe .commands p.brief { display: block; font-size: 17px; }
+
+/* the guide takes the ranking's place while it is up */
+.safe .howto { left: 96px; right: 96px; bottom: 720px; }
+.safe .hud:has(.howto) footer, .safe .hud:has(.finale) footer { opacity: 0; }
+.safe .narrator, .safe .howto ~ .narrator { left: 96px; right: 96px; bottom: calc(var(--foot) + 12px); font-size: 24px; }
+.safe .spotlights, .safe .howto ~ .spotlights { left: 96px; right: 96px; bottom: calc(var(--foot) + 16px); }
+.safe .warbanner { left: 96px; right: 96px; top: 500px; }
+.safe .throne { left: 96px; right: 96px; top: 480px; }
+.safe .lordship { left: 96px; right: 96px; top: 440px; }
+.safe .finale { left: 96px; right: 96px; top: 360px; gap: 14px; padding: 26px 22px; }
+.safe .unmute { right: 96px; top: 780px; }
 
 .unmute.sounds { top: 1120px; }
-.safe .unmute.sounds { top: 910px; }
+.safe .unmute.sounds { top: 860px; }
 
 .camera { position: absolute; width: 290px; height: 380px; top: 210px; border: 4px solid var(--gold); border-radius: 22px; background: rgba(8, 10, 20, 0.3); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
-.safe .camera { top: 314px; }
+.safe .camera { top: 428px; }
+.safe .camera.right { right: 96px; }
+.safe .camera.left { left: 96px; }
 .camera.right { right: 24px; }
 .camera.left { left: 24px; }
 .stage.cam-right .banners { right: 330px; }
 .stage.cam-left .banners { left: 330px; }
+.stage.safe.cam-right .banners { right: 396px; }
+.stage.safe.cam-left .banners { left: 396px; }
 .stage.cam-left .heroes, .stage.cam-right .heroes { font-size: 17px; gap: 4px 8px; padding: 4px 10px; }
 .stage.cam-left .heroes b, .stage.cam-right .heroes b { max-width: 110px; }
 .wide .camera { display: none; }
@@ -295,3 +345,7 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .wide .finale { left: 140px; right: 740px; top: 90px; }
 /* the goodbye has the screen to itself */
 .hud:has(.finale) .howto, .hud:has(.finale) .narrator, .hud:has(.finale) .spotlights, .hud:has(.finale) .warbanner, .hud:has(.finale) .throne, .hud:has(.finale) .lordship, .hud:has(.finale) .banners { display: none; }
+
+.covered { position: absolute; inset: 0; z-index: 30; }
+.wide .covered { display: none; }
+.covered i { position: absolute; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 22px; font-weight: 700; color: #fff; background: rgba(150, 150, 160, 0.42); border-radius: 14px; }

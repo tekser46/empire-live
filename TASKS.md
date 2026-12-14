@@ -171,3 +171,9 @@
 - [x] Testler: motor 129, sunucu 15, ekran 2, bağlantı 6; deneme sunucusunda ekranda denendi
 - [ ] Sesler kulakla dinlenmedi; TikTok yerleşimi gerçek yayında denenmedi
 
+## 2026-12-14 — ekran, gerçek TikTok görüntüsüne göre
+- [x] Sıralama ve komutlar 5 sn görünür, 5 sn gizli
+- [x] Yerleşim kullanıcının gönderdiği yayın görüntüsünden ölçülüp yeniden yapıldı (y 360–1200, x 96–984)
+- [x] Panel önizlemesi TikTok’un örttüğü yerleri gösteriyor
+- [ ] Gerçek yayında telefonda bakılmadı; maç (PK) ekranında görüntü yarıya indiği için yazılar küçülür
+

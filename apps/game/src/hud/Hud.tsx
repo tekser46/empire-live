@@ -26,10 +26,11 @@ import {
   CYCLE_SECONDS,
   SCREEN_DEFAULTS,
 } from '@empire/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flagCanvas } from '../scene/flags';
 import { duck } from '../sound';
 import { Avatar } from './Avatar';
+import { Covered } from './Covered';
 import { Sound } from './Sound';
 import { CameraFrame, Finale, Heroes, WarHour } from './Stream';
 import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
@@ -580,13 +581,17 @@ function Leaderboard() {
         const ally = alliances?.find((a) => a.a === k.id || a.b === k.id);
         if (i >= LEADERS) {
           const place = i - LEADERS;
-          const top = LEADERS * 66 + Math.floor(place / 2) * 33;
+          // two columns on the wide and plain screens, four in the narrow TikTok panel (hud.css)
+          const cell = { '--c2': place % 2, '--l2': Math.floor(place / 2), '--c4': place % 4, '--l4': Math.floor(place / 4) } as CSSProperties;
           return (
-            <div className="row mini" key={k.id} style={{ transform: `translate(calc(${place % 2} * (100% + 6px)), ${top}px)` }}>
+            <div className="row mini" key={k.id} style={cell}>
               <div className="fill" style={{ width: `${(k.power / best) * 100}%`, background: `linear-gradient(90deg, ${info.color}22, ${info.color}88)` }} />
               <span className="rank">{i + 1}</span>
               <Emblem id={k.id} width={34} />
-              <b>{kingdomTitle(k.id, k.level)}</b>
+              <b>
+                <span className="full">{kingdomTitle(k.id, k.level)}</span>
+                <span className="brief">{info.short}</span>
+              </b>
               <span className="ruler">
                 {k.king && (
                   <>
@@ -600,7 +605,7 @@ function Leaderboard() {
           );
         }
         return (
-          <div className="row" key={k.id} style={{ transform: `translate(0, ${i * 66}px)` }}>
+          <div className="row" key={k.id} style={{ '--i': i } as CSSProperties}>
             <div className="fill" style={{ width: `${(k.power / best) * 100}%`, background: `linear-gradient(90deg, ${info.color}22, ${info.color}88)` }} />
             <span className={`rank r${i + 1}`}>{i + 1}</span>
             <Emblem id={k.id} width={62} />
@@ -761,6 +766,10 @@ function Footer() {
         <p>
           Hükümdar <kbd>!savaş</kbd> <kbd>!fetih</kbd> <kbd>!ordugah</kbd> · Kuşatmada <kbd>saldır</kbd> <kbd>savunma</kbd> <kbd>geri çekil</kbd> <kbd>teslim</kbd> · Müttefik <kbd>!katıl</kbd>
         </p>
+        {/* the one line the narrow TikTok panel has room for */}
+        <p className="brief">
+          Ülkeni yaz → <b>❤️ beğen</b> → <b>🎁 hediye gönder</b> → <b>👑 en cömert hükümdar olur</b>
+        </p>
         <p className="legend">
           <em>Hükümdar asker alır:</em>{' '}
           {prices.map((row, i) => (
@@ -791,6 +800,7 @@ export function Hud() {
       <CameraFrame />
       <Finale />
       <Sound />
+      <Covered />
       {!ready && <div className="waiting">Sunucuya bağlanılıyor…</div>}
     </div>
   );

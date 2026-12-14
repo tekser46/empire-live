@@ -263,8 +263,10 @@ geçit çok darsa sudan geçilir; açık denizde askerler güvertededir, yalnız
   paylaşım, yorum, hediye, jeton. Yayına başlarken **Yeni yayın**: sayaçlar sıfırlanır, biten yayın tabloda kalır.
 - **Yayın sonu ekranı** (panelden “Yayını bitir”): bu gecenin kahramanları, en güçlü devlet ve yazdığınız sonraki
   yayın saati; spiker açıksa veda eder. “Yeni yayın” ile kapanır.
-- **TikTok yerleşimi** (açık gelir): sohbetin örttüğü alt bölüm karartılır, sıralama onun üstüne alınır; üstte
-  yayıncı adı ve izleyici sayısı için boşluk bırakılır. **Kamera alanı** solda ya da sağda boş bir çerçevedir.
+- **TikTok yerleşimi** (açık gelir): telefonda TikTok’un örttüğü üst bölüm, sohbet ve yan kenarlar boş bırakılır;
+  başlık, bildirimler ve sıralama arada kalan bandda durur (ilk üç devlet büyük, diğerleri dörtlü sırada). Rehber
+  açılınca sıralamanın yerine geçer. **Kamera alanı** solda ya da sağda boş bir çerçevedir.
+- Sıralama ve komutlar 5 saniye görünür, 5 saniye gizlenir (panelden sürekli de yapılabilir).
 - **Sesler ve müzik:** savaş davulu, boru, zafer, hediye, kılıç ve top sesleri ile fon müziği oyunun içinde
   üretilir (kayıt ya da hazır parça yok, telif yok). Müzik en güçlü devletin makamıyla çalar, spiker konuşurken
   kısılır. Ses düzeyleri panelden; izleme sitesi ve panel önizlemesi sessizdir.

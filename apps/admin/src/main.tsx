@@ -388,11 +388,12 @@ function App() {
         <h2>Yayın önizlemesi</h2>
         <div className="preview">
           {/* silent: the panel is not the broadcast */}
-          <iframe title="Yayın ekranı" src={`${gameUrl}/?onizleme`} />
+          <iframe title="Yayın ekranı" src={`${gameUrl}/?onizleme${admin?.screen?.safe ? '&tiktok' : ''}`} />
         </div>
         <p className="note">
           OBS Browser Source: <code>{gameUrl}</code> · 1080 × 1920
         </p>
+        {admin?.screen?.safe && <p className="note">Önizlemedeki gri kutular, izleyicinin telefonunda TikTok’un örttüğü yerlerdir; yayında görünmez.</p>}
       </aside>
     </div>
   );

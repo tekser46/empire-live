@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { KINGDOM_IDS, type KingdomId } from '@empire/shared';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { live, onFx, serverNow, useSnapshot } from '../store';
+import { live, onFx, serverNow } from '../store';
 import { capitalPosition, seatOf } from '../world';
 import { rig } from './rig';
 import { castleAt } from './Castles';
@@ -29,8 +29,6 @@ const TOUR_AFTER = 22;
 const FAR_AWAY = 240;
 /** The HUD covers more of the bottom than the top, so the framing is shifted up. */
 const VIEW_SHIFT = 190;
-/** with the ranking lifted clear of TikTok's chat (hud.css, .safe) it is shifted further */
-const SAFE_SHIFT = 330;
 /** On a desktop window the ranking stands at the right instead (hud.css): the view shifts left by half of it. */
 const SIDE_SHIFT = 300;
 const FAR_AWAY_WIDE = 200;
@@ -107,7 +105,6 @@ function closeUp(focus: Focus, t: number, since: number, side: number): Pose {
 
 export function CameraDirector() {
   const { camera, size } = useThree();
-  const safe = useSnapshot((s) => Boolean(s?.screen?.safe && !s.spectator));
   const wide = size.width > size.height;
   const state = useRef({
     queue: [] as (Focus & { priority: number; at: number })[],
@@ -124,9 +121,9 @@ export function CameraDirector() {
 
   useEffect(() => {
     const perspective = camera as THREE.PerspectiveCamera;
-    perspective.setViewOffset(size.width, size.height, wide ? SIDE_SHIFT : 0, wide ? 0 : safe ? SAFE_SHIFT : VIEW_SHIFT, size.width, size.height);
+    perspective.setViewOffset(size.width, size.height, wide ? SIDE_SHIFT : 0, wide ? 0 : VIEW_SHIFT, size.width, size.height);
     return () => perspective.clearViewOffset();
-  }, [camera, size, safe]);
+  }, [camera, size]);
 
   useEffect(
     () =>
