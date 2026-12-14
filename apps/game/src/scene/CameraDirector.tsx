@@ -31,7 +31,7 @@ const OVERVIEW_GAP = 5;
 const TOUR_AFTER = 22;
 const FAR_AWAY = 240;
 /** The HUD covers more of the bottom than the top, so the framing is shifted up. */
-const VIEW_SHIFT = 190;
+const VIEW_SHIFT = 250;
 /** On a desktop window the ranking stands at the right instead (hud.css): the view shifts left by half of it. */
 const SIDE_SHIFT = 300;
 const FAR_AWAY_WIDE = 200;

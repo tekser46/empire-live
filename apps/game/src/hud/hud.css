@@ -247,77 +247,79 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 /* ---- the upright stream as it looks on a phone (measured on a real broadcast, see Covered.tsx): TikTok
    draws the host's name, the viewers and its badges down to y≈350, the chat from y≈1230 to the bottom, and
    tall phones cut about 98px off each side. Whatever must be read stands between those: y 360–1200, x 96–984. */
-.stage.safe { --foot: 1066px; }
+.stage.safe { --foot: 1010px; }
 /* below the band only the chat is read: the map dims there, so its words stand out */
 .stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 720px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.55) 45%, rgba(9, 12, 23, 0.82)); pointer-events: none; }
 
-.safe header { inset: 356px 96px auto 96px; height: auto; grid-template-columns: 200px 1fr 250px; align-items: center; gap: 8px; padding: 0; background: none; }
-.safe .side { min-height: 0; padding: 3px 12px 5px; border-radius: 12px; }
-.safe .side small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.safe .side strong { font-size: 24px; }
+.safe header { inset: 128px 80px auto 80px; height: auto; grid-template-columns: 200px 1fr 230px; align-items: center; gap: 8px; padding: 0; background: none; }
+.safe .side { min-height: 0; padding: 4px 14px 8px; border-radius: 14px; }
+.safe .side small { font-size: 16px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.safe .side strong { font-size: 33px; }
 .safe .side span { display: none; }
-/* TikTok leaves the middle free from y 270 up to the header: the logo rises into it and pushes nothing down */
-.safe .logo img { display: block; height: 184px; margin: -92px auto 0; }
+.safe .logo img { display: block; height: 180px; margin: 0 auto; }
 
-.safe .banners { top: 448px; left: 96px; right: 96px; gap: 6px; z-index: 2; }
-.safe .likegoal { font-size: 18px; gap: 0 16px; padding: 3px 14px; }
-.safe .heroes { font-size: 17px; gap: 4px 10px; padding: 3px 12px; }
-.safe .heroes b { max-width: 120px; }
-.safe .warhour { font-size: 24px; padding: 3px 18px; }
-.safe .warhour span { font-size: 15px; }
-.safe .announce, .safe .thanks { font-size: 22px; padding: 6px 18px; }
+.safe .banners { top: 318px; left: 80px; right: 80px; gap: 8px; z-index: 2; }
+.safe .likegoal { font-size: 22px; gap: 0 16px; padding: 4px 16px; }
+.safe .heroes { font-size: 21px; gap: 4px 12px; padding: 4px 14px; }
+.safe .heroes b { max-width: 140px; }
+.safe .quest { font-size: 23px; }
+.safe .card b { font-size: 29px; }
+.safe .card span { font-size: 23px; }
+.safe .warhour { font-size: 28px; padding: 4px 20px; }
+.safe .warhour span { font-size: 18px; }
+.safe .announce, .safe .thanks { font-size: 26px; padding: 8px 20px; }
 .safe .war { grid-template-columns: auto 150px 1fr 150px auto; }
 .safe .war:nth-child(n + 3) { display: none; }
 
-/* the ranking and the commands: one compact panel at the foot of the band */
-.safe footer { left: 96px; right: 96px; bottom: 720px; height: auto; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(9, 12, 23, 0.88); }
+/* the ranking and the commands: one panel that ends just above the chat */
+.safe footer { left: 80px; right: 80px; bottom: 600px; height: auto; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(9, 12, 23, 0.9); }
 .safe footer .columns { display: none; }
-.safe .title { font-size: 16px; letter-spacing: 6px; margin-bottom: 4px; }
-.safe .board { height: 230px; }
-.safe .row { height: 52px; gap: 10px; padding: 0 12px; transform: translateY(calc(var(--i, 0) * 56px)); }
-.safe .row:not(.mini) .emblem { width: 50px !important; height: 31px !important; }
-.safe .row:not(.mini) .who b { font-size: 22px; white-space: nowrap; }
-.safe .row:not(.mini) .who small { font-size: 14px; }
-.safe .row:not(.mini) .ruler { font-size: 18px; }
-.safe .row:not(.mini) strong { font-size: 27px; }
+.safe .title { font-size: 20px; letter-spacing: 6px; margin-bottom: 4px; }
+.safe .board { height: 286px; }
+.safe .row { height: 64px; gap: 10px; padding: 0 12px; transform: translateY(calc(var(--i, 0) * 68px)); }
+.safe .row:not(.mini) .emblem { width: 58px !important; height: 36px !important; }
+.safe .row:not(.mini) .who b { font-size: 27px; white-space: nowrap; }
+.safe .row:not(.mini) .who small { font-size: 17px; }
+.safe .row:not(.mini) .ruler { font-size: 21px; }
+.safe .row:not(.mini) strong { font-size: 34px; }
 .safe .vizier { display: none; }
-.safe .row.mini { width: calc(25% - 5px); height: 28px; gap: 5px; padding: 0 6px; transform: translate(calc(var(--c4) * (100% + 6px)), calc(168px + var(--l4) * 31px)); }
-.safe .row.mini .rank { width: 20px; height: 20px; font-size: 13px; }
-.safe .row.mini .emblem { width: 24px !important; height: 15px !important; }
-.safe .row.mini > b { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; }
+.safe .row.mini { width: calc(25% - 5px); height: 36px; gap: 5px; padding: 0 6px; transform: translate(calc(var(--c4) * (100% + 6px)), calc(208px + var(--l4) * 40px)); }
+.safe .row.mini .rank { width: 22px; height: 22px; font-size: 14px; }
+.safe .row.mini .emblem { width: 28px !important; height: 18px !important; }
+.safe .row.mini > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 18px; }
 .safe .row.mini .ruler, .safe .row.mini .full { display: none; }
 .safe .row.mini .brief { display: inline; }
-.safe .row.mini strong { font-size: 15px; }
+.safe .row.mini strong { font-size: 17px; }
 .safe .commands { margin-top: 6px; }
 .safe .commands div { flex-wrap: wrap; gap: 5px; }
-.safe .commands div kbd { font-size: 15px; padding: 2px 8px; }
+.safe .commands div kbd { font-size: 18px; padding: 3px 8px; }
 .safe .commands p { display: none; }
-.safe .commands p.brief { display: block; font-size: 17px; }
+.safe .commands p.brief { display: block; font-size: 21px; }
 
 /* the guide takes the ranking's place while it is up */
-.safe .howto { left: 96px; right: 96px; bottom: 720px; }
+.safe .howto { left: 80px; right: 80px; bottom: 600px; }
 .safe .hud:has(.howto) footer, .safe .hud:has(.finale) footer { opacity: 0; }
-.safe .narrator, .safe .howto ~ .narrator { left: 96px; right: 96px; bottom: calc(var(--foot) + 12px); font-size: 24px; }
-.safe .spotlights, .safe .howto ~ .spotlights { left: 96px; right: 96px; bottom: calc(var(--foot) + 16px); }
-.safe .warbanner { left: 96px; right: 96px; top: 500px; }
-.safe .throne { left: 96px; right: 96px; top: 480px; }
-.safe .lordship { left: 96px; right: 96px; top: 440px; }
-.safe .finale { left: 96px; right: 96px; top: 360px; gap: 14px; padding: 26px 22px; }
-.safe .unmute { right: 96px; top: 780px; }
+.safe .narrator, .safe .howto ~ .narrator { left: 80px; right: 80px; bottom: calc(var(--foot) + 12px); font-size: 26px; }
+.safe .spotlights, .safe .howto ~ .spotlights { left: 80px; right: 80px; bottom: calc(var(--foot) + 16px); }
+.safe .warbanner { left: 80px; right: 80px; top: 420px; }
+.safe .throne { left: 80px; right: 80px; top: 400px; }
+.safe .lordship { left: 80px; right: 80px; top: 380px; }
+.safe .finale { left: 80px; right: 80px; top: 220px; gap: 14px; padding: 26px 22px; }
+.safe .unmute { right: 80px; top: 700px; }
 
 .unmute.sounds { top: 1120px; }
 .safe .unmute.sounds { top: 860px; }
 
 .camera { position: absolute; width: 290px; height: 380px; top: 210px; border: 4px solid var(--gold); border-radius: 22px; background: rgba(8, 10, 20, 0.3); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
-.safe .camera { top: 428px; }
-.safe .camera.right { right: 96px; }
-.safe .camera.left { left: 96px; }
+.safe .camera { top: 440px; }
+.safe .camera.right { right: 80px; }
+.safe .camera.left { left: 80px; }
 .camera.right { right: 24px; }
 .camera.left { left: 24px; }
 .stage.cam-right .banners { right: 330px; }
 .stage.cam-left .banners { left: 330px; }
-.stage.safe.cam-right .banners { right: 396px; }
-.stage.safe.cam-left .banners { left: 396px; }
+.stage.safe.cam-right .banners { right: 380px; }
+.stage.safe.cam-left .banners { left: 380px; }
 .stage.cam-left .heroes, .stage.cam-right .heroes { font-size: 17px; gap: 4px 8px; padding: 4px 10px; }
 .stage.cam-left .heroes b, .stage.cam-right .heroes b { max-width: 110px; }
 .wide .camera { display: none; }
@@ -379,7 +381,7 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 /* A phone shows the stage at a third of its size: the guide is a full-width band with big type, one thing
    to a page. Its words stay inside the strip that even a tall phone shows (x 100–980), with a margin. */
 .howto .hint { display: none; }
-.stage:not(.wide) .howto { left: 0; right: 0; min-height: 570px; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 16px 122px 20px; border-width: 4px 0; border-radius: 0; background: rgba(12, 15, 27, 0.95); }
+.stage:not(.wide) .howto { left: 0; right: 0; min-height: 570px; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 16px 100px 20px; border-width: 4px 0; border-radius: 0; background: rgba(12, 15, 27, 0.95); }
 .stage:not(.wide) .howto h2 { font-size: 42px; line-height: 1.15; margin: 0; }
 .stage:not(.wide) .howto .states { grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .stage:not(.wide) .howto .states div { justify-content: flex-start; gap: 20px; height: 68px; padding: 0 20px; border-width: 3px; }
@@ -406,5 +408,5 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .stage:not(.wide) .hud:has(.throne, .warbanner, .lordship, .finale) .howto { display: none; }
 /* a gift comes first: it takes the guide's place; the host's words go above the band */
 .stage:not(.wide) .hud:has(.spotlights .gift) .howto { visibility: hidden; }
-.stage.safe .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: 1300px; }
+.stage.safe .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: 1180px; }
 .stage:not(.wide):not(.safe) .hud:not(:has(.throne, .warbanner, .lordship, .spotlights .gift)) .howto ~ .narrator { bottom: calc(var(--foot) + 588px); }

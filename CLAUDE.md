@@ -84,11 +84,13 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner
 - Sıralama ve komutların 5 sn’de bir gizlenmesi yalnız dikey (TikTok) yayında; geniş ekranda sabit
 - Ekran adresine `?onizleme` eklenirse oyun sesleri çalmaz (panel önizlemesi böyle açar)
-- TikTok yerleşimi gerçek bir yayın görüntüsünden ölçüldü: okunacak her şey y 360–1200, x 96–984 içinde kalır
-  (üstte profil ve rozetler, altta sohbet, yanlarda kırpma). `?tiktok` örtülen yerleri gri kutuyla çizer
+- TikTok yerleşimi kullanıcının kendi LIVE Studio yayınının iPhone görüntüsünden ölçüldü (14.12.2026): görünen
+  alan x 37–1060, üstte y 115’e kadar profil ve lig satırı, altta y 1340’tan sonrası sohbet; okunacak her şey
+  y 128–1320, x 80–1000 içinde. LIVE Studio’da pencere kaynağı yeniden boyutlandırılırsa ölçü değişir.
+  `?tiktok` örtülen yerleri gri kutuyla çizer
   (`apps/game/src/hud/Covered.tsx`); yeni bir arayüz öğesi eklerken bununla bakılır
 - Anlatım sayfaları (ve uzun cevap kartı) dikey yayında sıralamanın yerini alan boydan boya bir banttır: her
-  sayfada tek konu, büyük yazı, yazılar kenardan 122 içeride (kullanıcı küçük yazıyı okuyamadı)
+  sayfada tek konu, büyük yazı, yazılar kenardan 100 içeride (kullanıcı küçük yazıyı okuyamadı)
 - Parolasız sunucu yalnız `localhost` / `127.0.0.1` adıyla gelen isteklere yanıt verir (`ownHost`)
 - Ay yalnız ileri döner: bilgisayar saati geri alınırsa oyun sıfırlanmaz
 - Eski kayıtlar açılışta taşınır (`GameEngine.migrate`); sunucu kapalıyken süreler işlemez

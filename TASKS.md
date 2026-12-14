@@ -283,3 +283,8 @@
   sayfa. Beş sayfa ve “Nasıl oynanır?” kartı deneme sunucusunda görüldü; geniş ekran bozulmadı
 - [x] Hediye kutlaması, taht ve savaş duyurusu sırasında bant gizleniyor
 - [ ] Yayındaki oyuna yayından sonra alınacak (`pnpm build`, oyun penceresinde F5); telefonda bakılacak
+
+## 2026-12-14 — Dikey yerleşim telefondaki görüntüye göre
+- [x] Üst şerit yukarı (y 128), sıralama sohbetin hemen üstüne (y 1320), harita ortada açık; yazılar büyüdü;
+  kamera bakış noktası 60 birim yukarı alındı. Deneme sunucusunda `?tiktok` ile görüldü
+- [ ] Yayındaki oyuna alınmadı (`pnpm build`, oyun penceresinde F5) ve gerçek telefonda bakılmadı
