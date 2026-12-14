@@ -262,4 +262,5 @@
 ## 2026-12-14 — Bayraklar ve yayın penceresi
 - [x] Her devlete kendi bayrağı (Türk: ay yıldız); harita, ordular ve sıralama aynı çizimi kullanıyor
 - [x] `yayin-penceresi.cmd`: sunucuyu ve dikey oyun penceresini açar (LIVE Studio bağlantı kaynağı yerine)
-- [ ] LIVE Studio'da “Pencere yakalama” ile pencereyi ekle (kullanıcı)
+- [x] LIVE Studio'da “Pencere yakalama” ile eklendi, önizlemede görüldü
+- [ ] Takipçi hedefi çubuğu sıralamayı örtüyor; yayında sesin gittiği doğrulanmadı

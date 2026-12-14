@@ -116,7 +116,7 @@ GitHub: https://github.com/tekser46/empire-live (**herkese açık** depo; `.env`
 | Blender MCP | Bağlantı doğrulandı (test modeli + render). Telemetri kapalı, ücretli üreteçler kapalı |
 | Docker Desktop | Kurulu, servis çalışmıyordu (yalnızca PostgreSQL aşamasında gerekli) |
 | OBS Studio | Kurulu değil |
-| TikTok LIVE Studio 1.41 | Kurulu, hesap açık, **yönetici** olarak çalışır. “Bağlantı” kaynağı bilgisayardaki oyunu kabul etmiyor (localhost, IP, `.localhost`, portlu `.com` denendi); oyun **Pencere yakalama** ile alınır: `yayin-penceresi.cmd` sunucuyu ve dikey oyun penceresini açar |
+| TikTok LIVE Studio 1.41 | Kurulu, hesap açık, **yönetici** olarak çalışır. “Bağlantı” kaynağı bilgisayardaki oyunu kabul etmiyor (localhost, IP, `.localhost`, portlu `.com` denendi); oyun **Pencere yakalama** ile alınır: `yayin-penceresi.cmd` sunucuyu ve dikey oyun penceresini açar. 14.12.2026’da önizlemede görüldü; pencere simge durumuna küçültülürse (Win+D dahil) yakalama durur |
 | ffmpeg | Yok (şimdilik gerekmiyor) |
 
 ## Mimari kuralları
