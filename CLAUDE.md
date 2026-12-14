@@ -39,7 +39,7 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   büyür), takip edene toplu teşekkür, panelde puan çarpanı ×1/2/5/10 (`pace`, varsayılan ×1)
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - TikTok kurallarına uyum (`docs/TIKTOK.md` → “Yayın kuralları”): spiker beğeni/takip/hediyeyi seyrek ister
-  (panelde `screen.calls`: seyrek/sık/hiç), yapay zekâ sesi açıkken ekranda etiket, duyuru ve kapanış yazısında
+  (panelde `screen.calls`: seyrek/sık/hiç), ekranda “yapay zekâ sesi” yazısı yok (kullanıcı kaldırttı), duyuru ve kapanış yazısında
   bağlantı reddedilir (`moderation.ts` `leadsAway`), `/kurallar` sayfasında 18 yaş ve “ödül yok” notu
 - Panel sekmeli. İlk sekme **Canlı** (yayın sırasında): uyarılar, yayın sayıları, teşekkür sırası, canlı akış,
   duyuru, son 30 dakikanın grafikleri (`charts.tsx`), devlet güçleri, isteğe bağlı sesli uyarı; ada tıklayınca

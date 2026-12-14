@@ -361,7 +361,6 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .shoutcard strong { font-family: var(--serif); max-width: 100%; line-height: 1.08; overflow-wrap: anywhere; color: #fff; -webkit-text-stroke: 8px #4a2200; paint-order: stroke fill; text-shadow: 0 8px 0 #4a2200, 0 0 50px var(--team); animation: shout-throb 0.45s ease-in-out infinite alternate; }
 .shoutcard b { font-size: 38px; font-weight: 900; color: #3a1c00; background: linear-gradient(90deg, #ffdf7e, #ff9d3c); border-radius: 44px; padding: 8px 34px; box-shadow: 0 0 34px rgba(255, 180, 60, 0.8); }
 .shoutcard span { font-size: 34px; font-weight: 900; text-shadow: 0 3px 10px #000; }
-.shoutcard em { font-size: 20px; font-style: normal; opacity: 0.85; text-shadow: 0 2px 6px #000; }
 .confetti { position: absolute; top: -40px; width: 16px; height: 28px; border-radius: 3px; animation: shout-fall 3.4s linear infinite; }
 .hud:has(.shout) .spotlights, .hud:has(.shout) .narrator, .hud:has(.shout) .howto { visibility: hidden; }
 .wide .shoutcard { left: 200px; right: 760px; top: 90px; }

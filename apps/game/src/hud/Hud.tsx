@@ -136,7 +136,6 @@ function Banners() {
   const watching = useSnapshot((s) => s?.spectator);
   const goal = useSnapshot((s) => s?.likeGoal);
   const calls = useSnapshot((s) => s?.screen?.calls ?? SCREEN_DEFAULTS.calls);
-  const aiVoice = useSnapshot((s) => s?.aiVoice);
   const thanks = useQueue((fx) => (fx.kind === 'thanks' ? fx : null), 6000);
   return (
     <div className="banners">
@@ -159,8 +158,6 @@ function Banners() {
             ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca her devlete {goal.soldiers} asker
           </span>
           {calls !== 'off' && <span>➕ Takip et, savaşları kaçırma</span>}
-          {/* TikTok asks that AI-made content be told apart */}
-          {aiVoice && <span>🤖 Anlatım: yapay zekâ sesi</span>}
         </div>
       )}
       <WarHour />
