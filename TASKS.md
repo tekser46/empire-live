@@ -189,3 +189,10 @@
 - [x] Kuşatmada askerler taşın üstünde durur
 - [x] Testler: ekran 5; oyunda İstanbul, Londra, Emevî ve Irak payitahtları ile üç kale yakından görüldü
 - [ ] Taş üstünde canlı bir kuşatma izlenmedi
+
+## 2026-12-14 — her şey karaya
+- [x] 10 başkent ve 225 kale yerinde deniz ve nehir yok (nehirler dolanıyor, kıyı altlarına uzatıldı)
+- [x] İstanbul Boğazı şehrin çevresinden yeniden açıldı
+- [x] Pazar, han ve garnizon çadırları kuru tarafa kuruluyor
+- [x] Testler: motor 129, sunucu 15, ekran 7; oyunda İstanbul, Londra, Irak ve Anadolu görüldü
+- [ ] Gerçek oyun ekranında (yayın yerleşimiyle) bakılmadı

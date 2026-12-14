@@ -1,6 +1,6 @@
 /**
- * Stone quays. Several capitals and coastal posts reach past the shore or over a river: what would stand in
- * water there stands on laid stone instead, block by block, only where it is needed.
+ * Water under buildings. The map itself keeps capitals and castle sites dry (terrain.py); what still reaches
+ * into the sea or a river stands on laid stone, block by block, only where it is needed.
  */
 import { heightAt } from './height';
 import type { TerrainData } from './world';
@@ -9,8 +9,8 @@ import type { TerrainData } from './world';
 export const QUAY_CELL = 0.25;
 /** ground below this is under the sea or a lake */
 const SEA = 0.06;
-/** how near a river line (territory map) the painted water reaches: it meanders about the line */
-const RIVER = 0.45;
+/** how near a river line (territory map) the painted water reaches */
+const RIVER = 0.15;
 /** how far the top of a block stands above the ground it covers */
 const LIP = 0.015;
 
@@ -42,6 +42,16 @@ export function riverAt(data: TerrainData, x: number, z: number): number {
 
 export const watery = (data: TerrainData, x: number, z: number, below = SEA): boolean =>
   heightAt(data, x, z) < Math.max(below, SEA) || riverAt(data, x, z) < RIVER;
+
+/** whether something this wide has dry ground under it: its middle and most of the way to its rim */
+export function dryAt(data: TerrainData, x: number, z: number, radius: number): boolean {
+  if (watery(data, x, z)) return false;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    if (watery(data, x + Math.cos(a) * radius * 0.75, z + Math.sin(a) * radius * 0.75)) return false;
+  }
+  return true;
+}
 
 /** The blocks under these footings. They lie on one grid, so footings that overlap share them. */
 export function quayBlocks(data: TerrainData, footings: Footing[]): Block[] {

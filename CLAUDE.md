@@ -37,8 +37,11 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
   dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
-- Suya taşan şehir ve kale parçalarının altına ekranda taş rıhtım döşenir (`apps/game/src/quay.ts`,
-  `scene/Quays.tsx`; modeller değişmez). Askerler taşın üstünde durur (`standAt`)
+- Başkentlerin ve 225 kale yerinin altı karadır (`blender/scripts/terrain.py`): nehirler aralarından dolanır
+  (`drawn_aside`), denizde kıyı altlarına uzatılır, kapanan geçitler yeniden açılır (`STRAITS`). Pazar, han ve
+  çadırlar kalenin kuru tarafını seçer, yer yoksa çizilmez (`apps/game/src/scene/posts.ts`). Taş rıhtım
+  (`quay.ts`) yalnız istisnalar içindir (İstanbul'un boğaz kenarı, küçük kaleye taşınan saray).
+  Londra'nın güneyi artık kıtaya değer
 - Yayın akışı: TikTok yerleşimi ve kamera alanı (`hud.css` `.safe`, `.cam-*`), yayının kahramanları ve sayaçları
   (`apps/server/src/session.ts`, `data/yayin.json`), yayın sonu ekranı, savaş saati (`setWarHour`), oyun içinde
   üretilen sesler ve müzik (`apps/game/src/sound.ts`, kayıt kullanılmaz); ayarlar panelde

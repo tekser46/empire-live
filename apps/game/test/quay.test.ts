@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { KINGDOM_IDS, WORLD } from '@empire/shared';
 import { heightAt } from '../src/height';
-import { QUAY_CELL, lay, quayBlocks, standAt, townFootings, watery } from '../src/quay';
+import { dryAt, lay, quayBlocks, standAt, townFootings } from '../src/quay';
+import { REACH, around } from '../src/scene/posts';
 import type { TerrainData } from '../src/world';
 
 const file = (name: string) => readFileSync(new URL(`../../../assets/terrain/${name}`, import.meta.url));
@@ -18,47 +19,58 @@ const data = {
   heights: new Float32Array(bytes('height.bin')),
   territory: { ...json.territory, data: new Uint8Array(bytes('territory.bin')) },
 } as TerrainData;
+const sites = WORLD.castleSites as [number, number][];
+const towns = () => KINGDOM_IDS.flatMap((id) => townFootings(WORLD.capitals[id].x, WORLD.capitals[id].height, WORLD.capitals[id].z, 7));
 
-test('wherever a capital reaches over water there is stone under it, and little or none under a dry one', () => {
-  let paved = 0;
+test('every capital and every castle site is on dry land', () => {
   for (const id of KINGDOM_IDS) {
     const { x, z, height } = WORLD.capitals[id];
-    const footings = townFootings(x, height, z, 7);
-    const blocks = quayBlocks(data, footings);
-    paved += blocks.length;
-    const laid = new Set(blocks.map((b) => `${Math.floor(b.x / QUAY_CELL)},${Math.floor(b.z / QUAY_CELL)}`));
-    const town = footings[0]!;
-    for (let dx = -town.radius; dx <= town.radius; dx += 0.1) {
-      for (let dz = -town.radius; dz <= town.radius; dz += 0.1) {
-        if (Math.hypot(dx, dz) > town.radius - QUAY_CELL) continue;
-        const i = Math.floor((x + dx) / QUAY_CELL);
-        const j = Math.floor((z + dz) / QUAY_CELL);
-        const middle = [(i + 0.5) * QUAY_CELL, (j + 0.5) * QUAY_CELL] as const;
-        if (watery(data, ...middle, town.below)) assert.ok(laid.has(`${i},${j}`), `${id}: water at ${middle} is bare`);
-      }
-    }
-    for (const b of blocks) assert.ok(b.top > heightAt(data, b.x, b.z) && b.top >= height, `${id}: a stone under the ground`);
-    if (id === 'rus') assert.ok(blocks.length < 60, 'Moscow is all but dry');
-    if (id === 'turk') assert.ok(blocks.length > 300, 'Istanbul stands half over the sea');
+    const blocks = quayBlocks(data, townFootings(x, height, z, 7));
+    // Istanbul alone keeps a short sea wall where the Bosphorus runs close under it
+    assert.ok(blocks.length <= (id === 'turk' ? 30 : 0), `${id}: ${blocks.length} blocks, first at ${blocks[0]?.x},${blocks[0]?.z}`);
   }
-  assert.ok(paved < 6000, `${paved} blocks`);
+  const wet = sites.filter(([x, z]) => !dryAt(data, x, z, REACH.castle));
+  assert.equal(wet.length, 0, `wet castle sites: ${wet.join(' | ')}`);
+});
+
+test('markets, inns and tents go to the dry side of their post, and few find no ground', () => {
+  const everywhere = () => true;
+  let pieces = 0;
+  for (const [x, z] of sites) {
+    for (const facing of [0, 1.6, 3.1, 4.7]) {
+      const post = around(x, z, true, 10, facing, (px, pz, r) => dryAt(data, px, pz, r));
+      pieces += post.length;
+      for (const p of post) assert.ok(dryAt(data, p.x, p.z, REACH[p.kind]), `${x},${z}: a ${p.kind} stands in water`);
+      assert.equal(around(x, z, true, 10, facing, everywhere).length, 12);
+      assert.equal(around(x, z, false, 10, facing, everywhere).length, 10);
+    }
+  }
+  const all = sites.length * 4 * 12;
+  assert.ok(pieces >= all * 0.95, `${all - pieces} of ${all} pieces have nowhere to stand`);
+});
+
+test('with dry ground all round, a post is laid out as before', () => {
+  const [bazaar, inn, first] = around(0, 0, true, 1, 0, () => true);
+  assert.ok(Math.abs(bazaar!.x + 2.35 * 0.85) < 1e-9 && Math.abs(inn!.x - 2.45 * 0.85) < 1e-9);
+  assert.ok(Math.abs(first!.z + 2.1 * 0.85) < 1e-9);
 });
 
 test('soldiers stand on the stone, and on the ground beside it', () => {
-  const { x, z, height } = WORLD.capitals.turk;
-  const blocks = quayBlocks(data, townFootings(x, height, z, 7));
+  // a patch of open sea off Istanbul
+  const { x, z } = WORLD.capitals.turk;
+  const blocks = quayBlocks(data, [{ x: x + 12, z: z - 8, radius: 1, level: 0.5 }]);
+  assert.ok(blocks.length > 20, 'that spot is sea');
   const block = blocks[0]!;
   lay(blocks);
   assert.equal(standAt(data, block.x, block.z), block.top);
-  assert.equal(standAt(data, x + 40, z + 40), heightAt(data, x + 40, z + 40));
+  assert.equal(standAt(data, x, z), heightAt(data, x, z));
   lay([]);
   assert.equal(standAt(data, block.x, block.z), heightAt(data, block.x, block.z));
 });
 
 test('every post and capital at once stays within the blocks the screen can draw', () => {
-  const towns = KINGDOM_IDS.flatMap((id) => townFootings(WORLD.capitals[id].x, WORLD.capitals[id].height, WORLD.capitals[id].z, 7));
   // no post reaches further than this from its castle (Quays.tsx)
-  const posts = (WORLD.castleSites as [number, number][]).map(([x, z]) => ({ x, z, radius: 2.7, level: heightAt(data, x, z) }));
-  const most = quayBlocks(data, [...towns, ...posts]).length;
+  const posts = sites.map(([x, z]) => ({ x, z, radius: 2.7, level: heightAt(data, x, z) }));
+  const most = quayBlocks(data, [...towns(), ...posts]).length;
   assert.ok(most < 24_000, `${most} blocks`);
 });

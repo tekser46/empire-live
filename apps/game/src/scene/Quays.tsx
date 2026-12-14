@@ -1,20 +1,22 @@
-/** Lays the stone under whatever reaches into the sea, a lake or a river (quay.ts). */
+/**
+ * Lays stone under whatever still reaches into water (quay.ts). The map keeps capitals and castle sites dry
+ * (terrain.py), so this is for the rare rest: a palace moved to a small post by the shore, a crowded islet.
+ */
 import { KINGDOM_IDS, capitalPoint, isCastle } from '@empire/shared';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { QUAY_CELL, lay, quayBlocks, townFootings, type Footing } from '../quay';
 import { useSnapshot } from '../store';
 import { capitalPosition, heightAt, type TerrainData } from '../world';
-import { SIZE, TOWER, around, castleFacing } from './Castles';
+import { castleFacing } from './Castles';
 import { compose } from './materials';
+import { REACH } from './posts';
 
 const CAPACITY = 24_000;
 /** a block reaches down to the bed of the shallows */
 const FOOT = -0.5;
 /** a palace that had to move stands as a smaller town (Kingdoms.tsx) */
 const MOVED_LAYERS = 3;
-/** half the width of each thing a post is made of, at the size it is drawn (buildings.glb) */
-const REACH = { castle: 1.6 * SIZE, tower: 0.9 * TOWER + 0.2, bazaar: 1.05 * SIZE, caravanserai: 1.15 * SIZE, tent: 0.45 * SIZE };
 
 const block = new THREE.BoxGeometry(QUAY_CELL, 1, QUAY_CELL).translate(0, -0.5, 0);
 const stone = new THREE.MeshStandardMaterial({ roughness: 0.95 });
@@ -56,11 +58,6 @@ export function Quays({ data }: { data: TerrainData }) {
         }
         const done = what!.startsWith('k');
         footings.push({ x, z, radius: done ? REACH.castle : REACH.tower, level: y });
-        for (const piece of around(x, z, done, Number.parseInt(what!.slice(1), 10), castleFacing(id, { x, z }))) {
-          const py = heightAt(data, piece.x, piece.z);
-          // nothing is built out in the water (Castles.tsx): only what has its middle on land
-          if (py > 0.02) footings.push({ x: piece.x, z: piece.z, radius: REACH[piece.kind], level: py });
-        }
       }
     }
     const stones = quayBlocks(data, footings);

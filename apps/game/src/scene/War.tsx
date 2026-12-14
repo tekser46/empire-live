@@ -18,7 +18,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { live, onFx, serverNow, useSnapshot } from '../store';
-import { standAt } from '../quay';
+import { standAt, watery } from '../quay';
 import { heightAt, seatOf, type TerrainData } from '../world';
 import { bake, castleAt, castleFacing } from './Castles';
 import { flagGeometry, flagMaterial } from './flags';
@@ -489,7 +489,7 @@ function Armies({ data }: { data: TerrainData }) {
         const x = cx + Math.sin(facing + angle) * away;
         const z = cz + Math.cos(facing + angle) * away;
         const y = heightAt(data, x, z);
-        if (y > 0.02) camps.tent.push(compose(matrix, x, y, z, facing, size), cloth);
+        if (!watery(data, x, z)) camps.tent.push(compose(matrix, x, y, z, facing, size), cloth);
       };
       pitch(Math.PI, 0.7, 2.1);
       for (let i = 0; i < 9; i++) pitch(Math.PI + (i - 4) * 0.42, 2.3 + (i % 2) * 0.5, 1.15);
@@ -497,7 +497,7 @@ function Armies({ data }: { data: TerrainData }) {
         const x = cx + Math.sin(facing + side * 1.5) * 3.3;
         const z = cz + Math.cos(facing + side * 1.5) * 3.3;
         const y = heightAt(data, x, z);
-        if (y > 0.02) camps.tower.push(compose(matrix, x, y, z, facing, 0.45));
+        if (!watery(data, x, z)) camps.tower.push(compose(matrix, x, y, z, facing, 0.45));
       }
     }
 

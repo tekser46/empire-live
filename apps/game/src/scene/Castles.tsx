@@ -7,18 +7,14 @@ import * as THREE from 'three';
 import { Avatar } from '../hud/Avatar';
 import { live } from '../store';
 import { heightAt, seatOf, type TerrainData } from '../world';
+import { dryAt } from '../quay';
 import { flagGeometry, flagMaterial } from './flags';
 import { DRACO } from './Landscape';
 import { InstancedModel, compose, partsOf, type Part } from './materials';
+import { SIZE, TOWER, around, type Piece } from './posts';
 
 const CAPACITY = 240;
-/** castle sites are 4.4 apart, so a post is drawn a little smaller than modelled */
-export const SIZE = 0.85;
-/** where the ten garrison tents stand, as turns from the gate: before it and behind, clear of the market and the inn */
-const TENTS = [Math.PI, Math.PI - 0.4, Math.PI + 0.4, Math.PI - 0.8, Math.PI + 0.8, Math.PI - 1.2, 0.5, -0.5, 0.95, -0.95];
 const RISE_SECONDS = 1.8;
-/** the watchtower of a camp, smaller than a town's */
-export const TOWER = 0.55;
 /** labels would bury the map from high up: only castles this near the camera carry one */
 const LABEL_DISTANCE = 105;
 const LABELS = 12;
@@ -28,18 +24,6 @@ const TURN_SECONDS = 8;
 /** room a name plate takes, in halves of the screen */
 const PLATE_WIDTH = 0.34;
 const PLATE_HEIGHT = 0.05;
-
-/** Where the market, the inn and the garrisons' tents of a post stand: around a castle's walls, or close to a camp's tower. */
-export function around(x: number, z: number, done: boolean, garrisons: number, facing: number): { kind: 'bazaar' | 'caravanserai' | 'tent'; x: number; z: number }[] {
-  const at = (kind: 'bazaar' | 'caravanserai' | 'tent', angle: number, away: number) => ({ kind, x: x + Math.sin(angle) * away, z: z + Math.cos(angle) * away });
-  const pieces = done ? [at('bazaar', facing - Math.PI / 2, 2.35 * SIZE), at('caravanserai', facing + Math.PI / 2, 2.45 * SIZE)] : [];
-  // one tent for every garrison
-  for (let g = 0; g < garrisons; g++) {
-    if (done) pieces.push(at('tent', facing + TENTS[g]!, (2.1 + (g % 2) * 0.35) * SIZE));
-    else pieces.push(at('tent', facing + Math.PI + (g * Math.PI) / 5, (1.15 + (g % 2) * 0.25) * SIZE));
-  }
-  return pieces;
-}
 
 export function castleAt(snapshot: Snapshot | null, kingdom: KingdomId, code: string): Castle | undefined {
   return snapshot?.kingdoms.find((k) => k.id === kingdom)?.castles.find((c) => c.code === code);
@@ -123,6 +107,8 @@ export function Castles({ data }: { data: TerrainData }) {
   const born = useRef<Map<string, number> | null>(null);
   const [tags, setTags] = useState<Tag[]>([]);
   const next = useRef(0);
+  /** where each post's things stand: looked for once, not every frame */
+  const laid = useRef(new Map<string, Piece[]>());
 
   useFrame(({ camera }, delta) => {
     const snapshot = live.snapshot;
@@ -153,10 +139,15 @@ export function Castles({ data }: { data: TerrainData }) {
         const y = heightAt(data, castle.x, castle.z);
         if (done) models.castles[kingdom.id].push(compose(matrix, castle.x, y, castle.z, facing, SIZE, Math.max(0.02, SIZE * rise), SIZE));
         else models.tower.push(compose(matrix, castle.x, y, castle.z, facing, TOWER, Math.max(0.02, TOWER * rise), TOWER));
-        for (const piece of around(castle.x, castle.z, done, castle.garrisons, facing)) {
+        const post = `${place},${castle.garrisons},${facing}`;
+        let pieces = laid.current.get(post);
+        if (!pieces) {
+          pieces = around(castle.x, castle.z, done, castle.garrisons, facing, (px, pz, r) => dryAt(data, px, pz, r));
+          laid.current.set(post, pieces);
+        }
+        for (const piece of pieces) {
           const py = heightAt(data, piece.x, piece.z);
-          // nothing is built out in the water
-          if (py > 0.02) models[piece.kind].push(compose(matrix, piece.x, py, piece.z, facing, SIZE, Math.max(0.02, SIZE * rise), SIZE), piece.kind === 'tent' ? cloth[kingdom.id] : undefined);
+          models[piece.kind].push(compose(matrix, piece.x, py, piece.z, facing, SIZE, Math.max(0.02, SIZE * rise), SIZE), piece.kind === 'tent' ? cloth[kingdom.id] : undefined);
         }
         // a camp flies over its tower; a castle from the pole of its own design, which turns with it
         const pole = models.poles[kingdom.id];

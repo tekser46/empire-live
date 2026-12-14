@@ -4,6 +4,8 @@ Outputs assets/terrain/terrain.glb (vertex-coloured mesh), height.bin (float32 g
 client and props use to sit on the ground), territory.bin (who owns each spot and how far
 the border is) and terrain.json (trees, building slots, roads).
 """
+import functools
+import heapq
 import json
 import math
 import os
@@ -90,14 +92,113 @@ def zone(x, z, spots, sharp=2):
 KINGDOM_ORDER = ("turk", "kurdistan", "irak", "iran", "rus", "lehistan", "alman", "fransa", "ingiliz", "arap")
 
 
+#: what stands on the map stands dry: a capital this far from its heart, a castle or a camp this far
+TOWN_GROUND, POST_GROUND = 5.1, 1.45
+
+#: straits the new land would close, dug again round the buildings: the Bosphorus, and one in the North Sea
+STRAITS = [[(-30.3, -44.0), (-29.1, -40.6), (-29.2, -37.2), (-31.0, -34.6), (-31.1, -32.4), (-32.4, -30.2),
+            (-34.4, -30.8), (-35.4, -32.4), (-37.8, -33.2), (-40.4, -34.4)],
+           [(-59.4, -84.8), (-59.4, -88.0)]]
+
+
+def meander(X, Z):
+    return fbm(X, Z, 0.14, 3, 51.0) * 0.9, fbm(X, Z, 0.14, 3, 57.0) * 0.9
+
+
+def buildings():
+    """(centre, radius) of the ground a river keeps off: every capital and every castle site."""
+    towns = [((c["x"], c["z"]), TOWN_GROUND + 0.1) for c in WORLD["capitals"].values()]
+    return towns + [((x, z), POST_GROUND + 0.15) for x, z in WORLD["castleSites"]]
+
+
+def way_round(start, end, rounds, beside, cell=0.25, margin=9.0):
+    """The cheapest way from start to end that keeps off the buildings and stays near the old course."""
+    lo = np.minimum(start, end) - margin
+    nx, nz = (int(v) for v in (np.abs(end - start) + 2 * margin) / cell + 1)
+    X, Z = np.meshgrid(lo[0] + np.arange(nx) * cell, lo[1] + np.arange(nz) * cell)
+    under = np.zeros(X.shape)
+    for c, need in rounds:
+        d = np.hypot(X - c[0], Z - c[1])
+        # never under the walls, and as far from the ground round them as the gaps allow
+        under = np.maximum(under, np.maximum(np.clip((need + 0.2 - d) / 0.3, 0, 1) * 40, np.clip((need + 1.3 - d) / 1.3, 0, 1) * 6))
+    off = np.full(X.shape, 1e9)
+    for point in beside:
+        off = np.minimum(off, np.hypot(X - point[0], Z - point[1]))
+    price = (1 + under + 0.25 * off).tolist()
+    first = tuple(int(v) for v in np.round((start - lo) / cell))
+    last = tuple(int(v) for v in np.round((end - lo) / cell))
+    best, back, queue = {first: 0.0}, {}, [(0.0, 0.0, first)]
+    while queue:
+        _, cost, node = heapq.heappop(queue)
+        if node == last:
+            break
+        if cost > best[node]:
+            continue
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            nxt = (node[0] + dx, node[1] + dz)
+            if not (0 <= nxt[0] < nx and 0 <= nxt[1] < nz):
+                continue
+            step = cost + math.hypot(dx, dz) * price[nxt[1]][nxt[0]]
+            if step < best.get(nxt, 1e18):
+                best[nxt], back[nxt] = step, node
+                heapq.heappush(queue, (step + math.hypot(last[0] - nxt[0], last[1] - nxt[1]), step, nxt))
+    path, node = [], last
+    while node != first:
+        path.append(lo + np.array(node, float) * cell)
+        node = back[node]
+    path = np.array([start] + path[::-1][:-1] + [end])
+    for _ in range(4):
+        path[1:-1] = path[1:-1] * 0.5 + (path[:-2] + path[2:]) * 0.25
+    return path
+
+
+def drawn_aside(line, width):
+    """A river's line led between the towns and castles it would run under: it winds, it is never cut."""
+    fine = [line[0]]
+    for a, b in zip(line, line[1:]):
+        n = max(1, int(np.linalg.norm(b - a) / 0.3))
+        fine += [a + (b - a) * k / n for k in range(1, n + 1)]
+    q = np.array(fine)
+    # work where the water is painted: the point that meanders onto q
+    p = q.copy()
+    for _ in range(4):
+        p = q - np.stack(meander(p[:, 0], p[:, 1]), 1)
+    rounds = [(np.array(c, float), r + width * 0.5) for c, r in buildings()]
+    rounds = [(c, need) for c, need in rounds if np.min(np.hypot(*(p - c).T)) < need + 12]
+    free = np.ones(len(p), bool)
+    for c, need in rounds:
+        free &= np.hypot(*(p - c).T) >= need
+    if not free.any():
+        return []  # a brook that lies wholly under a town
+    out, i = [], int(np.argmax(free))
+    stop = len(p) - int(np.argmax(free[::-1]))
+    while i < stop:
+        if free[i]:
+            out.append(p[i])
+            i += 1
+            continue
+        j = i
+        while not free[j]:
+            j += 1
+        out.extend(way_round(out[-1], p[j], rounds, p[i - 1:j + 1])[1:-1])
+        i = j
+    p = np.array(out)
+    return list(p + np.stack(meander(p[:, 0], p[:, 1]), 1))
+
+
+@functools.lru_cache(maxsize=None)
+def rivers():
+    drawn = [(drawn_aside(catmull(river["points"], 9), river["width"]), river["width"]) for river in WORLD["rivers"]]
+    return [(line, width) for line, width in drawn if len(line) > 1]
+
+
 def river_field(X, Z):
     """Signed distance to the nearest painted river line: negative inside its width."""
-    wx = fbm(X, Z, 0.14, 3, 51.0) * 0.9
-    wz = fbm(X, Z, 0.14, 3, 57.0) * 0.9
+    wx, wz = meander(X, Z)
     signed = np.full(X.shape, 1e9)
-    for river in WORLD["rivers"]:
-        d, _ = polyline_distance(X + wx, Z + wz, catmull(river["points"], 9))
-        signed = np.minimum(signed, d - river["width"] * 0.5)
+    for line, width in rivers():
+        d, _ = polyline_distance(X + wx, Z + wz, line)
+        signed = np.minimum(signed, d - width * 0.5)
     return signed
 
 
@@ -185,10 +286,12 @@ def build():
         plot_d = np.minimum(plot_d, d)
 
     fort_d = np.full(X.shape, 1e9)
+    fort_levels = []
     for gx_, gz_ in WORLD["castleSites"]:
         d = np.hypot(X - gx_, Z - gz_)
         level = max(0.45, float(np.median(h[d < 2.0])))
         h = mix(h, level, smoothstep(2.6, 1.3, d))
+        fort_levels.append((gx_, gz_, level))
         fort_d = np.minimum(fort_d, d)
 
     # rivers are painted on the ground by the client; here they only shape a shallow valley
@@ -210,6 +313,24 @@ def build():
         shore = signed_distance(X, Z, lake) + ripple
         h = np.where(shore < 1.6, mix(np.minimum(h, -0.08), h, smoothstep(0, 1.6, shore)), h)
         h = np.where(shore < 0, np.minimum(h, -0.45 - np.minimum(0.8, -shore * 0.5)), h)
+
+    # nothing stands in water: by the sea or a lake the shore is drawn out under towns and castles
+    ragged = np.maximum(0, fbm(X, Z, 0.35, 3, 73.0))
+    for cap in capitals.values():
+        w = smoothstep(TOWN_GROUND + 0.8, TOWN_GROUND, np.hypot(X - cap["x"], Z - cap["z"]) - ragged)
+        h = np.where(w > 0, np.maximum(h, mix(h, cap["height"], w)), h)
+    for gx_, gz_, level in fort_levels:
+        w = smoothstep(POST_GROUND + 1.0, POST_GROUND + 0.3, np.hypot(X - gx_, Z - gz_) - ragged)
+        h = np.where((w > 0) & (h < 0.35), np.maximum(h, mix(h, level, w)), h)
+    under = np.zeros(X.shape, bool)
+    for cap in capitals.values():
+        under |= np.hypot(X - cap["x"], Z - cap["z"]) < TOWN_GROUND - 0.4
+    for gx_, gz_, _ in fort_levels:
+        under |= np.hypot(X - gx_, Z - gz_) < POST_GROUND + 0.1
+    for strait in STRAITS:
+        d, _ = polyline_distance(X, Z, catmull(strait, 8))
+        h = np.where((d < 0.7) & ~under, np.minimum(h, -0.4), h)
+        h = np.where((d >= 0.7) & (d < 1.2) & ~under, np.minimum(h, mix(0.05, h, smoothstep(0.7, 1.2, d))), h)
 
     # ---- colours -------------------------------------------------------
     gz, gx = np.gradient(h, step)
@@ -357,7 +478,7 @@ def build():
                 around = [sample(h, px + dx, pz + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
                 if min(around) < 0.24 or max(around) - min(around) > 0.9:
                     continue
-                if sample(road_d, px, pz) < 1.1 or sample(river_d, px, pz) < 1.4 or sample(fort_d, px, pz) < 1.2:
+                if sample(road_d, px, pz) < 1.1 or sample(river_d, px, pz) < 1.0 or sample(fort_d, px, pz) < 1.2:
                     continue
                 # neighbouring capitals are close together: a plot belongs to the nearer one
                 if any(math.hypot(px - o["x"], pz - o["z"]) < r for k, o in capitals.items() if k != kid):
