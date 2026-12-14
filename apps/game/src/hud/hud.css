@@ -251,12 +251,12 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 /* below the band only the chat is read: the map dims there, so its words stand out */
 .stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 720px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.55) 45%, rgba(9, 12, 23, 0.82)); pointer-events: none; }
 
-.safe header { inset: 128px 80px auto 80px; height: auto; grid-template-columns: 200px 1fr 230px; align-items: center; gap: 8px; padding: 0; background: none; }
+.safe header { inset: 118px 80px auto 80px; height: auto; grid-template-columns: 200px 1fr 230px; align-items: center; gap: 8px; padding: 0; background: none; }
 .safe .side { min-height: 0; padding: 4px 14px 8px; border-radius: 14px; }
 .safe .side small { font-size: 16px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .safe .side strong { font-size: 33px; }
 .safe .side span { display: none; }
-.safe .logo img { display: block; height: 180px; margin: 0 auto; }
+.safe .logo img { display: block; height: 196px; margin: 0 auto; }
 
 .safe .banners { top: 318px; left: 80px; right: 80px; gap: 8px; z-index: 2; }
 .safe .likegoal { font-size: 22px; gap: 0 16px; padding: 4px 16px; }
