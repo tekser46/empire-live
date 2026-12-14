@@ -32,6 +32,7 @@ import { duck } from '../sound';
 import { Avatar } from './Avatar';
 import { Shout } from './Shout';
 import { Covered } from './Covered';
+import { isTroopNews } from './news';
 import { PREVIEW, Sound } from './Sound';
 import { CameraFrame, Finale, Heroes, WarHour } from './Stream';
 import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
@@ -156,15 +157,12 @@ function Welcome() {
 
 function Banners() {
   const now = useNow();
-  const announce = useQueue((fx) => (fx.kind === 'announce' ? fx : fx.kind === 'celebrate' ? { id: fx.id, text: `🏆 ${KINGDOMS[fx.kingdom].short}: ${fx.title}`, kingdom: fx.kingdom } : null), 4500);
+  const announce = useQueue((fx) => (fx.kind === 'announce' ? (isTroopNews(fx.text) ? null : fx) : fx.kind === 'celebrate' ? { id: fx.id, text: `🏆 ${KINGDOMS[fx.kingdom].short}: ${fx.title}`, kingdom: fx.kingdom } : null), 4500);
   const quest = useSnapshot((s) => s?.quest);
-  const card = useQueue((fx) => (fx.kind === 'card' && !isWelcome(fx) ? fx : null), 4200);
   const watching = useSnapshot((s) => s?.spectator);
   const goal = useSnapshot((s) => s?.likeGoal);
   const calls = useSnapshot((s) => s?.screen?.calls ?? SCREEN_DEFAULTS.calls);
   const thanks = useQueue((fx) => (fx.kind === 'thanks' ? fx : null), 6000);
-  // a long answer would run down over the ranking as a banner: it takes the guide's place instead
-  const long = card && card.lines.length > 4 ? card : null;
   return (
     <>
       <div className="banners">
@@ -209,32 +207,40 @@ function Banners() {
             Toparlanma görevi · <b>{KINGDOMS[quest.kingdom].short}</b> · {quest.progress}/{quest.goal} katkı · {clock(quest.endsAt - now)}
           </div>
         )}
-        {card && !long && (
-          <div key={card.id} className="card" style={{ borderColor: card.kingdom ? KINGDOMS[card.kingdom].color : '#f2c14e' }}>
-            {card.user && <Avatar user={card.user} size={64} />}
-            <div>
-              <b>{card.title}</b>
-              {card.lines.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
-    {long && (
-      <div key={long.id} className="howto asked">
-        <h2>
-          {long.user && <Avatar user={long.user} size={38} />}
-          {long.title}
-        </h2>
-        <div className="lines">
-          {long.lines.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </div>
-      </div>
-    )}
     </>
+  );
+}
+
+type Note = { id: number; title: string; lines: string[]; user?: LiveUser; kingdom?: KingdomId };
+
+function note(fx: Fx): Note | null {
+  if (fx.kind === 'card') return isWelcome(fx) ? null : fx;
+  if (fx.kind === 'announce' && isTroopNews(fx.text))
+    return { id: fx.id, title: '⚔ Asker takviyesi!', lines: [fx.text], kingdom: fx.kingdom };
+  return null;
+}
+
+/** Answers to commands, warnings and arriving soldiers: big in the middle, to be read on a phone. */
+function Notice() {
+  const card = useQueue(note, 6500);
+  if (!card) return null;
+  const { user } = card;
+  // a price list is many short lines: two columns keep the box off the ranking
+  const columns = card.lines.length > 3 && card.lines.every((line) => line.length <= 30);
+  return (
+    <div key={card.id} className="notice" style={{ borderColor: card.kingdom ? KINGDOMS[card.kingdom].color : '#f2c14e' }}>
+      {user && !card.title.includes(user.nickname) && <small>{user.nickname}</small>}
+      <h3>
+        {user ? <Avatar user={user} size={70} /> : card.kingdom && <Emblem id={card.kingdom} width={84} />}
+        <span>{card.title}</span>
+      </h3>
+      <div className={columns ? 'two' : undefined}>
+        {card.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -844,6 +850,7 @@ export function Hud() {
       <Header />
       <Banners />
       <Welcome />
+      <Notice />
       <WarBanner />
       <HowTo />
       <Narrator />

@@ -311,3 +311,7 @@
 ## 2026-12-14 — Yayında çözünürlük
 - [ ] Pencerenin içi 558×1024, yayın 1080×1920: yaklaşık iki kat büyütülüyor. Pencereyi ekrandan taşırmak
   denendi, yükseklik kendiliğinden 1100’e indi ve oyun masaüstü yerleşimine geçti; eski boyuta döndürüldü
+
+## 2026-12-14 — Komut cevapları büyük
+- [x] `!asker`/`!fiyat` cevapları, uyarılar ve asker takviyesi haberi haritanın ortasında büyük kutuda; deneme
+  sunucusunda görüldü, yayındaki ekrana henüz alınmadı

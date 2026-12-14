@@ -56,10 +56,6 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 
 .spotlights { position: absolute; left: 28px; right: 28px; bottom: calc(var(--foot) + 20px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .avatar { border-radius: 50%; border: 3px solid; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: #27304a; font-weight: 700; flex: none; }
-.card { align-self: flex-end; display: flex; gap: 14px; align-items: center; background: var(--panel); border: 2px solid; border-radius: 16px; padding: 12px 20px; max-width: 720px; animation: slide 0.4s ease-out; }
-.card div { display: flex; flex-direction: column; }
-.card b { font-size: 25px; font-family: var(--serif); }
-.card span { font-size: 19px; color: #d5cfbe; }
 .gift { display: flex; gap: 22px; align-items: center; padding: 16px 40px 16px 20px; border-radius: 80px; border: 3px solid var(--gold);
   background: linear-gradient(100deg, rgba(60, 30, 80, 0.94), rgba(120, 60, 20, 0.94)); box-shadow: 0 0 40px rgba(242, 193, 78, 0.6); animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .gift div { display: flex; flex-direction: column; }
@@ -170,9 +166,6 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .howto p b { font-size: 19px; line-height: 1.2; }
 .howto p span { font-size: 15px; color: #d5cfbe; line-height: 1.2; }
 /* the host's words and the gift cards step up out of the how-to's way */
-.howto.asked h2 { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.howto.asked .lines span { display: block; font-size: 19px; line-height: 1.22; text-align: center; }
-.hud:has(.howto.asked) .howto:not(.asked) { display: none; }
 .howto h4 { font-size: 21px; color: #fff; margin-bottom: 4px; }
 .howto .gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .howto .gifts > div { border: 1px solid var(--line); border-radius: 10px; background: rgba(28, 34, 52, 0.85); padding: 5px 10px; }
@@ -263,8 +256,6 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .safe .heroes { font-size: 21px; gap: 4px 12px; padding: 4px 14px; }
 .safe .heroes b { max-width: 140px; }
 .safe .quest { font-size: 23px; }
-.safe .card b { font-size: 29px; }
-.safe .card span { font-size: 23px; }
 .safe .warhour { font-size: 28px; padding: 4px 20px; }
 .safe .warhour span { font-size: 18px; }
 .safe .announce, .safe .thanks { font-size: 26px; padding: 8px 20px; }
@@ -405,7 +396,6 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .stage:not(.wide) .howto .gifts p { justify-content: flex-start; gap: 14px; line-height: 1.3; }
 .stage:not(.wide) .howto .gifts p b, .stage:not(.wide) .howto .gifts p span { font-size: 27px; }
 .stage:not(.wide) .howto .gifts p.free { font-size: 29px; text-align: right; }
-.stage:not(.wide) .howto.asked .lines span { font-size: 26px; line-height: 1.25; margin-bottom: 6px; }
 /* the big moments still clear the band away (the rule above sets `display`, so this has to say it again) */
 .stage:not(.wide) .hud:has(.throne, .warbanner, .lordship, .finale) .howto { display: none; }
 /* a gift comes first: it takes the guide's place; the host's words go above the band */
@@ -428,3 +418,19 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 @keyframes notice { from { transform: translateY(-120%); opacity: 0; } }
 .hud:has(.throne, .warbanner, .lordship, .finale) .welcome { display: none; }
 
+/* answers to commands, warnings and arriving soldiers: big, in the middle of the map */
+.notice { position: absolute; z-index: 5; left: 36px; right: 36px; top: 418px; padding: 16px 26px 22px; text-align: center; background: rgba(12, 15, 27, 0.97); border: 5px solid var(--gold); border-radius: 30px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65); animation: drop 0.45s ease-out; overflow-wrap: anywhere; }
+.safe .notice { left: 80px; right: 80px; }
+.wide .notice { left: 60px; right: 660px; }
+.notice small { display: block; font-size: 30px; font-weight: 700; color: #cfd4e4; }
+.notice h3 { margin: 0; display: flex; align-items: center; justify-content: center; gap: 16px; font-family: var(--serif); font-size: 56px; line-height: 1.12; color: var(--gold); }
+.notice h3 > :first-child:not(span) { flex: none; }
+.notice p { margin: 10px 0 0; font-size: 40px; font-weight: 700; line-height: 1.22; }
+.notice .two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+/* the spoken line gives way; the welcome and the gift keep their own places */
+.hud:has(.notice) .narrator { visibility: hidden; }
+.hud:has(.welcome) .notice { top: 590px; }
+.stage:not(.wide) .hud:has(.spotlights .gift) .notice { top: 128px; }
+.stage.safe .hud:has(.throne, .warbanner, .lordship) .notice { top: auto; bottom: 600px; }
+.hud:has(.finale) .notice { display: none; }
+.hud:has(.shout) .notice { visibility: hidden; }
