@@ -1,4 +1,3 @@
-import { createReadStream } from 'node:fs';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
@@ -8,13 +7,13 @@ import { GameEngine, type EngineState } from '@empire/game-engine';
 import { SERVER_PORT, WEATHERS, type AdminState, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
-import { createAdminGate } from './admin-gate';
+import { createAdminGate, ownHost } from './admin-gate';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
 import { rulesPage } from './rules-page';
 import { startSpectator, type Page } from './spectator';
-import { MIME, serveFile } from './static';
+import { MIME, sendFile, serveFile } from './static';
 import { createVoice, silent } from './voice';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -147,6 +146,7 @@ function page(pathname: string): Page | undefined {
 }
 
 function serve(req: IncomingMessage, res: ServerResponse): void {
+  if (!ownHost(req.headers.host, adminPassword)) return void res.writeHead(403).end();
   let url: URL;
   try {
     url = new URL(req.url ?? '/', 'http://localhost');
@@ -169,7 +169,7 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     const spoken = voice.file(url.pathname.slice('/tts/'.length));
     if (!spoken) return void res.writeHead(404).end();
     res.writeHead(200, { 'content-type': 'audio/wav' });
-    createReadStream(spoken).pipe(res);
+    sendFile(spoken, res);
     return;
   }
   const admin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
@@ -189,7 +189,7 @@ const httpServer = createServer(serve);
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 const io = new Server(httpServer, {
   cors: { origin: LOCAL_ORIGIN },
-  allowRequest: (req, done) => done(null, !req.headers.origin || LOCAL_ORIGIN.test(req.headers.origin)),
+  allowRequest: (req, done) => done(null, ownHost(req.headers.host, adminPassword) && (!req.headers.origin || LOCAL_ORIGIN.test(req.headers.origin))),
 });
 
 function adminState(): AdminState {
@@ -290,7 +290,7 @@ io.on('connection', (socket: Socket) => {
   command('admin:levelUp', (p) => engine.testLevelUp(p.kingdom));
   command('admin:reset', async () => {
     await store.save(engine.serialize());
-    const backup = new JsonFileStore<EngineState>(join(root, 'data', `backup-${Date.now()}.json`));
+    const backup = new JsonFileStore<EngineState>(join(dirname(stateFile), `backup-${Date.now()}.json`));
     await backup.save(engine.serialize());
     const records = engine.records();
     const banned = engine.banned();

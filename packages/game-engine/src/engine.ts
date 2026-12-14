@@ -261,8 +261,7 @@ export class GameEngine {
     player.gifts += count;
     player.coins += coins * count;
     player.coinsAt = t;
-    const own = this.war.principality(player.id);
-    if (!own || !isCastle(own.garrisons)) player.beylikCoins += coins * count || 0;
+    player.beylikCoins += coins * count || 0;
     this.grant(player, Math.min(50, Math.max(5, coins * count)));
     const effect = R.giftEffect(giftName, coins);
     // a gift reported without a price must not poison the score or the treasury
@@ -1142,7 +1141,8 @@ export class GameEngine {
     this.emit({ kind: 'celebrate', kingdom: champion.id, title: 'Günün şampiyonu' });
     for (const k of this.state.kingdoms) k.dayPoints = 0;
     season.date = today;
-    if (!today.startsWith(season.month!)) this.endMonth(t);
+    // only forwards: a computer clock set back must not wipe the running month
+    if (today.slice(0, 7) > season.month!) this.endMonth(t);
   }
 
   /**

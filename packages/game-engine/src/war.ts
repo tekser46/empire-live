@@ -876,6 +876,8 @@ export class Warfare {
 
   /** "saldır" (or !fetih, to take the castle for good) while the army is encamped. */
   private orderAssault(player: Player, war: War, conquest: boolean): void {
+    // alone it would be beaten and leave the enemy shielded from the leader's own assault
+    if (war.support) return this.tell(player, 'Ortak sefer', 'Taarruz emrini seferin lideri verir: ordun onunla birlikte hücum eder.');
     if (conquest && war.kind === 'raid') {
       const reason = this.refusal(war.attacker, { kingdom: war.target, conquest: true });
       if (reason) return this.tell(player, 'Fetih harekâtı', reason);
@@ -956,7 +958,9 @@ export class Warfare {
    */
   private shelter(id: KingdomId, war?: War, beaten = false): void {
     const k = this.host.kingdom(id);
-    const feint = beaten && war?.peak !== undefined && war.initial < war.peak.defence * R.FEINT_SHARE;
+    // called off while the ring was still closing, there was no fighting yet: count who stood there
+    const faced = beaten && war ? (war.peak?.defence ?? this.defenders(war).reduce((sum, a) => sum + armyStrength(a), 0)) : 0;
+    const feint = war !== undefined && war.initial < faced * R.FEINT_SHARE;
     const span = war?.tent ? R.TENT_SHIELD_MS : feint ? R.SHIELD_MS : R.SIEGE_SHIELD_MS;
     k.shieldUntil = Math.max(k.shieldUntil, this.host.now() + span);
   }

@@ -148,3 +148,15 @@
 - [x] Bütün kara yürüyüşleri (büyük ordu, küçük ordu, takviye) koyları dolanıyor
 - [x] Sığ suya denk gelen asker kıyıya alınıyor (kuşatma, ordugâh, muhafız ve halk dahil)
 - [x] Test: gerçek haritada bütün başkent çiftleri, suda duran asker 0 (`apps/game/test/routes.test.ts`)
+
+## 2026-12-14 — baştan sona kontrol
+- [x] Tip denetimi, testler, derleme; rastgele olaylarla motor yük denemesi; ekran ve sunucu kodu incelemesi
+- [x] Yorumla motoru hataya düşürme, yarıda kesilen indirmede açık kalan dosya, panelin adres kontrolü
+- [x] Kaleden sonra gelen hediyelerin garnizon kurmaması, müttefikin tek başına hücumu, hemen geri çekilince
+  24 saat koruma, saat geri alınınca ay sıfırlanması, bozuk sayıların kayda işlemesi
+- [x] Büyük hediye gösterisinin atılması, geç oyunda asker/halk sığmaması, panelde “1.000”, saray sayacı,
+  güç sıralaması, müttefik zafer yazısı, ilk büyük hediyede haritanın boşalması, ekran belleği
+- [ ] Karar bekliyor: fetih seferindeyken satın alınan asker orduya katılmıyor; hediyeyle yerleşen izleyici
+  devlet seçemiyor
+- [ ] Açık: izleyici kayıtları hiç silinmiyor (çok kalabalık uzun yayında kayıt büyür); internetten izlemede
+  izleyici başına yaklaşık 1 Mbit/sn gider

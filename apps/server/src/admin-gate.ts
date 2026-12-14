@@ -2,6 +2,14 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { AdminDenial } from '@empire/shared';
 
+/**
+ * A page elsewhere can point its own name at this machine and then talk to it as if it were its own.
+ * Without a password, only requests that ask for this machine by its own name are answered.
+ */
+export function ownHost(host: string | undefined, password: string): boolean {
+  return Boolean(password) || /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host ?? '');
+}
+
 const TRIES = 5;
 const LOCK_MS = 60_000;
 

@@ -1,7 +1,8 @@
 /** Sends one file of a built screen, never anything outside its folder. */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync, type ReadStream } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 
 export const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -15,7 +16,14 @@ export const MIME: Record<string, string> = {
   '.svg': 'image/svg+xml',
 };
 
-export function serveFile(base: string, pathname: string, res: ServerResponse, headers: Record<string, string> = {}): void {
+/** Streams a file out; a reader who goes away half way must not leave it open. */
+export function sendFile(path: string, res: ServerResponse): ReadStream {
+  const file = createReadStream(path);
+  pipeline(file, res, () => {});
+  return file;
+}
+
+export function serveFile(base: string, pathname: string, res: ServerResponse, headers: Record<string, string> = {}): ReadStream | undefined {
   let path: string;
   try {
     path = normalize(join(base, decodeURIComponent(pathname)));
@@ -34,5 +42,5 @@ export function serveFile(base: string, pathname: string, res: ServerResponse, h
     return;
   }
   res.writeHead(200, { 'content-type': MIME[extname(path)] ?? 'application/octet-stream', ...headers });
-  createReadStream(path).pipe(res);
+  return sendFile(path, res);
 }

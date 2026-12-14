@@ -35,6 +35,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
   dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
+- Parolasız sunucu yalnız `localhost` / `127.0.0.1` adıyla gelen isteklere yanıt verir (`ownHost`)
+- Ay yalnız ileri döner: bilgisayar saati geri alınırsa oyun sıfırlanmaz
 - Eski kayıtlar açılışta taşınır (`GameEngine.migrate`); sunucu kapalıyken süreler işlemez
 
 Not: seviye yapılarının çizimleri kullanıcıya gösterildi ama açık bir “onaylıyorum” gelmeden oyuna alındı;
