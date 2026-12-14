@@ -10,8 +10,8 @@ import { ownHost } from '../src/admin-gate';
 import { serveFile } from '../src/static';
 
 test('without a password only this machine by its own name is answered', () => {
-  for (const host of ['localhost:3001', '127.0.0.1:3001', '[::1]:3001', 'LOCALHOST', 'oyun.example.com:3001']) assert.ok(ownHost(host, ''), host);
-  for (const host of ['evil.example', 'evil.example:3001', 'localhost.evil.example', 'example.com:3001', 'xoyun.example.com', 'oyun.example.com.evil.example', '192.168.1.5:3001', undefined]) assert.ok(!ownHost(host, ''), String(host));
+  for (const host of ['localhost:3001', '127.0.0.1:3001', '[::1]:3001', 'LOCALHOST']) assert.ok(ownHost(host, ''), host);
+  for (const host of ['evil.example', 'evil.example:3001', 'localhost.evil.example', '192.168.1.5:3001', undefined]) assert.ok(!ownHost(host, ''), String(host));
   assert.ok(ownHost('192.168.1.5:3001', 'parola'), 'with a password the panel asks for it instead');
 });
 

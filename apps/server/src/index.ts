@@ -262,7 +262,7 @@ const httpServer = createServer(serve);
 // ---- sockets -------------------------------------------------------------------
 
 /** Only pages served from this machine may talk to the server. */
-const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|oyun\.example\.com)(:\d+)?$/;
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 const io = new Server(httpServer, {
   cors: { origin: LOCAL_ORIGIN },
   allowRequest: (req, done) => done(null, ownHost(req.headers.host, adminPassword) && (!req.headers.origin || LOCAL_ORIGIN.test(req.headers.origin))),
