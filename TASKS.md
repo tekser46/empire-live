@@ -258,3 +258,8 @@
 - [ ] Kamera yok (web kamerası bulunamadı), mikrofon doğrulanmadı
 - [ ] Panel ayarları: puan çarpanı ×10 → ×1, oyun sesleri %10, ücretli spiker ve yapay zekâ sunucu açık
 - [ ] Sunucuyu kullanıcının tek tıkla başlatacağı bir dosya yok
+
+## 2026-12-14 — Bayraklar ve yayın penceresi
+- [x] Her devlete kendi bayrağı (Türk: ay yıldız); harita, ordular ve sıralama aynı çizimi kullanıyor
+- [x] `yayin-penceresi.cmd`: sunucuyu ve dikey oyun penceresini açar (LIVE Studio bağlantı kaynağı yerine)
+- [ ] LIVE Studio'da “Pencere yakalama” ile pencereyi ekle (kullanıcı)

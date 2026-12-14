@@ -1,145 +1,93 @@
-/** Original emblems of the alternative universe, drawn on canvas, and the waving cloth material. */
-import { KINGDOMS, type KingdomId } from '@empire/shared';
+/** The states' flags, drawn on canvas, and the waving cloth material. */
+import { type KingdomId } from '@empire/shared';
 import * as THREE from 'three';
 import { clockUniform } from './materials';
 
-export function drawEmblem(ctx: CanvasRenderingContext2D, id: KingdomId, x: number, y: number, r: number, color: string) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = r * 0.16;
-  ctx.lineCap = 'round';
-  const star = (points: number, outer: number, inner: number) => {
-    ctx.beginPath();
-    for (let i = 0; i < points * 2; i++) {
-      const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
-      const rr = i % 2 ? inner : outer;
-      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    ctx.closePath();
-    ctx.fill();
-  };
-  if (id === 'turk') {
-    star(8, r, r * 0.55);
-    ctx.fillStyle = KINGDOMS.turk.color;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (id === 'kurdistan') {
+const W = 256;
+const H = 160;
+
+type Ctx = CanvasRenderingContext2D;
+
+/** equal stripes, from the top down, or from the pole outwards */
+function stripes(ctx: Ctx, colours: string[], upright = false) {
+  const n = colours.length;
+  colours.forEach((colour, i) => {
+    ctx.fillStyle = colour;
+    if (upright) ctx.fillRect(Math.floor((i * W) / n), 0, Math.ceil(W / n), H);
+    else ctx.fillRect(0, Math.floor((i * H) / n), W, Math.ceil(H / n));
+  });
+}
+
+function disc(ctx: Ctx, x: number, y: number, r: number, colour: string) {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** `turn` is where the first point looks, in radians from the fly */
+function star(ctx: Ctx, x: number, y: number, points: number, outer: number, inner: number, turn: number, colour: string) {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = turn + (i / (points * 2)) * Math.PI * 2;
+    const r = i % 2 ? inner : outer;
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+const FLAGS: Record<KingdomId, (ctx: Ctx) => void> = {
+  // the measures of the Turkish Flag Law, in heights of the flag; one point of the star looks at the crescent
+  turk: (ctx) => {
+    const red = '#e30a17';
+    ctx.fillStyle = red;
+    ctx.fillRect(0, 0, W, H);
+    disc(ctx, 0.5 * H, H / 2, 0.25 * H, '#ffffff');
+    disc(ctx, 0.5625 * H, H / 2, 0.2 * H, red);
+    star(ctx, 0.8208 * H, H / 2, 5, 0.125 * H, 0.0478 * H, Math.PI, '#ffffff');
+  },
+  kurdistan: (ctx) => {
+    stripes(ctx, ['#ed2024', '#ffffff', '#278e43']);
+    star(ctx, W / 2, H / 2, 21, 0.27 * H, 0.18 * H, -Math.PI / 2, '#febd11');
+    disc(ctx, W / 2, H / 2, 0.18 * H, '#febd11');
+  },
+  // these two without the writing they carry: a flag here can be taken and hung on a beaten castle
+  irak: (ctx) => stripes(ctx, ['#ce1126', '#ffffff', '#000000']),
+  iran: (ctx) => stripes(ctx, ['#239f40', '#ffffff', '#da0000']),
+  rus: (ctx) => stripes(ctx, ['#ffffff', '#0039a6', '#d52b1e']),
+  lehistan: (ctx) => stripes(ctx, ['#ffffff', '#dc143c']),
+  alman: (ctx) => stripes(ctx, ['#000000', '#dd0000', '#ffce00']),
+  fransa: (ctx) => stripes(ctx, ['#0055a4', '#ffffff', '#ef4135'], true),
+  ingiliz: (ctx) => {
+    ctx.scale(W / 60, H / 30);
+    ctx.fillStyle = '#012169';
+    ctx.fillRect(0, 0, 60, 30);
+    const saltire = new Path2D('M0,0 L60,30 M60,0 L0,30');
+    const cross = new Path2D('M30,0 v30 M0,15 h60');
+    const line = (path: Path2D, colour: string, width: number) => {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.stroke(path);
+    };
+    line(saltire, '#ffffff', 6);
     ctx.save();
-    ctx.translate(0, -r * 0.35);
-    star(14, r * 0.62, r * 0.38);
+    // the red diagonals sit off centre, turning with the clock
+    ctx.clip(new Path2D('M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z'));
+    line(saltire, '#c8102e', 4);
     ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(-r, r * 0.8);
-    ctx.lineTo(-r * 0.3, -r * 0.05);
-    ctx.lineTo(0, r * 0.35);
-    ctx.lineTo(r * 0.38, -r * 0.12);
-    ctx.lineTo(r, r * 0.8);
-    ctx.closePath();
-    ctx.fill();
-  } else if (id === 'irak') {
-    for (let i = 0; i < 7; i++) {
-      const a = Math.PI + (i / 6) * Math.PI;
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.25);
-      ctx.quadraticCurveTo(Math.cos(a) * r * 0.5, -r * 0.25 + Math.sin(a) * r * 0.8, Math.cos(a) * r * 0.95, -r * 0.25 + Math.sin(a) * r * 0.45);
-      ctx.stroke();
-    }
-    ctx.fillRect(-r * 0.09, -r * 0.25, r * 0.18, r * 0.65);
-    for (const yy of [0.55, 0.88]) {
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.9, r * yy);
-      ctx.bezierCurveTo(-r * 0.4, r * (yy - 0.25), r * 0.4, r * (yy + 0.25), r * 0.9, r * yy);
-      ctx.stroke();
-    }
-  } else if (id === 'iran') {
-    for (let i = 0; i < 8; i++) {
-      ctx.save();
-      ctx.rotate((i / 8) * Math.PI * 2);
-      ctx.beginPath();
-      ctx.ellipse(0, -r * 0.6, r * 0.2, r * 0.42, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (id === 'rus') {
-    // a six-armed snowflake
-    for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i / 6) * Math.PI * 2);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -r * 0.95);
-      ctx.moveTo(-r * 0.26, -r * 0.8);
-      ctx.lineTo(0, -r * 0.56);
-      ctx.lineTo(r * 0.26, -r * 0.8);
-      ctx.stroke();
-      ctx.restore();
-    }
-  } else if (id === 'lehistan') {
-    // the two wings of a winged rider
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath();
-        ctx.moveTo(side * r * 0.1, r * 0.75);
-        ctx.quadraticCurveTo(side * r * (0.3 + i * 0.17), r * (0.1 - i * 0.05), side * r * (0.22 + i * 0.19), -r * (0.95 - i * 0.2));
-        ctx.stroke();
-      }
-    }
-  } else if (id === 'alman') {
-    // a keep with three battlements
-    ctx.fillRect(-r * 0.55, -r * 0.45, r * 1.1, r * 1.35);
-    for (const x of [-0.55, -0.14, 0.27]) ctx.fillRect(r * x, -r * 0.9, r * 0.28, r * 0.46);
-    ctx.fillStyle = KINGDOMS.alman.color;
-    ctx.beginPath();
-    ctx.arc(0, r * 0.4, r * 0.22, Math.PI, 0);
-    ctx.lineTo(r * 0.22, r * 0.9);
-    ctx.lineTo(-r * 0.22, r * 0.9);
-    ctx.fill();
-  } else if (id === 'fransa') {
-    // a lily
-    ctx.beginPath();
-    ctx.ellipse(0, -r * 0.35, r * 0.24, r * 0.62, 0, 0, Math.PI * 2);
-    ctx.fill();
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(side * r * 0.12, r * 0.3);
-      ctx.bezierCurveTo(side * r * 0.3, -r * 0.55, side * r * 1.15, -r * 0.45, side * r * 0.82, r * 0.18);
-      ctx.bezierCurveTo(side * r * 0.75, -r * 0.14, side * r * 0.45, -r * 0.1, side * r * 0.12, r * 0.3);
-      ctx.fill();
-    }
-    ctx.fillRect(-r * 0.55, r * 0.3, r * 1.1, r * 0.18);
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.2, r * 0.45);
-    ctx.lineTo(r * 0.2, r * 0.45);
-    ctx.lineTo(0, r * 0.95);
-    ctx.closePath();
-    ctx.fill();
-  } else if (id === 'ingiliz') {
-    // a sailing ship
-    ctx.beginPath();
-    ctx.moveTo(-r, r * 0.35);
-    ctx.lineTo(r, r * 0.35);
-    ctx.lineTo(r * 0.55, r * 0.85);
-    ctx.lineTo(-r * 0.62, r * 0.85);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(-r * 0.05, -r * 0.95, r * 0.1, r * 1.32);
-    for (const [top, width] of [[-0.82, 0.55], [-0.28, 0.72]]) {
-      ctx.beginPath();
-      ctx.moveTo(-r * width, r * top);
-      ctx.quadraticCurveTo(0, r * (top + 0.2), r * width, r * top);
-      ctx.lineTo(r * width * 0.86, r * (top + 0.45));
-      ctx.quadraticCurveTo(0, r * (top + 0.62), -r * width * 0.86, r * (top + 0.45));
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else if (id === 'arap') {
-    // a date palm
+    line(cross, '#ffffff', 10);
+    line(cross, '#c8102e', 6);
+  },
+  // the white banner of the Umayyads, with a palm so that it does not read as a surrender
+  arap: (ctx) => {
+    ctx.fillStyle = '#f5f1e4';
+    ctx.fillRect(0, 0, W, H);
+    const r = 56;
+    ctx.translate(W / 2, H / 2);
+    ctx.strokeStyle = ctx.fillStyle = '#0f6b3a';
+    ctx.lineCap = 'round';
     ctx.lineWidth = r * 0.2;
     ctx.beginPath();
     ctx.moveTo(-r * 0.12, r * 0.92);
@@ -153,32 +101,21 @@ export function drawEmblem(ctx: CanvasRenderingContext2D, id: KingdomId, x: numb
       ctx.stroke();
     }
     ctx.fillRect(-r * 0.6, r * 0.86, r * 1.2, r * 0.12);
-  } else {
-    ctx.beginPath();
-    ctx.arc(0, -r * 0.45, r * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-r, r * 0.85);
-    ctx.lineTo(0, -r * 0.1);
-    ctx.lineTo(r, r * 0.85);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
+  },
+};
 
 export function flagCanvas(id: KingdomId): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 160;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  const { color, accent } = KINGDOMS[id];
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 256, 160);
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 12;
-  ctx.strokeRect(6, 6, 244, 148);
-  drawEmblem(ctx, id, 124, 80, 52, accent);
+  ctx.save();
+  FLAGS[id](ctx);
+  ctx.restore();
+  // a dark hem keeps the white flags apart from a pale sky or stone
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
   return canvas;
 }
 

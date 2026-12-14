@@ -72,6 +72,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   asker uğultusu, havai fişek ve tezahürat **kayıttır** (`assets/sounds/`, CC0; tezahürat CC BY 4.0 — Gregor
   Quendel'in adı kurallar sayfası ve yayın sonu ekranında kalmalı, bkz. `assets/sounds/CREDITS.md`). Boru öttürme,
   sikke ve davul kodla üretilir. Yeni ses yalnız ticari kullanıma açık lisansla ve kullanıcı onayıyla eklenir
+- **Bayraklar** kullanıcı isteğiyle devletlerin kendi bayrağıdır (14.12.2026, `apps/game/src/scene/flags.ts`; İngiliz
+  için Birlik Bayrağı, Emevî için hurmalı beyaz sancak). Irak ve İran bayraklarındaki dinî yazı ve arma bilerek
+  çizilmedi: bu oyunda bayrak ele geçirilen kaleye asılıyor
 - **Logo** kullanıcının verdiği görsel: `assets/brand/logo.webp` (oyun üst şeridi, panel, kurallar ve şampiyonlar
   sayfası). Ekranda “Rise of Nations” yazısı artık yok (aynı zamanda bilinen bir Microsoft oyununun adı)
 - **Kamera yayıncının elinde**: panel önizlemesinde sürükle/tekerlek ve devlet düğmeleri (`apps/admin/src/camera.tsx`,
