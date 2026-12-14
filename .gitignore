@@ -6,3 +6,5 @@ dist/
 data/
 logs/
 __pycache__/
+blender/models/*.blend
+*.log
