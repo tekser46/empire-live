@@ -137,61 +137,78 @@ function Banners() {
   const goal = useSnapshot((s) => s?.likeGoal);
   const calls = useSnapshot((s) => s?.screen?.calls ?? SCREEN_DEFAULTS.calls);
   const thanks = useQueue((fx) => (fx.kind === 'thanks' ? fx : null), 6000);
+  // a long answer would run down over the ranking as a banner: it takes the guide's place instead
+  const long = card && card.lines.length > 4 ? card : null;
   return (
-    <div className="banners">
-      {/* only on the web copy: the broadcast never carries it, nor any address */}
-      {watching && (
-        <div className="watching">
-          👁 Canlı izliyorsunuz · oynamak için TikTok yayınına katılın
-          <a href="/sampiyonlar" target="_blank" rel="noreferrer">
-            Şampiyonlar
-          </a>
-          <a href="/kurallar" target="_blank" rel="noreferrer">
-            Kurallar
-          </a>
-        </div>
-      )}
-      {goal && (
-        <div className="likegoal">
-          <i style={{ width: `${Math.min(100, (goal.count / goal.target) * 100)}%` }} />
-          <span>
-            ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca her devlete {goal.soldiers} asker
-          </span>
-          {calls !== 'off' && <span>➕ Takip et, savaşları kaçırma</span>}
-        </div>
-      )}
-      <WarHour />
-      <Heroes />
-      {thanks && (
-        <div key={thanks.id} className="thanks">
-          💙 Takip için teşekkürler{thanks.names.length ? ', ' : ''}
-          <b>{thanks.names.join(', ')}</b>
-          {thanks.count > thanks.names.length && thanks.names.length ? ` ve ${thanks.count - thanks.names.length} kişi` : ''}!
-        </div>
-      )}
-      <WarBoard />
-      {announce && (
-        <div key={announce.id} className="announce" style={{ borderColor: announce.kingdom ? KINGDOMS[announce.kingdom].color : '#f2c14e' }}>
-          <span>📜</span> {announce.text}
-        </div>
-      )}
-      {quest && (
-        <div className="quest" style={{ borderColor: KINGDOMS[quest.kingdom].color }}>
-          Toparlanma görevi · <b>{KINGDOMS[quest.kingdom].short}</b> · {quest.progress}/{quest.goal} katkı · {clock(quest.endsAt - now)}
-        </div>
-      )}
-      {card && (
-        <div key={card.id} className="card" style={{ borderColor: card.kingdom ? KINGDOMS[card.kingdom].color : '#f2c14e' }}>
-          {card.user && <Avatar user={card.user} size={64} />}
-          <div>
-            <b>{card.title}</b>
-            {card.lines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+    <>
+      <div className="banners">
+        {/* only on the web copy: the broadcast never carries it, nor any address */}
+        {watching && (
+          <div className="watching">
+            👁 Canlı izliyorsunuz · oynamak için TikTok yayınına katılın
+            <a href="/sampiyonlar" target="_blank" rel="noreferrer">
+              Şampiyonlar
+            </a>
+            <a href="/kurallar" target="_blank" rel="noreferrer">
+              Kurallar
+            </a>
           </div>
+        )}
+        {goal && (
+          <div className="likegoal">
+            <i style={{ width: `${Math.min(100, (goal.count / goal.target) * 100)}%` }} />
+            <span>
+              ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca her devlete {goal.soldiers} asker
+            </span>
+            {calls !== 'off' && <span>➕ Takip et, savaşları kaçırma</span>}
+          </div>
+        )}
+        <WarHour />
+        <Heroes />
+        {thanks && (
+          <div key={thanks.id} className="thanks">
+            💙 Takip için teşekkürler{thanks.names.length ? ', ' : ''}
+            <b>{thanks.names.join(', ')}</b>
+            {thanks.count > thanks.names.length && thanks.names.length ? ` ve ${thanks.count - thanks.names.length} kişi` : ''}!
+          </div>
+        )}
+        <WarBoard />
+        {announce && (
+          <div key={announce.id} className="announce" style={{ borderColor: announce.kingdom ? KINGDOMS[announce.kingdom].color : '#f2c14e' }}>
+            <span>📜</span> {announce.text}
+          </div>
+        )}
+        {quest && (
+          <div className="quest" style={{ borderColor: KINGDOMS[quest.kingdom].color }}>
+            Toparlanma görevi · <b>{KINGDOMS[quest.kingdom].short}</b> · {quest.progress}/{quest.goal} katkı · {clock(quest.endsAt - now)}
+          </div>
+        )}
+        {card && !long && (
+          <div key={card.id} className="card" style={{ borderColor: card.kingdom ? KINGDOMS[card.kingdom].color : '#f2c14e' }}>
+            {card.user && <Avatar user={card.user} size={64} />}
+            <div>
+              <b>{card.title}</b>
+              {card.lines.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    {long && (
+      <div key={long.id} className="howto asked">
+        <h2>
+          {long.user && <Avatar user={long.user} size={38} />}
+          {long.title}
+        </h2>
+        <div className="lines">
+          {long.lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
         </div>
-      )}
-    </div>
+      </div>
+    )}
+    </>
   );
 }
 

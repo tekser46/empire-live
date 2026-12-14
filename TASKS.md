@@ -272,3 +272,8 @@
 
 ## 2026-12-14 — Yayın penceresi bekçisi
 - [x] `yayin-bekci.ps1`: küçültülen oyun penceresini arkaya geri getirir (iki kez denendi); pencere kapanınca çıkar
+
+## 2026-12-14 — Dikey yayın yerleşimi (ilk yayında görülen)
+- [x] İzleyiciye uzun cevap kartı (“Nasıl oynanır?” gibi) artık sıralamanın üstüne binmiyor, onun yerini alıyor
+- [x] Logo yaklaşık iki katına çıktı; deneme sunucusunda TikTok'un örttüğü yerlerle birlikte bakıldı
+- [ ] Yayındaki oyuna alınmadı: `pnpm build` ve oyun penceresinde F5 (kullanıcı onayı)

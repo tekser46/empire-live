@@ -25,7 +25,7 @@ export interface KingdomInfo {
   stages: [string, string, string, string, string, string, string];
 }
 
-/** Colours and emblems are original to this alternative universe, not real national flags. */
+/** The states' colours on the map and in the panel. Their flags are drawn in `apps/game/src/scene/flags.ts`. */
 export const KINGDOMS: Record<KingdomId, KingdomInfo> = {
   // Anatolian beyliks, then the sultanates and empire that grew out of them
   turk: { short: 'Türk', word: 'türk', beylik: 'Beyliği', capital: 'İstanbul', command: '!turk', color: '#d4404b', accent: '#ffd166',

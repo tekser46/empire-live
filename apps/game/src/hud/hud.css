@@ -170,6 +170,9 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .howto p b { font-size: 19px; line-height: 1.2; }
 .howto p span { font-size: 15px; color: #d5cfbe; line-height: 1.2; }
 /* the host's words and the gift cards step up out of the how-to's way */
+.howto.asked h2 { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.howto.asked .lines span { display: block; font-size: 19px; line-height: 1.22; text-align: center; }
+.hud:has(.howto.asked) .howto:not(.asked) { display: none; }
 .howto h4 { font-size: 21px; color: #fff; margin-bottom: 4px; }
 .howto .gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .howto .gifts > div { border: 1px solid var(--line); border-radius: 10px; background: rgba(28, 34, 52, 0.85); padding: 5px 10px; }
@@ -253,7 +256,8 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .safe .side small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .safe .side strong { font-size: 24px; }
 .safe .side span { display: none; }
-.safe .logo img { height: 96px; margin-top: -4px; }
+/* TikTok leaves the middle free from y 270 up to the header: the logo rises into it and pushes nothing down */
+.safe .logo img { display: block; height: 184px; margin: -92px auto 0; }
 
 .safe .banners { top: 448px; left: 96px; right: 96px; gap: 6px; z-index: 2; }
 .safe .likegoal { font-size: 18px; gap: 0 16px; padding: 3px 14px; }
