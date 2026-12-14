@@ -294,3 +294,7 @@
   deneme sunucusunda görüldü
 - [x] Benzetim kapatıldı, sahte veri yedeklenip sıfırlandı, oyun gerçek TikTok yayınına bağlandı (yorum geldi)
 - [ ] Bildirim ve yeni yerleşim yayındaki oyuna alınmadı; hediye/beğeni olayları gerçek yayında denetlenmedi
+
+## 2026-12-14 — Yeni logo
+- [x] Kullanıcının paylaştığı görsel (saydam PNG) kırpılıp `assets/brand/logo.webp` yapıldı; dikey yerleşimde
+  görüldü. Yayındaki ekrana henüz alınmadı

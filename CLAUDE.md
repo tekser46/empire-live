@@ -76,7 +76,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   için Birlik Bayrağı, Emevî için hurmalı beyaz sancak). Irak ve İran bayraklarındaki dinî yazı ve arma bilerek
   çizilmedi: bu oyunda bayrak ele geçirilen kaleye asılıyor
 - **Logo** kullanıcının verdiği görsel: `assets/brand/logo.webp` (oyun üst şeridi, panel, kurallar ve şampiyonlar
-  sayfası). Ekranda “Rise of Nations” yazısı artık yok (aynı zamanda bilinen bir Microsoft oyununun adı)
+  sayfası). 14.12.2026’da kullanıcı yeni görsel verdi; altında “Rise of Nations” şeridi var (bilinen bir Microsoft
+  oyununun adı, marka riski kullanıcıya söylendi)
 - **Kamera yayıncının elinde**: panel önizlemesinde sürükle/tekerlek ve devlet düğmeleri (`apps/admin/src/camera.tsx`,
   `admin:camera`, `Snapshot.camera`), her ekrana gider; oyun ekranı doğrudan açıksa fare yalnız o pencereyi oynatır.
   3 dakika (fare 60 sn) dokunulmazsa otomatik kamera döner
