@@ -634,7 +634,7 @@ function Leaderboard() {
         if (i >= LEADERS) {
           const place = i - LEADERS;
           // two columns on the wide and plain screens, four in the narrow TikTok panel (hud.css)
-          const cell = { '--c2': place % 2, '--l2': Math.floor(place / 2), '--c4': place % 4, '--l4': Math.floor(place / 4) } as CSSProperties;
+          const cell = { '--c2': place % 2, '--l2': Math.floor(place / 2), '--c3': place % 3, '--l3': Math.floor(place / 3) } as CSSProperties;
           return (
             <div className="row mini" key={k.id} style={cell}>
               <div className="fill" style={{ width: `${(k.power / best) * 100}%`, background: `linear-gradient(90deg, ${info.color}22, ${info.color}88)` }} />

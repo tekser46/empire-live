@@ -247,7 +247,7 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 /* ---- the upright stream as it looks on a phone (measured on a real broadcast, see Covered.tsx): TikTok
    draws the host's name, the viewers and its badges down to y≈350, the chat from y≈1230 to the bottom, and
    tall phones cut about 98px off each side. Whatever must be read stands between those: y 360–1200, x 96–984. */
-.stage.safe { --foot: 1010px; }
+.stage.safe { --foot: 1095px; }
 /* below the band only the chat is read: the map dims there, so its words stand out */
 .stage.safe .hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 720px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.55) 45%, rgba(9, 12, 23, 0.82)); pointer-events: none; }
 
@@ -272,29 +272,31 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .safe .war:nth-child(n + 3) { display: none; }
 
 /* the ranking and the commands: one panel that ends just above the chat */
-.safe footer { left: 80px; right: 80px; bottom: 600px; height: auto; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(9, 12, 23, 0.9); }
+.safe footer { left: 40px; right: 40px; bottom: 600px; height: auto; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(9, 12, 23, 0.95); }
 .safe footer .columns { display: none; }
-.safe .title { font-size: 20px; letter-spacing: 6px; margin-bottom: 4px; }
-.safe .board { height: 286px; }
-.safe .row { height: 64px; gap: 10px; padding: 0 12px; transform: translateY(calc(var(--i, 0) * 68px)); }
-.safe .row:not(.mini) .emblem { width: 58px !important; height: 36px !important; }
-.safe .row:not(.mini) .who b { font-size: 27px; white-space: nowrap; }
-.safe .row:not(.mini) .who small { font-size: 17px; }
-.safe .row:not(.mini) .ruler { font-size: 21px; }
-.safe .row:not(.mini) strong { font-size: 34px; }
+.safe .title { font-size: 23px; letter-spacing: 6px; margin-bottom: 4px; }
+.safe .board { height: 372px; }
+.safe .row { height: 72px; gap: 12px; padding: 0 14px; transform: translateY(calc(var(--i, 0) * 76px)); }
+.safe .row:not(.mini) .rank { width: 46px; height: 46px; font-size: 26px; }
+.safe .row:not(.mini) .emblem { width: 68px !important; height: 43px !important; }
+.safe .row:not(.mini) .who b { font-size: 32px; white-space: nowrap; }
+.safe .row:not(.mini) .who small { font-size: 20px; }
+.safe .row:not(.mini) .ruler { font-size: 23px; }
+.safe .row:not(.mini) strong { font-size: 39px; }
 .safe .vizier { display: none; }
-.safe .row.mini { width: calc(25% - 5px); height: 36px; gap: 5px; padding: 0 6px; transform: translate(calc(var(--c4) * (100% + 6px)), calc(208px + var(--l4) * 40px)); }
-.safe .row.mini .rank { width: 22px; height: 22px; font-size: 14px; }
-.safe .row.mini .emblem { width: 28px !important; height: 18px !important; }
-.safe .row.mini > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 18px; }
+/* three to a line, so that the seven behind can be read as well */
+.safe .row.mini { width: calc((100% - 12px) / 3); height: 44px; gap: 8px; padding: 0 8px; transform: translate(calc(var(--c3) * (100% + 6px)), calc(230px + var(--l3) * 48px)); }
+.safe .row.mini .rank { width: 30px; height: 30px; font-size: 18px; }
+.safe .row.mini .emblem { width: 42px !important; height: 26px !important; }
+.safe .row.mini > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 24px; }
 .safe .row.mini .ruler, .safe .row.mini .full { display: none; }
 .safe .row.mini .brief { display: inline; }
-.safe .row.mini strong { font-size: 17px; }
+.safe .row.mini strong { font-size: 22px; }
 .safe .commands { margin-top: 6px; }
 .safe .commands div { flex-wrap: wrap; gap: 5px; }
-.safe .commands div kbd { font-size: 18px; padding: 3px 8px; }
+.safe .commands div kbd { font-size: 20px; padding: 3px 8px; }
 .safe .commands p { display: none; }
-.safe .commands p.brief { display: block; font-size: 21px; }
+.safe .commands p.brief { display: block; font-size: 23px; }
 
 /* the guide takes the ranking's place while it is up */
 .safe .howto { left: 80px; right: 80px; bottom: 600px; }

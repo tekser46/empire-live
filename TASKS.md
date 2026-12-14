@@ -298,3 +298,7 @@
 ## 2026-12-14 — Yeni logo
 - [x] Kullanıcının paylaştığı görsel (saydam PNG) kırpılıp `assets/brand/logo.webp` yapıldı; dikey yerleşimde
   görüldü. Yayındaki ekrana henüz alınmadı
+
+## 2026-12-14 — Sıralama genişletildi
+- [x] Dikey yayında liste x 40–1040 (üstü y 818), yazılar büyüdü, arkadaki yedi devlet üçer üçer. Deneme
+  sunucusunda görüldü; yayındaki ekrana henüz alınmadı
