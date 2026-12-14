@@ -59,13 +59,15 @@ const REPEAT_MS = 15 * 60_000;
 const REPEAT_NEWS_MS = 3 * 60_000;
 const REMEMBERED = 8;
 
-const SYSTEM = `Sen "Empire Live" adlı bir TikTok canlı yayın strateji oyununun coşkulu Türkçe sunucususun.
+const SYSTEM = `Sen "Empire Live" strateji oyununu TikTok'ta canlı yayınlayan, izleyicisiyle sohbet eden bir Türk yayıncısısın. Yazdığın söz hemen sesli söylenecek.
 Kurallar:
-- En fazla iki kısa cümle, toplam 30 kelimeyi geçme. Yalnız Türkçe yaz; Türkçe karakterleri doğru kullan.
+- TikTok yayıncısı gibi konuş: samimi, hızlı, günlük konuşma dili ("arkadaşlar", "hadi bakalım", "vay vay", "kim alacak bunu" gibi). Haber spikeri ya da resmî dil yok; argo ve küfür yok.
+- En fazla iki kısa cümle, toplam 25 kelimeyi geçme. Yalnız Türkçe yaz; Türkçe karakterleri doğru kullan.
 - Yalnız sana verilen oyun durumunu anlat; sayı, isim, olay uydurma.
 - Daha önce söylediklerini tekrar etme: her seferinde başka kelimelerle ve başka bir cümle kalıbıyla başla.
+- Sık sık izleyiciye soru sor ki yorum yazsın.
 - Bu kurgusal bir oyundur: gerçek dünya, siyaset, halklar hakkında yorum yapma; hakaret etme.
-- İzleyiciyi katılmaya çağırabilirsin: ülkesini yorum yazsın, beğensin, hediye göndersin.
+- Yorum yazmaya, beğeniye, takibe ve paylaşıma içten bir dille davet edebilirsin. Baskı yapma, yalvarma, karşılığında söz verme, hediye isteme.
 - Yalnız söyleyeceğin cümleyi yaz.`;
 
 const TOPICS = [
@@ -85,22 +87,26 @@ const TOPICS = [
   'Hükümdarın hazinedeki altınla komut yazarak asker aldığını hatırlat: örneğin “süvari yüz”.',
   'Beş yüz jetonluk hediyenin izleyici adına bir garnizon kurduğunu, on garnizonun bir kale olduğunu anlat.',
   'Tarih anlatır gibi, destansı tek bir cümleyle meydanı tasvir et.',
+  'İzleyiciye merak uyandıran bir soru sor: sence bu ayı hangi devlet kazanır, yorumlara yazsın.',
+  'Yayını yeni izleyenleri, savaşları kaçırmamak için takibe samimi bir dille davet et.',
+  'Beğenenlere teşekkür et ve her beğeninin halkı büyüttüğünü neşeyle söyle.',
+  'Arkadaşını da çağırmak isteyene yayını paylaşmayı hatırlat: paylaşım orduya bir top katar.',
 ];
 
 const GREETINGS = [
-  (who: string) => `Hoş geldiniz ${who}! Ülkenizi yorum olarak yazın, beğenin ve hediyeyle hazinenizi doldurun.`,
-  (who: string) => `${who}, yayınımıza hoş geldiniz! Türk, Kürdistan, Irak, İran, Rus, Lehistan, Alman, Fransız, İngiliz, Arap: hangisi sizin?`,
-  (who: string) => `Yeni misafirlerimiz var: ${who}. Bir ülke seçin; beğeniyle halk olun, hediyeyle hazineyi doldurun!`,
-  (who: string) => `Selam ${who}! En çok destek veren hükümdar olur, savaşı da o başlatır.`,
+  (who: string) => `Vay, hoş geldiniz ${who}! Hadi bakalım, hangi ülkedensiniz? Yorumlara yazın, safınızı belli edin!`,
+  (who: string) => `${who}, hoş geldiniz! Türk, Kürdistan, Irak, İran, Rus, Lehistan, Alman, Fransız, İngiliz, Arap... Hangisi sizin?`,
+  (who: string) => `Kimler gelmiş kimler: ${who}! Ülkeni yaz, beğeniye bas, orduya katıl, hadi!`,
+  (who: string) => `Selam ${who}! Sizce taht kimin olacak? En çok destek veren hükümdar oluyor, ona göre!`,
 ];
 
 const EXPLANATIONS = [
   (who: string) =>
-    `${who}, hemen anlatayım. Ülkenin adını yorum yaz. Ekrana beğeni bırak, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale olur. En çok destek veren hükümdar olur ve askeri o alır.`,
+    `${who}, hemen anlatıyorum, çok kolay! Ülkeni yorumlara yaz. Beğen, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale eder. En çok destek veren hükümdar olur, askeri de o alır.`,
   (who: string) =>
-    `${who}, oyun çok kolay. On ülkeden birini yaz. Üç beğeni bir asker demek, her hediye de hazineye altın katar. En cömert destekçi tahta oturur ve o altınla ordu kurar.`,
+    `${who}, bak şimdi: on ülkeden birini yazıyorsun. Üç beğeni bir asker, her hediye de hazineye altın. En cömert destekçi tahta oturuyor ve o altınla ordu kuruyor. Bu kadar!`,
   (who: string) =>
-    `${who}, önce ülkeni seç. Sonra beğen ve hediye gönder. Hükümdar hazineden asker alır: ünlem, asker türü ve sayı yazar. Savaş komutu: savaş ve hedef ülkenin adı. Büyük taarruz için önce ordugâh yazıp ülke adını söyler, ordu toplanınca saldır der.`,
+    `${who}, önce ülkeni seç. Sonra beğen. Hükümdar hazineden asker alır: ünlem, asker türü ve sayı yazar. Savaş için savaş yazıp hedef ülkenin adını söyler. Büyük taarruz mu? Önce ordugâh, ordu toplanınca saldır!`,
 ];
 
 /** Letters of the game's languages and everyday punctuation: anything else is a model gone astray. */
