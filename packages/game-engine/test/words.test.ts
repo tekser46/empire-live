@@ -24,3 +24,18 @@ test('a viewer saved with a state that does not exist may choose again', () => {
   assert.equal(engine.getPlayer('k')!.kingdom, undefined);
   assert.equal(engine.getPlayer('k')!.chosen, false);
 });
+
+test('a broken count from outside leaves no mark on the save', () => {
+  let time = new Date(2026, 11, 14, 12).getTime();
+  const engine = new GameEngine({ now: () => time, random: () => 0.5 });
+  const send = (event: object) => engine.handle({ id: String(time++), ts: time, user: { userId: 'k', uniqueId: 'k', nickname: 'Can' }, ...event } as LiveEvent);
+  send({ type: 'comment', text: '!turk' });
+  for (const n of [NaN, Infinity, -5, 2.5]) {
+    send({ type: 'like', count: n });
+    send({ type: 'gift', giftName: 'Rose', coins: n, count: 1 });
+    send({ type: 'gift', giftName: 'Rose', coins: 1, count: n });
+  }
+  assert.doesNotMatch(JSON.stringify(engine.serialize()), /:null[,}\]]/);
+  assert.ok(engine.snapshot().totals.likes >= 0);
+});
+

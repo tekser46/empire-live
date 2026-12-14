@@ -115,6 +115,14 @@ function dropRetiredStates(state: EngineState): void {
   for (const id of Object.keys(state.courts ?? {}) as KingdomId[]) if (!exists(id)) delete state.courts[id];
 }
 
+/** A count from outside is a whole number within reason: anything else would stay in the save for good. */
+function sane(event: LiveEvent): LiveEvent {
+  const bounded = (value: number, max: number) => (Number.isFinite(value) ? Math.min(max, Math.max(0, Math.floor(value))) : 0);
+  if (event.type === 'like') return { ...event, count: bounded(event.count, 1_000_000) };
+  if (event.type === 'gift') return { ...event, count: bounded(event.count, 1_000_000), coins: bounded(event.coins, 1_000_000) };
+  return event;
+}
+
 /** "Nasıl oynanıyor?" and its cousins, after diacritics are folded away. */
 const ASKS_HOW = /nasil (oyna|katil|oluyor bu)|oyun(u)? nasil|ne yapacag|ne yapmaliy|nasil (asker|kral|hukumdar)|kurallar(i)? (ne|nedir)|how (do|can|to) (i |we )?(play|join)/;
 
@@ -189,7 +197,8 @@ export class GameEngine {
 
   // ---- input --------------------------------------------------------------
 
-  handle(event: LiveEvent): void {
+  handle(raw: LiveEvent): void {
+    const event = sane(raw);
     const t = this.now();
     const { user } = event;
     if (this.state.banned?.some((b) => b.id === user.userId)) return;
