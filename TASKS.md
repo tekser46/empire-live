@@ -264,3 +264,8 @@
 - [x] `yayin-penceresi.cmd`: sunucuyu ve dikey oyun penceresini açar (LIVE Studio bağlantı kaynağı yerine)
 - [x] LIVE Studio'da “Pencere yakalama” ile eklendi, önizlemede görüldü
 - [ ] Takipçi hedefi çubuğu sıralamayı örtüyor; yayında sesin gittiği doğrulanmadı
+
+## 2026-12-14 — İlk yayın için temizlik
+- [x] Kayıt `data/yedek-2026-12-14-yayin-oncesi/` klasörüne kopyalandı; 30 deneme oyuncusu ve puanlar sıfırlandı,
+  puan çarpanı ×1
+- [ ] Panelde eski yayın sayıları (`data/yayin.json` geçmişi) ve uyarı listesi deneme verisiyle duruyor
