@@ -342,6 +342,7 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .finale .next { font-size: 32px; color: #fff; }
 .finale .next b { color: #ffe29a; }
 .finale .bye { font-size: 22px; color: #cbc6b8; }
+.finale .credit { font-size: 15px; color: #8f8a7e; }
 .wide .finale { left: 140px; right: 740px; top: 90px; }
 /* the goodbye has the screen to itself */
 .hud:has(.finale) .howto, .hud:has(.finale) .narrator, .hud:has(.finale) .spotlights, .hud:has(.finale) .warbanner, .hud:has(.finale) .throne, .hud:has(.finale) .lordship, .hud:has(.finale) .banners { display: none; }

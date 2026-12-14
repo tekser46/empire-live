@@ -14,6 +14,8 @@ export const MIME: Record<string, string> = {
   '.bin': 'application/octet-stream',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
 };
 
 /** Streams a file out; a reader who goes away half way must not leave it open. */

@@ -1,9 +1,8 @@
 /**
- * Every sound of the game is made here from oscillators and noise, the music included: nothing is
- * recorded and nothing borrowed, so there is no licence to keep track of.
+ * The game's sounds. The music, the guns, blades, horns, fireworks and crowds are recordings that are
+ * free to use commercially (assets/sounds/CREDITS.md); the fanfares, coins and drums, and the stand-ins
+ * while a recording is still on its way, are made here from oscillators and noise.
  */
-import type { KingdomId } from '@empire/shared';
-
 let context: AudioContext | undefined;
 let effects: GainNode;
 let music: GainNode;
@@ -31,7 +30,10 @@ function ready(): AudioContext {
 
 /** true while the browser still waits for a click before it lets anything be heard */
 export const blocked = (): boolean => context !== undefined && context.state === 'suspended';
-export const unblock = (): void => void context?.resume();
+export const unblock = (): void => {
+  void context?.resume();
+  if (playing?.element.paused) void playing.element.play().catch(() => {});
+};
 
 export function setVolumes(forEffects: number, forMusic: number): void {
   effectsVolume = forEffects;
@@ -40,13 +42,81 @@ export function setVolumes(forEffects: number, forMusic: number): void {
   const now = ready().currentTime;
   effects.gain.setTargetAtTime(effectsVolume, now, 0.3);
   music.gain.setTargetAtTime(ducked ? musicVolume * 0.25 : musicVolume, now, 0.3);
-  runMusic(forMusic > 0);
+  if (forEffects > 0) RECORDINGS.forEach(load);
+  else stopArmy();
+  runMusic();
 }
 
 /** the music steps back while the host speaks */
 export function duck(on: boolean): void {
   ducked = on;
   if (context) music.gain.setTargetAtTime(on ? musicVolume * 0.25 : musicVolume, context.currentTime, 0.25);
+}
+
+// ---- recordings --------------------------------------------------------------------
+
+const numbered = (name: string, count: number) => Array.from({ length: count }, (_, i) => `${name}-${i + 1}.ogg`);
+const CANNONS = numbered('cannon', 5);
+const FIREWORKS = numbered('firework', 6);
+const CLASHES = numbered('clash', 6);
+const HORNS = 'war-horns.mp3';
+const ARMY = 'army.ogg';
+/** a crowd: the file, where it starts to roar, and how long it is left to */
+const CHEERS = [
+  { file: 'cheer-short.mp3', from: 4.5, length: 5, level: 0.45 },
+  { file: 'cheer.mp3', from: 5, length: 8, level: 0.75 },
+  { file: 'cheer-big.mp3', from: 4.5, length: 13, level: 0.85 },
+];
+const RECORDINGS = [...CANNONS, ...FIREWORKS, ...CLASHES, HORNS, ARMY, ...CHEERS.map((c) => c.file)];
+const any = (files: string[]) => files[Math.floor(Math.random() * files.length)]!;
+
+const buffers = new Map<string, AudioBuffer>();
+const asked = new Set<string>();
+/** the decoded recording, or nothing while it is on its way (asked for only once) */
+function load(file: string): AudioBuffer | undefined {
+  if (!asked.has(file)) {
+    asked.add(file);
+    void fetch(`/sounds/${file}`)
+      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => ready().decodeAudioData(data))
+      .then((buffer) => void buffers.set(file, buffer))
+      .catch(() => console.warn(`ses yüklenemedi: ${file}`));
+  }
+  return buffers.get(file);
+}
+
+interface Cut {
+  at: number;
+  level: number;
+  /** seconds into the recording */
+  from?: number;
+  length?: number;
+  rate?: number;
+  /** after the first moment it falls to this share, to leave room for the voice */
+  hush?: number;
+}
+
+/** plays a piece of a recording; false while it is not there yet */
+function sample(file: string, { at, level, from = 0, length, rate = 1, hush }: Cut): boolean {
+  const buffer = load(file);
+  if (!buffer) return false;
+  const audio = ready();
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  const seconds = Math.min(length ?? buffer.duration, buffer.duration - from);
+  const last = level * (hush ?? 1);
+  gain.gain.setValueAtTime(level, at);
+  if (hush && seconds > 3) {
+    gain.gain.setValueAtTime(level, at + 1.5);
+    gain.gain.linearRampToValueAtTime(last, at + 2.5);
+  }
+  gain.gain.setValueAtTime(last, at + Math.max(0, seconds - Math.min(1, seconds / 4)));
+  gain.gain.linearRampToValueAtTime(0.0001, at + seconds);
+  source.connect(gain).connect(effects);
+  source.start(at, from, seconds);
+  return true;
 }
 
 /** one tone: it rises in `attack`, fades over `length`, and may slide to another pitch */
@@ -99,17 +169,19 @@ const brass = (at: number, pitch: number, length: number, level = 0.16) => {
 };
 
 const play = (make: (now: number) => void): void => {
-  if (effectsVolume <= 0) return;
+  // nothing is queued for a browser that is still waiting: it would all burst out at the first click
+  if (effectsVolume <= 0 || blocked()) return;
   make(ready().currentTime + 0.02);
 };
 
 export const warDrums = () =>
   play((t) => {
     [0, 0.32, 0.64, 0.8, 0.96, 1.28].forEach((d, i) => drum(effects, t + d, i === 5 ? 0.9 : 0.55));
-    brass(t + 1.28, 98, 1.6, 0.14);
+    if (!sample(HORNS, { at: t + 0.6, from: 23.8, length: 3.8, level: 0.55 })) brass(t + 1.28, 98, 1.6, 0.14);
   });
 export const horn = () =>
   play((t) => {
+    if (sample(HORNS, { at: t, from: 34.3, length: 4.6, level: 0.55 })) return;
     brass(t, 146.8, 0.9);
     brass(t + 0.85, 220, 1.5);
   });
@@ -128,7 +200,25 @@ export const coins = () =>
   });
 export const sparkle = () =>
   play((t) => [880, 1108, 1318, 1760, 2217].forEach((pitch, i) => tone(effects, t + i * 0.08, pitch, 0.5, 0.14, 'sine')));
-/** noise that rises and falls away: a crowd */
+export const cannon = () =>
+  play((t) => {
+    if (sample(any(CANNONS), { at: t, level: 0.6, rate: 0.82 + Math.random() * 0.2 })) return;
+    burst(effects, t, 1.3, 0.55, 'lowpass', 1400, 70);
+    tone(effects, t, 80, 0.8, 0.5, 'sine', 28);
+  });
+export const clash = () =>
+  play((t) => {
+    if (sample(any(CLASHES), { at: t, level: 0.14, rate: 0.9 + Math.random() * 0.25 })) return;
+    const base = 1900 + Math.random() * 900;
+    for (const partial of [1, 1.41, 2.23]) tone(effects, t, base * partial, 0.12 + Math.random() * 0.1, 0.03, 'square', undefined, 0.002);
+    burst(effects, t, 0.08, 0.14, 'highpass', 4200);
+  });
+export const fireworks = (count: number) =>
+  play((t) => {
+    for (let i = 0; i < count; i++) sample(any(FIREWORKS), { at: t + i * 0.3 + Math.random() * 0.15, level: 0.6, rate: 0.9 + Math.random() * 0.2 });
+  });
+
+/** noise that rises and falls away: the crowd until the recording is there */
 function swell(at: number, length: number, level: number, pitch: number): void {
   const audio = ready();
   const source = audio.createBufferSource();
@@ -149,107 +239,132 @@ function swell(at: number, length: number, level: number, pitch: number): void {
   source.stop(at + length + 0.05);
 }
 
-/** a goal in a stadium: two blasts of a horn and the crowd getting up */
-export const roar = () =>
+let cheeringUntil = 0;
+let cheeringSize = 0;
+/** a crowd getting up: 0 a little, 1 loudly, 2 the whole stadium. A smaller one never talks over a bigger. */
+export const cheer = (size: 0 | 1 | 2) =>
   play((t) => {
-    swell(t, 3.6, 0.42, 700);
-    swell(t + 0.15, 3.2, 0.24, 1500);
+    if (t < cheeringUntil && size <= cheeringSize) return;
+    const { file, from, length, level } = CHEERS[size]!;
+    cheeringUntil = t + length;
+    cheeringSize = size;
+    if (!sample(file, { at: t, from, length, level, hush: 0.5 })) swell(t, 3.4, 0.35, 800);
+  });
+
+/** a goal in a stadium, for a big gift: two blasts, drums, the crowd and fireworks */
+export const celebrate = (coins: number): void => {
+  const huge = coins >= 1000;
+  cheer(huge ? 2 : 1);
+  fireworks(huge ? 4 : 2);
+  play((t) => {
     [0, 0.42].forEach((d) => [233, 294].forEach((pitch) => tone(effects, t + d, pitch, d ? 0.8 : 0.34, 0.13, 'sawtooth', undefined, 0.02, 2400)));
     [0, 0.42].forEach((d) => drum(effects, t + d, 0.7));
   });
+};
 
-export const cannon = () =>
-  play((t) => {
-    burst(effects, t, 1.3, 0.55, 'lowpass', 1400, 70);
-    tone(effects, t, 80, 0.8, 0.5, 'sine', 28);
-  });
-export const clash = () =>
-  play((t) => {
-    const base = 1900 + Math.random() * 900;
-    for (const partial of [1, 1.41, 2.23]) tone(effects, t, base * partial, 0.12 + Math.random() * 0.1, 0.03, 'square', undefined, 0.002);
-    burst(effects, t, 0.08, 0.14, 'highpass', 4200);
-  });
+// ---- an army at the walls -----------------------------------------------------------
+
+let army: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+let atWar = false;
+let warEnds: ReturnType<typeof setTimeout> | undefined;
+
+function stopArmy(): void {
+  if (!army || !context) return;
+  army.gain.gain.setTargetAtTime(0.0001, context.currentTime, 0.6);
+  army.source.stop(context.currentTime + 3);
+  army = undefined;
+}
+
+/** Told again and again whether walls are being fought over: the shouting of men, and war music. */
+export function siege(on: boolean): void {
+  if (on) {
+    clearTimeout(warEnds);
+    warEnds = undefined;
+    if (!atWar) {
+      atWar = true;
+      runMusic();
+    }
+    const buffer = effectsVolume > 0 && !blocked() ? load(ARMY) : undefined;
+    if (army || !buffer) return;
+    const audio = ready();
+    const source = audio.createBufferSource();
+    const gain = audio.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.setValueAtTime(0.0001, audio.currentTime);
+    gain.gain.setTargetAtTime(0.28, audio.currentTime, 1);
+    source.connect(gain).connect(effects);
+    source.start();
+    army = { source, gain };
+    return;
+  }
+  stopArmy();
+  // the war music stays a while, so that a lull does not flip the tune back and forth
+  if (atWar && !warEnds)
+    warEnds = setTimeout(() => {
+      warEnds = undefined;
+      atWar = false;
+      runMusic();
+    }, 20_000);
+}
 
 // ---- the music ---------------------------------------------------------------------
 
-/** the leading state colours the music: its mode (in semitones above the home note), pace and voice */
-interface Theme {
-  root: number;
-  steps: number[];
-  bpm: number;
-  voice: OscillatorType;
+const BATTLE = 'music-battle.mp3';
+const CALM = ['music-inn.mp3', 'music-bard.mp3'];
+/** the recordings differ in loudness */
+const LEVELS: Record<string, number> = { 'music-inn.mp3': 0.5, 'music-bard.mp3': 0.6, [BATTLE]: 0.42 };
+/** the battle tune ends in silence; it begins again before that */
+const BATTLE_LOOP = 69;
+
+interface Deck {
+  element: HTMLAudioElement;
+  gain: GainNode;
+  level: number;
 }
-const HICAZ = [0, 1, 4, 5, 7, 8, 10];
-const MINOR = [0, 2, 3, 5, 7, 8, 10];
-const THEMES: Record<KingdomId, Theme> = {
-  turk: { root: 146.8, steps: HICAZ, bpm: 72, voice: 'triangle' },
-  kurdistan: { root: 164.8, steps: [0, 1, 3, 5, 7, 8, 10], bpm: 84, voice: 'triangle' },
-  irak: { root: 146.8, steps: [0, 1.5, 3, 5, 7, 8, 10], bpm: 66, voice: 'triangle' },
-  iran: { root: 138.6, steps: [0, 1, 4, 5, 7, 8, 11], bpm: 64, voice: 'triangle' },
-  rus: { root: 130.8, steps: [0, 2, 3, 5, 7, 8, 11], bpm: 60, voice: 'sawtooth' },
-  lehistan: { root: 146.8, steps: [0, 2, 3, 5, 7, 9, 10], bpm: 80, voice: 'square' },
-  alman: { root: 130.8, steps: MINOR, bpm: 66, voice: 'sawtooth' },
-  fransa: { root: 146.8, steps: [0, 2, 4, 5, 7, 9, 11], bpm: 76, voice: 'triangle' },
-  ingiliz: { root: 155.6, steps: [0, 2, 4, 5, 7, 9, 10], bpm: 70, voice: 'square' },
-  arap: { root: 130.8, steps: HICAZ, bpm: 62, voice: 'triangle' },
-};
+const decks = new Map<string, Deck>();
+let playing: Deck | undefined;
+let calm = 0;
 
-let theme = THEMES.turk;
-let scale: number[] = [];
-const tune = (to: Theme) => {
-  theme = to;
-  // an octave and a half of the mode to wander in
-  scale = [0, 1].flatMap((octave) => to.steps.map((step) => to.root * 2 ** ((step + 12 * octave) / 12))).slice(0, 11);
-};
-tune(theme);
-
-export const setLeader = (leader: KingdomId): void => tune(THEMES[leader] ?? THEMES.turk);
-
-let timer: ReturnType<typeof setInterval> | undefined;
-let beat = 0;
-let nextAt = 0;
-let step = 4;
-
-function runMusic(on: boolean): void {
-  if (!on) {
-    clearInterval(timer);
-    timer = undefined;
-    return;
+function deck(file: string): Deck {
+  let found = decks.get(file);
+  if (found) return found;
+  const element = new Audio(`/sounds/${file}`);
+  const gain = ready().createGain();
+  gain.gain.value = 0;
+  ready().createMediaElementSource(element).connect(gain).connect(music);
+  if (file === BATTLE) {
+    element.loop = true;
+    element.ontimeupdate = () => {
+      if (element.currentTime > BATTLE_LOOP) element.currentTime = 0;
+    };
+  } else {
+    // the two quiet tunes take turns
+    element.onended = () => {
+      calm++;
+      runMusic();
+    };
   }
-  if (timer) return;
-  nextAt = ready().currentTime + 0.1;
-  timer = setInterval(() => {
-    const audio = ready();
-    // a tab left asleep must not wake to a heap of old notes
-    if (nextAt < audio.currentTime) nextAt = audio.currentTime + 0.05;
-    while (nextAt < audio.currentTime + 0.5) {
-      compose(nextAt, beat++);
-      nextAt += 60 / theme.bpm;
-    }
-  }, 120);
+  decks.set(file, (found = { element, gain, level: LEVELS[file] ?? 0.5 }));
+  return found;
 }
 
-/** Phrases of eight beats: a held ground note, a soft drum, and a plucked line that wanders and rests. */
-function compose(at: number, n: number): void {
-  const beatLength = 60 / theme.bpm;
-  const inPhrase = n % 8;
-  const phrase = Math.floor(n / 8);
-  if (inPhrase === 0) {
-    const ground = (theme.root / 2) * [1, 1, 4 / 3, 3 / 2][phrase % 4]!;
-    for (const [ratio, level] of [[1, 0.16], [1.5, 0.07], [2, 0.05]] as const)
-      tone(music, at, ground * ratio, beatLength * 8.4, level, 'sawtooth', undefined, beatLength * 2, 420);
+/** Puts on the tune that fits, fading from the one before. */
+function runMusic(): void {
+  if (!context) return;
+  const next = musicVolume > 0 ? deck(atWar ? BATTLE : CALM[calm % CALM.length]!) : undefined;
+  const now = context.currentTime;
+  if (playing && playing !== next) {
+    const old = playing;
+    old.gain.gain.setTargetAtTime(0, now, 0.5);
+    setTimeout(() => {
+      if (playing !== old) old.element.pause();
+    }, 2500);
   }
-  if (inPhrase % 4 === 0) drum(music, at, 0.22);
-  else if (inPhrase % 4 === 3) drum(music, at + beatLength / 2, 0.1);
-  // every other phrase the tune is silent: room for the game's own sounds and the host
-  if (phrase % 4 === 3) return;
-  for (const half of [0, beatLength / 2]) {
-    if (Math.random() < (half ? 0.65 : 0.3)) continue;
-    step = Math.max(0, Math.min(scale.length - 1, step + Math.floor(Math.random() * 5) - 2));
-    if (inPhrase === 7) step = 0; // every phrase comes home
-    const pitch = scale[step]! * 2;
-    const soft = theme.voice === 'triangle';
-    tone(music, at + half, pitch, 0.9, soft ? 0.12 : 0.06, theme.voice, undefined, 0.006, soft ? undefined : 1500);
-    tone(music, at + half, pitch * 2, 0.3, 0.025, 'sine', undefined, 0.004);
+  if (next && playing !== next) {
+    if (atWar) next.element.currentTime = 0;
+    next.gain.gain.setTargetAtTime(next.level, now, 0.8);
   }
+  playing = next;
+  if (next && (next.element.paused || next.element.ended)) void next.element.play().catch(() => {});
 }

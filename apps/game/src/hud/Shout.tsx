@@ -29,7 +29,7 @@ export function Shout() {
       clearTimeout(hide);
       hide = setTimeout(() => setCheer(undefined), fx.ms);
       // game sounds stay off in the panel's preview and for web watchers
-      if (!PREVIEW && !live.snapshot?.spectator) sound.roar();
+      if (!PREVIEW && !live.snapshot?.spectator) sound.celebrate(fx.coins);
       if (!fx.audio || PREVIEW) return;
       voice?.pause();
       voice = new Audio(fx.audio);

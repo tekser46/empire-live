@@ -232,3 +232,9 @@
 - [x] Kazanç sekmesi (tahmini tutarlar, düzenlenebilir oranlar, yalnız gerçek hediyeler)
 - [x] Testler: motor 136, sunucu 22, ekran 9
 - [ ] Ücretli spiker bağırışı gerçek OpenAI sesiyle dinlenmedi
+
+## 2026-12-14 — Kayıtlı sesler
+- [x] OpenGameArt'tan müzik ve savaş/kutlama sesleri indirildi (kullanıcı onayı; CC0 + tezahürat CC BY 4.0)
+- [x] Sakin ve savaş müziği, boru, top, kılıç, asker uğultusu, hediye kademesine göre tezahürat ve havai fişek
+- [x] Deneme sunucusunda hediye ve kuşatmayla çaldıkları ölçüldü
+- [ ] Seslerin kulakla dinlenip seviye ayarı (kullanıcı)

@@ -348,7 +348,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   </ul>
 </section>
 </main>
-<footer>Empire Live’daki devletler kurgusal bir oyun evrenine aittir. Kurallar oyunun güncel sürümünden üretilmiştir.</footer>
+<footer>Empire Live’daki devletler kurgusal bir oyun evrenine aittir. Kurallar oyunun güncel sürümünden üretilmiştir.<br>Sesler: tezahürat Gregor Quendel (CC BY 4.0); müzik ve efektler RandomMind, Eldritch Grim, rubberduck, StarNinjas (CC0), OpenGameArt.org.</footer>
 <script>
 const DATA = ${JSON.stringify(data)};
 const num = (v) => Math.round(v).toLocaleString('tr-TR');

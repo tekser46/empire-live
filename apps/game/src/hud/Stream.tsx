@@ -113,6 +113,8 @@ export function Finale() {
         </p>
       )}
       <p className="bye">Takip et, sıradaki savaşı kaçırma. İyi geceler!</p>
+      {/* the licence of the cheering asks for its maker's name */}
+      <p className="credit">Tezahürat sesleri: Gregor Quendel (CC BY 4.0)</p>
     </div>
   );
 }

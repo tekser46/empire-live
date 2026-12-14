@@ -64,8 +64,11 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   seçer, yer yoksa çizilmez (`apps/game/src/scene/posts.ts`). Taş rıhtım (`quay.ts`) yalnız sığmayan yerlerde:
   Londra, birkaç ada ve liman kalesi
 - Yayın akışı: TikTok yerleşimi ve kamera alanı (`hud.css` `.safe`, `.cam-*`), yayının kahramanları ve sayaçları
-  (`apps/server/src/session.ts`, `data/yayin.json`), yayın sonu ekranı, savaş saati (`setWarHour`), oyun içinde
-  üretilen sesler ve müzik (`apps/game/src/sound.ts`, kayıt kullanılmaz); ayarlar panelde
+  (`apps/server/src/session.ts`, `data/yayin.json`), yayın sonu ekranı, savaş saati (`setWarHour`); ayarlar panelde
+- Sesler (`apps/game/src/sound.ts`): müzik (sakin iki parça sırayla, kuşatmada savaş müziği), boru, top, kılıç,
+  asker uğultusu, havai fişek ve tezahürat **kayıttır** (`assets/sounds/`, CC0; tezahürat CC BY 4.0 — Gregor
+  Quendel'in adı kurallar sayfası ve yayın sonu ekranında kalmalı, bkz. `assets/sounds/CREDITS.md`). Boru öttürme,
+  sikke ve davul kodla üretilir. Yeni ses yalnız ticari kullanıma açık lisansla ve kullanıcı onayıyla eklenir
 - Ekran adresine `?onizleme` eklenirse oyun sesleri çalmaz (panel önizlemesi böyle açar)
 - TikTok yerleşimi gerçek bir yayın görüntüsünden ölçüldü: okunacak her şey y 360–1200, x 96–984 içinde kalır
   (üstte profil ve rozetler, altta sohbet, yanlarda kırpma). `?tiktok` örtülen yerleri gri kutuyla çizer
