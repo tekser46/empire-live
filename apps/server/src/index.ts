@@ -1,0 +1,319 @@
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { dirname, extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JsonFileStore } from '@empire/database';
+import { GameEngine, type EngineState } from '@empire/game-engine';
+import { SERVER_PORT, WEATHERS, type AdminState, type GiftRow, type LogEntry, type UnitStats, type Weather } from '@empire/shared';
+import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
+import { Server, type Socket } from 'socket.io';
+import { ollamaWriter, startHost } from './host';
+import { createOpenAiVoice, openAiWriter } from './openai';
+import { rulesPage } from './rules-page';
+import { createVoice, silent } from './voice';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+await readEnv(join(root, '.env'));
+
+const port = Number(process.env.SERVER_PORT) || SERVER_PORT;
+const host = process.env.SERVER_HOST || '127.0.0.1';
+const logFile = join(root, 'logs', 'server.log');
+const startedAt = Date.now();
+const logs: LogEntry[] = [];
+
+function log(level: LogEntry['level'], source: string, message: string): void {
+  const entry = { ts: Date.now(), level, source, message };
+  logs.unshift(entry);
+  logs.length = Math.min(logs.length, 200);
+  const line = `${new Date(entry.ts).toISOString()} ${level.toUpperCase()} [${source}] ${message}`;
+  console.log(line);
+  void appendFile(logFile, `${line}\n`).catch(() => {});
+}
+await mkdir(dirname(logFile), { recursive: true });
+
+// ---- game -------------------------------------------------------------------
+
+const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
+const store = new JsonFileStore<EngineState>(stateFile);
+/** what the panel switches, kept beside the save */
+type Settings = { aiVoice: boolean; gifts?: GiftRow[]; units?: UnitStats };
+const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
+const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
+let saved: EngineState | undefined;
+try {
+  saved = await store.load();
+} catch (error) {
+  log('error', 'kayıt', (error as Error).message);
+}
+// Windows' own voice is free; with an OpenAI key the paid, natural voice takes over
+const openAiKey = process.env.OPENAI_API_KEY || '';
+const logVoice = (level: LogEntry['level'], message: string) => log(level, 'ses', message);
+const windowsVoice =
+  process.env.TTS === '0' ? silent : createVoice(join(root, 'apps', 'server', 'voice.ps1'), process.env.TTS_LANGUAGE || 'tr', logVoice);
+const voice =
+  openAiKey && process.env.TTS !== '0'
+    ? createOpenAiVoice({
+        key: openAiKey,
+        model: process.env.OPENAI_SPEECH_MODEL || 'gpt-live-1.1',
+        voice: process.env.OPENAI_VOICE || 'ash',
+        dailyChars: Number(process.env.OPENAI_DAILY_CHARS) || 60_000,
+        log: logVoice,
+        fallback: windowsVoice,
+      })
+    : windowsVoice;
+let aiHost: ReturnType<typeof startHost> | undefined;
+let speechId = 0;
+let engine = createEngine(saved);
+log('info', 'oyun', saved ? `Kayıt yüklendi: ${saved.players.length} oyuncu` : 'Yeni sezon başlatıldı');
+
+function createEngine(state?: EngineState): GameEngine {
+  const next = new GameEngine({ state, gifts: settings.gifts, units: settings.units });
+  next.onFx((fx) => {
+    io?.to('viewers').emit('fx', fx);
+    aiHost?.hear(fx);
+  });
+  return next;
+}
+
+let speed = 1;
+setInterval(() => {
+  try {
+    engine.tick(speed);
+  } catch (error) {
+    log('error', 'oyun', (error as Error).stack ?? String(error));
+  }
+}, 1000);
+setInterval(() => io.to('viewers').emit('snapshot', engine.snapshot()), 500);
+setInterval(() => void save(), 10_000);
+
+async function save(): Promise<void> {
+  try {
+    await store.save(engine.serialize());
+  } catch (error) {
+    log('error', 'kayıt', (error as Error).message);
+  }
+}
+
+// ---- live audience -------------------------------------------------------------
+
+const simulator = new Simulator((event) => engine.handle(event));
+const tiktok = new TikTokLiveAdapter(
+  {
+    onEvent: (event) => engine.handle(event),
+    onStatus: (status) => {
+      log('info', 'tiktok', `${status.state}${status.username ? ` @${status.username}` : ''}`);
+      io.to('admins').emit('admin:state', adminState());
+    },
+    onError: (message) => log('warn', 'tiktok', message),
+  },
+  { apiKey: process.env.EULER_API_KEY || undefined },
+);
+
+// ---- http: built frontends ----------------------------------------------------
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.glb': 'model/gltf-binary',
+  '.wasm': 'application/wasm',
+  '.bin': 'application/octet-stream',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+
+function serve(req: IncomingMessage, res: ServerResponse): void {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname === '/api/health') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
+    return;
+  }
+  // the players' rules, written afresh so that it always shows the gift table now in force
+  if (url.pathname === '/kurallar' || url.pathname === '/kurallar/') {
+    res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' });
+    res.end(rulesPage(engine.giftRows(), engine.unitStats()));
+    return;
+  }
+  if (url.pathname.startsWith('/tts/')) {
+    const spoken = voice.file(url.pathname.slice('/tts/'.length));
+    if (!spoken) return void res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': 'audio/wav' });
+    createReadStream(spoken).pipe(res);
+    return;
+  }
+  const admin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
+  if (url.pathname === '/admin') {
+    res.writeHead(301, { location: '/admin/' });
+    res.end();
+    return;
+  }
+  const base = join(root, 'apps', admin ? 'admin' : 'game', 'dist');
+  let path: string;
+  try {
+    path = normalize(join(base, decodeURIComponent(admin ? url.pathname.slice('/admin'.length) : url.pathname)));
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
+  if (path !== base && !path.startsWith(base + sep)) {
+    res.writeHead(403).end();
+    return;
+  }
+  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
+  if (!existsSync(path)) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Bulunamadı. Arayüzleri derlemek için: pnpm build');
+    return;
+  }
+  res.writeHead(200, { 'content-type': MIME[extname(path)] ?? 'application/octet-stream' });
+  createReadStream(path).pipe(res);
+}
+
+const httpServer = createServer(serve);
+
+// ---- sockets -------------------------------------------------------------------
+
+/** Only pages served from this machine may talk to the server. */
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+const io = new Server(httpServer, {
+  cors: { origin: LOCAL_ORIGIN },
+  allowRequest: (req, done) => done(null, !req.headers.origin || LOCAL_ORIGIN.test(req.headers.origin)),
+});
+
+function adminState(): AdminState {
+  return {
+    connection: tiktok.status(),
+    simulator: { auto: simulator.auto, rate: simulator.rate },
+    speed,
+    logs: logs.slice(0, 60),
+    uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+    memoryMb: Math.round(process.memoryUsage().rss / 1048576),
+    aiVoice: settings.aiVoice,
+    clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
+  };
+}
+
+setInterval(() => io.to('admins').emit('admin:state', adminState()), 2000);
+
+io.on('connection', (socket: Socket) => {
+  socket.join('viewers');
+  socket.emit('snapshot', engine.snapshot());
+
+  // The panel names itself in the handshake, so it is an admin before its first command arrives.
+  if (socket.handshake.auth?.role === 'admin') {
+    socket.join('admins');
+    socket.emit('admin:state', adminState());
+  }
+
+  const command = (name: string, run: (payload: any) => unknown) =>
+    socket.on(name, async (payload: unknown, ack?: (r: { ok: boolean; error?: string }) => void) => {
+      try {
+        if (!socket.rooms.has('admins')) throw new Error('Yetkisiz');
+        await run(payload ?? {});
+        ack?.({ ok: true });
+      } catch (error) {
+        log('warn', 'panel', `${name}: ${(error as Error).message}`);
+        ack?.({ ok: false, error: (error as Error).message });
+      }
+      io.to('admins').emit('admin:state', adminState());
+    });
+
+  command('admin:connect', async (p) => {
+    // returns at once; progress arrives through status updates
+    void tiktok.connect(String(p.username ?? '')).catch((e) => log('warn', 'tiktok', e.message));
+  });
+  command('admin:disconnect', () => tiktok.disconnect());
+  command('admin:voice', async (p) => {
+    settings.aiVoice = Boolean(p.on);
+    await settingsStore.save(settings);
+    log('info', 'ses', settings.aiVoice ? 'Yapay zekâ sesi açıldı' : 'Yapay zekâ sesi kapatıldı');
+  });
+  command('admin:gifts', async (p) => {
+    // without a table the standard gifts come back
+    if (p.gifts !== undefined && !Array.isArray(p.gifts)) throw new Error('Hediye tablosu okunamadı');
+    const rows = engine.setGifts(p.gifts);
+    settings.gifts = p.gifts === undefined ? undefined : rows;
+    await settingsStore.save(settings);
+    log('info', 'oyun', p.gifts === undefined ? 'Hediye tablosu varsayılana döndü' : 'Hediye tablosu değiştirildi');
+  });
+  command('admin:units', async (p) => {
+    // without figures the standard ones come back
+    if (p.units !== undefined && typeof p.units !== 'object') throw new Error('Asker güçleri okunamadı');
+    const stats = engine.setStats(p.units);
+    settings.units = p.units === undefined ? undefined : stats;
+    await settingsStore.save(settings);
+    log('info', 'oyun', p.units === undefined ? 'Asker güçleri varsayılana döndü' : 'Asker güçleri değiştirildi');
+  });
+  command('admin:sim', (p: SimRequest) => simulator.send(p));
+  command('admin:auto', (p) => simulator.setAuto(Boolean(p.on), Number(p.rate) || simulator.rate));
+  command('admin:speed', (p) => {
+    speed = Math.min(20, Math.max(1, Number(p.speed) || 1));
+  });
+  command('admin:weather', (p) => {
+    if (!WEATHERS.includes(p.weather as Weather)) throw new Error('Bilinmeyen hava durumu');
+    engine.setWeather(p.weather);
+  });
+  command('admin:endTournament', () => engine.endTournament());
+  command('admin:levelUp', (p) => engine.testLevelUp(p.kingdom));
+  command('admin:reset', async () => {
+    await store.save(engine.serialize());
+    const backup = new JsonFileStore<EngineState>(join(root, 'data', `backup-${Date.now()}.json`));
+    await backup.save(engine.serialize());
+    engine = createEngine();
+    log('info', 'oyun', 'Oyun sıfırlandı (yedek data/ klasöründe)');
+  });
+});
+
+// ---- the host -------------------------------------------------------------------
+
+if (process.env.AI_HOST !== '0') {
+  aiHost = startHost({
+    snapshot: () => engine.snapshot(),
+    publish: (text, audio, comment) => io.to('viewers').emit('fx', { kind: 'speech', id: --speechId, ts: Date.now(), text, audio, comment }),
+    voice,
+    muted: () => !settings.aiVoice,
+    log: (level, message) => log(level, 'sunucu-yz', message),
+    writer: openAiKey
+      ? openAiWriter(openAiKey, process.env.OPENAI_TEXT_MODEL || 'gpt-6-luna')
+      : process.env.OLLAMA_MODEL
+        ? ollamaWriter(process.env.OLLAMA_URL || 'http://127.0.0.1:11434', process.env.OLLAMA_MODEL)
+        : undefined,
+    audience: () => (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) > (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
+  });
+}
+
+// ---- lifecycle -----------------------------------------------------------------
+
+httpServer.on('error', (error: NodeJS.ErrnoException) => {
+  log('error', 'sunucu', error.code === 'EADDRINUSE' ? `${port} portu kullanımda` : error.message);
+  process.exit(1);
+});
+httpServer.listen(port, host, () => log('info', 'sunucu', `http://localhost:${port} dinleniyor`));
+
+if (process.env.TIKTOK_MODE === 'live' && process.env.TIKTOK_USERNAME) {
+  void tiktok.connect(process.env.TIKTOK_USERNAME).catch((e) => log('warn', 'tiktok', e.message));
+}
+if (process.env.SIM_AUTO === '1') simulator.setAuto(true, Number(process.env.SIM_RATE) || 2);
+
+process.on('uncaughtException', (error) => log('error', 'sunucu', error.stack ?? error.message));
+process.on('unhandledRejection', (reason) => log('error', 'sunucu', String(reason)));
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, async () => {
+    await save();
+    process.exit(0);
+  });
+}
+
+async function readEnv(path: string): Promise<void> {
+  try {
+    for (const line of (await readFile(path, 'utf8')).split(/\r?\n/)) {
+      const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+      if (match && process.env[match[1]] === undefined) process.env[match[1]] = match[2];
+    }
+  } catch {
+    /* no .env: defaults apply */
+  }
+}

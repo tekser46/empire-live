@@ -1,0 +1,115 @@
+# TASKS
+
+## Tamamlanan (2026-12-14)
+- [x] Geliştirme ortamı kontrolü; Blender MCP bağlantısı test modeliyle doğrulandı
+- [x] Monorepo iskeleti, ROADMAP.md, TASKS.md, CLAUDE.md, README.md
+- [x] `packages/shared`: devlet tanımları, olay tipleri, harita ölçüleri
+- [x] `packages/game-engine`: kaynaklar, inşaat, 7 seviye, güç, turnuva, günlük/sezon, ittifak, görev, moderasyon (10 test)
+- [x] `packages/tiktok-connector`: adaptör, yeniden bağlanma, tekrar filtresi, simülatör (6 test)
+- [x] `packages/database`: JSON dosya kaydı
+- [x] `apps/server`: Socket.io yayını, panel komutları, derlenmiş arayüzlerin sunulması
+- [x] Blender ile prosedürel modeller: 5 başkent, binalar, doğa, karakterler, aslan, arazi
+- [x] `apps/game`: 9:16 yayın ekranı, kamera yönetmeni, hava/gece-gündüz, hediye animasyonları, sıralama
+- [x] `apps/admin` ilk sürüm: TikTok bağlantısı, simülatör, devletler, hız/hava/turnuva/sıfırlama, kayıtlar, önizleme
+- [x] Simülatörle uçtan uca deneme (tarayıcıda), tip kontrolü, testler, üretim derlemesi
+
+## Sıradaki
+- [ ] Gerçek TikTok yayınıyla bağlantı testi (kullanıcının canlı yayını gerekli)
+- [ ] OBS Studio kurulumu (kullanıcı) ve OBS içinde deneme
+- [ ] TikTok arayüzünün kapattığı alanlara göre ekran yerleşimi (sohbet alt kısmı örter)
+- [ ] PostgreSQL + Prisma kaydı
+- [ ] Panel: oyuncular, moderasyon, hediye eşleştirme, ekonomi ayarları, yedekten dönme, performans
+- [ ] Panel parolası (sunucu dışarı açılacaksa zorunlu)
+- [ ] Yerel/ücretsiz TTS ile sesli anlatıcı; KU/AR/FA/DE metinleri
+- [ ] LOD, uzun süreli çalışma ve performans testi
+
+## 2026-12-14 — savaş, rütbe ve harita aşaması
+- [x] Kalıcı rütbeler, katılım akışı, taht devirme ve ekran afişi
+- [x] Birlik hediyeleri, 3D birlik modelleri, haraç, fetih, müttefik yardımı
+- [x] Devlete özgü unvan ve kademe adları; lider adları ve profil resimleri
+- [x] Harita: gerçek sınırlar, göller, ince nehirler; Eyyûbî sınırlı Kürdistan, Pers sınırlı İran; Mısır kaldırıldı
+- [x] Savaş kaybedene 7 gün dokunulmazlık; otomatik ticaret, nüfus ve gelir
+- [x] Senaryo taslağı: `docs/SENARYO.md`
+- [ ] Senaryo onayı ve büyüyen sınırlar
+- [ ] Cami, kilise, kule, gemiler, görkemli saray
+- [ ] Telifsiz müzik; simülatör ve panel güncellemesi; savaşın ekranda denenmesi
+- [x] Harita: sultanlığa kadar yalnız sınır çizgisi, sonra renk; anlaşılır kademe adları
+
+## 2026-12-14 — kaleler, seviye ve harita
+- [x] Türkçe spiker (OpenAI `gpt-live-1.1`), izleyici karşılama, "nasıl oynanır", savaş afişi
+- [x] Seviye puandan otomatik; jeton başına 10 puan
+- [x] 20 bin puanda kale, 2 bin puanda garnizon; 30 kaleden sonra genişleyen sınır
+- [x] Fetihte önce bütün kaleler; hediyeden 1/5 haraç; 50 bin puanda bağımsızlık
+- [x] 3 gün desteksiz devletin koruması kalkar
+- [x] Kale, pazar, kervansaray, çadır, iç kale ve surlu saray modelleri
+- [x] Harita: Edirne/Trakya, boğazlar, Ege kıyısı, doğal nehirler
+- [x] Avrupa ve kuzeye harita büyütme, yeni devletler
+- [x] İzleyicinin adını taşıyan beylik kalesi
+
+## 2026-12-14 — beylik, kuşatma, on devlet
+- [x] 500 jetonla izleyici beyliği; uzun kuşatma, spiker anlatımı, `savunma` / `saldır` / `geri çekil` (yalnız hükümdar)
+- [x] Savaş: kale haraca bağlanır; fetih: bir seferde tek kale; kuşatma sonrası 1 gün savaş yok
+- [x] Universe sonrası "asker 0" hatası; hediye standardı
+- [x] Devlet bir kez seçilir
+- [x] İşgal edilen payitaht sınıra taşınır / beylik olarak yeniden kurulur
+- [x] Büyütülmüş harita; tarihî şehir adlı kaleler; Türk payitahtı İstanbul
+- [x] Altı yeni devlet: Rus, Lehistan, Alman, Fransız, İngiliz, Emevî (Blender `realms.py`)
+- [x] Açılışta ve 30 saniyede bir ülke anlatımı; on devlete göre sıralama ve harita etiketleri
+- [x] Orduların denizden gemiyle geçmesi (savaş kadırgası modeli, dümen suyu, kıyı kuşatması)
+
+## 2026-12-14 — yeni denge
+- [x] 3 beğeni = 1 asker; gül 25 asker (bütün hediyeler aynı oranda)
+- [x] Seviye eşikleri yükseltildi (25 bin … 3 milyon puan)
+- [x] 5.000 puanda 1 garnizon, 10 garnizonda 1 kale, devlet başına en çok 30
+- [x] Her 500 jetonluk hediye gönderenin adıyla garnizon; 10'unda kendi kalesi
+- [x] Garnizon kampı görünümü (kule + çadırlar); çakışan harita etiketleri sırayla gösteriliyor
+
+## 2026-12-14 — ordugâh, büyük taarruz, savunma takviyesi
+- [x] `!ordugah <devlet>`: hedefin yakınına ordugâh, toplanma, `saldır` ile ya da 60 saniye sonra hücum
+- [x] Hedef kaleye öteki garnizonlardan kendiliğinden takviye yürüyüşü; kale dayanırsa askerler geri döner
+- [x] Büyük ordu karadan ve denizden iki koldan ilerler (görsel); ordugâh çadırları ve afişleri
+- [ ] Ekranda denenmedi: ordugâha müttefik katılımı ve ordugâhlı fetih (yalnız motor testleri geçti)
+
+## 2026-12-14 — savaş hesabı
+- [x] Her birime saldırı, savunma ve sur yıkma değeri
+- [x] Sur ayaktayken savunan iki kat (2'ye 1), yıkılınca 1,5; toplar suru hızlı yıkar
+- [x] Ekranda saldırı gücü, savunma gücü ve "sur ×2"; spiker kuşatma başında iki gücü söyler
+
+## 2026-12-14 — topçu
+- [x] Sur yıkılınca çarpışma bire bir (katsayı 1,5 yerine 1)
+- [x] Topçu gücü arttıkça surlar daha çabuk yıkılır, savaş daha çabuk biter (en az 20 sn)
+- [x] "Surlar yıkıldı" duyurusu ve savaş satırında yazısı
+
+## 2026-12-14 — kuşatma, teslim, halk, yayıncı ayarı
+- [x] Birim güçleri (süvari 2, tüfekli 3 kat; mızraklı atlıya karşı 4); hediye topu en çok 500
+- [x] 10 top = 1 gedik (5 sn), 100 gedikte sur yıkılır; kayıttaki toplar yeni ölçeğe çevrilir
+- [x] Devlet listesinde hükümdar, vezirler ve halk (panel)
+- [x] İnce kesik yol çizgileri; ordugâhta birlik türleri ayrı ve üç sütun halinde
+- [x] Kuşatma canlandırması: gemiden sırayla iniş, kuşatma, top atışı, ateş, yıkılan sur, göğüs göğüse çarpışma
+- [x] `teslim` komutu; düşen sarayın 1 gün yanması, toprağın renge geçmesi, yeni beyliğe 3 gün koruma
+- [x] Halk sayısı; halk biterse devlet dağılır; paylaşım 1 top getirir
+- [x] Ekranda hediye–asker rehberi ve komut listesi
+- [x] Panelde yapay zekâ sesini aç/kapa
+- [ ] Ülkeye özgü saray, kale, asker taslakları (`docs/tasarim/`): kullanıcı onayı bekliyor, oyuna eklenmedi
+- [ ] Ekranda denenmedi: `teslim` akışı ve toprağın kazanana geçmesi (motor testleri geçti)
+
+## 2026-12-14 — halk kuralı, kurallar sitesi, denge paneli
+- [x] Halk kendiliğinden azalmaz; yenilen kalenin halkı 5 dakikada 5 erir, bitince kale saldırana geçer;
+      5.000 üstünde her 3 kişiden 1 asker
+- [x] Kurallar sitesi (`/kurallar`): komutlar, asker güçleri, hediyeler, savaş, kale, halk, seviyeler
+- [x] Panelde hediye–birim tablosu, saldırı/savunma ve "kim kime karşı güçlü" tablosu; savaş bunları kullanır
+- [x] Panelde kaynak sütunları yerine asker dökümü
+- [ ] Ekranda denenmedi: haraçtaki kalenin eriyip el değiştirmesi (motor testleri geçti)
+
+## 2026-12-14 — devletlere özgü saray, kale ve asker
+- [x] 10 devletin sarayı, sınır kalesi, piyadesi, okçusu ve süvarisi (Emevî'de deve) oyuna eklendi
+- [x] Kale bayrağı her tasarımın direğinden dalgalanır; haraçta toplayanın bayrağı üstte
+- [x] Başkent muhafızları da kendi devletinin kıyafetini giyer
+- [x] Ekranda denendi: saraylar, kaleler, yürüyüş, iki kuşatma, haraca bağlanan kale
+- [ ] Zayıf bir bilgisayarda ve OBS ile birlikte akıcılık denenmedi
+
+## 2026-12-14 — seviye yapıları (taslak) ve mantık denetimi
+- [x] 10 devlet için 1–5. seviye yapıları modellendi, çizim sayfaları üretildi (`docs/tasarim/6_…`, `7_…`)
+- [ ] Kullanıcı onayı; onaydan sonra oyuna ekleme (GLB düğümleri ve `Kingdoms.tsx`)
+- [x] Oyun motoru mantık denetimi; bulgular `docs/KARSILASTIRMA.md` içinde
+- [ ] Bulunan hataların düzeltilmesi

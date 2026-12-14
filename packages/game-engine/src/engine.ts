@@ -1,0 +1,1397 @@
+import {
+  BUILDING_NAMES,
+  KINGDOMS,
+  KINGDOM_IDS,
+  KINGDOM_WORDS,
+  BEYLIK_COINS,
+  LEVEL_POINTS,
+  beylikName,
+  fortName,
+  isCastle,
+  MAX_LEVEL,
+  levelFor,
+  stageName,
+  kingdomTitle,
+  rulerTitle,
+  RANK_NAMES,
+  RESOURCE_KEYS,
+  UNIT_KINDS,
+  type GiftRow,
+  type UnitStats,
+  armyOf,
+  armyStrength,
+  type Army,
+  type Building,
+  type BuildingType,
+  type Commander,
+  type FeedItem,
+  type Fx,
+  type KingdomId,
+  type KingdomSnapshot,
+  type LiveEvent,
+  type LiveUser,
+  type PlayerSummary,
+  type Rank,
+  type Resources,
+  type Snapshot,
+  type TournamentType,
+  type Weather,
+} from '@empire/shared';
+import { TOURNAMENT_TITLES, lines, type Language } from './announcer';
+import { seatCourt } from './court';
+import { RateLimiter, fold, safeName } from './moderation';
+import * as R from './rules';
+import type { EngineState, Kingdom, Player } from './state';
+import { Warfare, castleCode, plainName, emptyArmy, wholeArmy, type CastleState, type DistributiveOmit, type Target, type WarHost } from './war';
+
+export type { EngineState, Player } from './state';
+
+export interface EngineOptions {
+  now?: () => number;
+  random?: () => number;
+  language?: Language;
+  state?: EngineState;
+  /** what each gift sends, when the panel has changed it */
+  gifts?: unknown;
+  /** attack and defence of each kind of soldier, when the panel has changed them */
+  units?: unknown;
+}
+
+const TOURNAMENT_ORDER: TournamentType[] = ['trade', 'construction', 'gathering', 'technology'];
+
+export const playerLevel = (xp: number): number => Math.floor(Math.sqrt(xp / 40)) + 1;
+
+/** Saves from before a state left the game: its members choose again, the rest forgets it. */
+function dropRetiredStates(state: EngineState): void {
+  const exists = (id: KingdomId | undefined): id is KingdomId => Boolean(id && KINGDOM_IDS.includes(id));
+  state.kingdoms = state.kingdoms.filter((k) => exists(k.id));
+  state.castles = state.castles.filter((c) => exists(c.kingdom));
+  state.wars = state.wars.filter((w) => exists(w.attacker) && exists(w.target) && (!w.support || exists(w.support)));
+  state.alliances = state.alliances.filter((a) => exists(a.a) && exists(a.b));
+  for (const k of state.kingdoms) {
+    if (k.target && !exists(k.target.kingdom)) k.target = undefined;
+    if (k.overlord && !exists(k.overlord)) {
+      k.overlord = undefined;
+      k.annexed = false;
+    }
+  }
+  for (const p of state.players) {
+    if (!p.kingdom || exists(p.kingdom)) continue;
+    p.kingdom = undefined;
+    p.citizen = false;
+    p.castle = undefined;
+  }
+  for (const id of Object.keys(state.courts ?? {}) as KingdomId[]) if (!exists(id)) delete state.courts[id];
+}
+
+/** "Nasıl oynanıyor?" and its cousins, after diacritics are folded away. */
+const ASKS_HOW = /nasil (oyna|katil|oluyor bu)|oyun(u)? nasil|ne yapacag|ne yapmaliy|nasil (asker|kral|hukumdar)|kurallar(i)? (ne|nedir)|how (do|can|to) (i |we )?(play|join)/;
+
+export class GameEngine {
+  private readonly now: () => number;
+  private readonly random: () => number;
+  private readonly lang: Language;
+  private state: EngineState;
+  private readonly players = new Map<string, Player>();
+  private readonly listeners = new Set<(fx: Fx) => void>();
+  private feed: FeedItem[] = [];
+  private cooldowns = new Map<string, number>();
+  private readonly likeLimiter = new RateLimiter(R.LIKES_PER_MINUTE_CAP, 60_000);
+  private readonly chatLimiter = new RateLimiter(5, 10_000);
+  private likeRemainder = new Map<string, number>();
+  /** likes still short of a soldier */
+  private likeLeft = new Map<string, number>();
+  /** when anybody last liked: the sign that the broadcast is alive */
+  private allianceVotes = new Map<string, Map<string, number>>();
+  private quest: { kingdom: KingdomId; contributors: Set<string>; endsAt: number } | null = null;
+  private nextQuestCheck: number;
+  private weather: { current: Weather; until: number; forced: boolean };
+  private readonly startedAt: number;
+  private leader?: KingdomId;
+  private readonly war: Warfare;
+  private nextTip = 0;
+  private tips = 0;
+  /** viewers who arrived since the last welcome */
+  private newcomers: string[] = [];
+  private nextGreeting = 0;
+
+  /** states a loaded save did not have yet */
+  private arrived: KingdomId[] = [];
+
+  private gifts: GiftRow[];
+  private stats: UnitStats;
+
+  constructor(options: EngineOptions = {}) {
+    this.gifts = R.giftTable(options.gifts);
+    this.stats = R.unitStats(options.units);
+    this.now = options.now ?? Date.now;
+    this.random = options.random ?? Math.random;
+    this.lang = options.language ?? 'tr';
+    this.state = options.state ? structuredClone(options.state) : this.freshState();
+    this.migrate(this.state);
+    for (const p of this.state.players) this.players.set(p.id, p);
+    this.war = new Warfare(this.warHost());
+    this.war.resite(this.arrived);
+    const t = this.now();
+    this.startedAt = t;
+    this.nextQuestCheck = t + R.QUEST_CHECK_MS;
+    this.nextTip = t + 8_000;
+    this.weather = { current: 'clear', until: t + 120_000, forced: false };
+    if (this.state.tournament.endsAt <= t) this.startTournament(this.state.tournament.type);
+  }
+
+  onFx(listener: (fx: Fx) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  // ---- input --------------------------------------------------------------
+
+  handle(event: LiveEvent): void {
+    const t = this.now();
+    const seenBefore = this.players.get(event.user.userId)?.lastSeen;
+    const player = this.touch(event.user, t);
+    if (seenBefore === undefined) this.newcomers.push(player.nickname);
+    if (event.type === 'join' || (seenBefore !== undefined && t - seenBefore > R.ARRIVAL_AFTER_MS)) this.greetCourt(player, t);
+    if (seenBefore === undefined && !player.kingdom && event.type !== 'gift') {
+      const choosing = event.type === 'comment' && parseKingdom(fold(event.text.trim()).replace(/^!/, ''));
+      if (!choosing && this.ready('welcome', 15_000, t))
+        this.card(player, `Hoş geldin ${player.nickname}!`, [`Ülkeni yaz (bir kez seçilir): ${KINGDOM_WORDS}`, 'Sonra ❤️ beğen, 🌹 gül at']);
+    }
+    switch (event.type) {
+      case 'comment':
+        this.onComment(player, event.text, t);
+        break;
+      case 'like':
+        this.onLike(player, event.count, t);
+        break;
+      case 'gift':
+        this.onGift(player, event.giftName, event.coins, event.count, t);
+        break;
+      case 'follow':
+        if (!player.followed) {
+          player.followed = true;
+          this.grant(player, 25);
+          this.achieve(player, 'Destekçi');
+          if (player.citizen) this.kingdom(player.kingdom!).population += 3;
+          this.log(`${player.nickname} yayını takip etti`, player.kingdom);
+        }
+        break;
+      case 'share':
+        if (this.ready(`share:${player.id}`, 10 * 60_000, t)) {
+          this.grant(player, 15);
+          if (player.kingdom) {
+            this.enlist(player, t);
+            this.kingdom(player.kingdom).trade += 1;
+            this.support(player.kingdom);
+            this.earn(player.kingdom, R.POINTS.share);
+            this.attract(player.kingdom, R.FOLK_SHARE);
+            this.war.recruit(player.kingdom, armyOf({ soldier: R.SHARE_SOLDIERS, cannon: R.SHARE_CANNONS }), player.castle, false);
+          }
+          this.log(`${player.nickname} yayını paylaştı`, player.kingdom);
+        }
+        break;
+      case 'join':
+        break;
+    }
+  }
+
+  private onGift(player: Player, giftName: string, coins: number, count: number, t: number): void {
+    // a gift without a kingdom is not wasted: the sender joins the smallest one
+    player.kingdom ??= this.smallestKingdom();
+    this.enlist(player, t);
+    const id = player.kingdom;
+    player.gifts += count;
+    player.coins += coins * count;
+    player.coinsAt = t;
+    const own = this.war.principality(player.id);
+    if (!own || !isCastle(own.garrisons)) player.beylikCoins += coins * count || 0;
+    this.grant(player, Math.min(50, Math.max(5, coins * count)));
+    const effect = R.giftEffect(giftName, coins);
+    this.emit({ kind: 'gift', effect, giftName: giftName.slice(0, 40), count, user: this.publicUser(player), kingdom: id });
+
+    this.reseat(id, t);
+
+    const each = R.giftTroops(giftName, coins, this.gifts);
+    const troops = armyOf(Object.fromEntries(UNIT_KINDS.map((unit) => [unit, each[unit] * count])));
+    // a gift reported without a price must not poison the score
+    let points = (coins * count || 0) * R.POINTS.perCoin;
+    const overlord = this.kingdom(id).overlord;
+    // a conquered state hands over a fifth of every gift; otherwise each castle under tribute sends
+    // its own share. Soldiers and points go alike.
+    const dues = overlord ? [{ to: overlord, share: R.GIFT_TRIBUTE }] : this.war.levies(id);
+    const whole = { troops: armyOf(troops), points };
+    for (const due of dues) {
+      const share = armyOf(Object.fromEntries(UNIT_KINDS.map((unit) => [unit, Math.floor(whole.troops[unit] * due.share)])));
+      for (const unit of UNIT_KINDS) troops[unit] -= share[unit];
+      const cut = Math.floor(whole.points * due.share);
+      points -= cut;
+      this.log(lines(this.lang).giftTribute(player.nickname, this.title(id), this.title(due.to), Math.round(due.share * 100)), due.to);
+      this.earn(due.to, cut);
+      this.war.recruit(due.to, share, undefined, false);
+    }
+    this.support(id);
+    this.attract(id, R.FOLK_GIFT);
+    this.earn(id, points);
+    // before the soldiers march in, so that the new castle gets its share of them
+    this.foundBeylik(player, id, t);
+    this.war.recruit(id, troops, player.castle, true);
+    if (effect === 'universe') this.war.charge(player, id);
+    else this.focus(id, 3);
+  }
+
+  /** Every BEYLIK_COINS of a viewer's gifts raise a garrison in their name; ten make it their castle. */
+  private foundBeylik(player: Player, id: KingdomId, t: number): void {
+    const before = this.war.principality(player.id)?.garrisons;
+    if (before !== undefined && isCastle(before)) return;
+    let post: CastleState | undefined;
+    while (player.beylikCoins >= BEYLIK_COINS) {
+      const next = this.war.found(id, player.id);
+      if (!next) {
+        player.beylikCoins = BEYLIK_COINS;
+        break;
+      }
+      post = next;
+      player.beylikCoins -= BEYLIK_COINS;
+    }
+    if (!post) {
+      if (this.ready(`beylik-near:${player.id}`, 5 * 60_000, t) && this.ready('beylik-near', 30_000, t)) this.beylikProgress(player);
+      return;
+    }
+    const complete = isCastle(post.garrisons);
+    if (complete) player.beylikCoins = 0;
+    this.achieve(player, 'Bey');
+    // the stream hears of a new post and of a finished castle; the steps between are the viewer's card
+    if (!complete && before !== undefined) return this.beylikProgress(player);
+    const say = lines(this.lang);
+    this.announce((complete ? say.beylik : say.garrison)(player.nickname, this.title(id)), id);
+    this.emit({ kind: 'castle', kingdom: id, code: castleCode(post), x: post.x, z: post.z, garrisons: post.garrisons, bey: this.publicUser(player) });
+  }
+
+  private beylikProgress(player: Player): void {
+    const own = this.war.principality(player.id);
+    const more = `${BEYLIK_COINS - player.beylikCoins} jetonluk hediye daha`;
+    this.card(
+      player,
+      own ? beylikName(player.nickname, own.kingdom) : 'Beylik yolunda',
+      own
+        ? [
+            `${fortName(castleCode(own), own.garrisons)}: ${own.garrisons}/10 garnizon. ${more}: bir garnizon daha.`,
+            `Askerlerin oraya gitsin istersen “${castleCode(own)}” yaz.`,
+          ]
+        : [`${more}: adına bir garnizon kurulur.`],
+    );
+  }
+
+  private onComment(player: Player, raw: string, t: number): void {
+    const text = fold(raw.trim());
+    if (ASKS_HOW.test(text)) {
+      if (this.chatLimiter.allow(player.id, t) && this.ready('how', 40_000, t))
+        this.emit({ kind: 'help', user: this.publicUser(player) });
+      return;
+    }
+    // a castle is picked by naming its town: "ankara", "Ankara kalesi" or "!kale ankara"
+    const town = plainName(text).replace(/^kale /, '').replace(/ (kale(si)?|garnizonu?)$/, '');
+    if (/^!kale\s/.test(text) || (player.kingdom && this.war.castle(player.kingdom, town))) {
+      if (this.chatLimiter.allow(player.id, t)) this.war.selectCastle(player, town);
+      return;
+    }
+    // in the heat of a siege "savunma" and "saldır" are written without the "!"
+    if (/^(savunma|savun|saldir|takviye)!*$/.test(text)) {
+      if (!this.chatLimiter.allow(player.id, t)) return;
+      if (text.startsWith('sav')) return this.war.defend(player, player.kingdom ? this.rankTitle(player) : '');
+      return this.war.attack(player);
+    }
+    if (/^(geri ?cekil|geri cekilin)!*$/.test(text)) {
+      if (this.chatLimiter.allow(player.id, t)) this.war.orderRetreat(player);
+      return;
+    }
+    // "teslim", "!teslim ankara": the ruler spares the army before a bigger state's conquest
+    const yielding = text.match(/^!?teslim\b(.*)$/);
+    if (yielding) {
+      const town = plainName(yielding[1]!).replace(/^(ol|oluyorum|ediyorum)\b ?/, '').replace(/ ?(kale(si)?|garnizonu?)$/, '');
+      if (this.chatLimiter.allow(player.id, t)) this.war.surrender(player, town || undefined);
+      return;
+    }
+    // "!ordugah irak", "ordugah kur irak": a war camp before a big offensive
+    const camp = text.match(/^!?ordugah(?:i)?(?: +kur)?(?: +!?(\S+))?$/);
+    if (camp) {
+      if (!this.chatLimiter.allow(player.id, t)) return;
+      const aimed = player.kingdom && this.kingdom(player.kingdom).target;
+      const target = this.parseTarget(camp[1] ?? '') ?? (aimed ? { kingdom: aimed.kingdom } : undefined);
+      if (target) return this.war.camp(player, target);
+      if (this.ready(`target-help:${player.id}`, 30_000, t)) this.card(player, 'Ordugâh', ['!ordugah <devlet>']);
+      return;
+    }
+    // a state can be picked by just naming it
+    const named = parseKingdom(text);
+    if (!text.startsWith('!') && !named) return;
+    if (!this.chatLimiter.allow(player.id, t)) return;
+    if (named) return this.chooseKingdom(player, named, t);
+    const [command, argument = ''] = text.split(/\s+/);
+    const word = command.slice(1);
+
+    const joinable = parseKingdom(word);
+    if (joinable) return this.chooseKingdom(player, joinable, t);
+
+    switch (word) {
+      case 'insaat':
+      case 'ticaret':
+      case 'savunma':
+        // for the court of a state under attack, "!savunma" sends help
+        if (word === 'savunma' && this.war.answersSiege(player))
+          return this.war.defend(player, this.rankTitle(player));
+        return this.contribute(player, word, t);
+      // "!savaş irak" and "!hedef irak" are the same order
+      case 'savas':
+      case 'hedef': {
+        const target = this.parseTarget(argument);
+        if (target) return this.war.setTarget(player, target);
+        if (this.ready(`target-help:${player.id}`, 30_000, t)) this.card(player, 'Hedef', ['!savaş <devlet>']);
+        return;
+      }
+      case 'saldir':
+        return this.war.attack(player);
+      case 'fetih': {
+        const target = this.parseTarget(argument) ?? (player.kingdom && this.kingdom(player.kingdom).target);
+        if (target) return this.war.setTarget(player, { ...target, conquest: true });
+        if (this.ready(`target-help:${player.id}`, 30_000, t)) this.card(player, 'Fetih harekâtı', ['!fetih <devlet>']);
+        return;
+      }
+      case 'destek':
+        return this.war.requestHelp(player);
+      case 'katil':
+        return this.war.joinAlly(player);
+      case 'savun':
+        return this.war.defend(player, player.kingdom ? this.rankTitle(player) : '', argument.replace(/^!/, '') || undefined);
+      case 'geri':
+      case 'gericekil':
+        return this.war.orderRetreat(player);
+      case 'ittifak':
+        return this.voteAlliance(player, argument.replace(/^!/, ''), t);
+      case 'profil':
+        return this.showProfile(player, t);
+      case 'beylik':
+        if (this.ready(`beylik:${player.id}`, 20_000, t)) this.beylikProgress(player);
+        return;
+      case 'siralamam':
+        return this.showRank(player, t);
+      case 'yardim':
+        if (this.ready('help', 15_000, t))
+          this.emit({
+            kind: 'card',
+            title: 'Nasıl oynanır?',
+            lines: [
+              'Ülkeni yaz (türk, iran…), beğen: halk ol, gül at: asker ol',
+              'Katkı ver: !insaat !ticaret !savunma',
+              'Kale: kodunu yaz (K1), beğen ve paylaş: asker',
+              `${BEYLIK_COINS} jetonluk hediye: kendi beyliğin · !beylik`,
+              'Hükümdar: !savaş <devlet> · !fetih <devlet> · !geri',
+              'Büyük taarruz: !ordugah <devlet>, ordu toplanınca “saldır”',
+              'Kuşatmada: hükümdar ve vezir "savunma" ya da "saldır" yazsın',
+              'Hükümdar orduyu "geri çekil" ile döndürür',
+              'Büyük devlet fethe gelirse hükümdar: !teslim',
+              'Müttefik: !destek, !katıl',
+              '!ittifak <devlet> · !profil · !siralamam',
+            ],
+          });
+    }
+  }
+
+  /** Step one: naming a state. Step two, joining its people, happens with a like (see enlist). */
+  private chooseKingdom(player: Player, kingdom: KingdomId, t: number): void {
+    const old = player.kingdom;
+    if (old === kingdom) {
+      player.chosen = true;
+      if (!player.citizen && this.ready(`join-hint:${player.id}`, 30_000, t))
+        this.card(player, 'Halka katıl', [`${this.title(kingdom)} halkı olmak için beğen ❤️`]);
+      return;
+    }
+    // A state is chosen once. Someone who was only put in one (a gift sent before naming any) may
+    // still choose, unless they have risen there: a ruler never walks over to another state.
+    const risen = old && (this.state.courts[old]?.some((seat) => seat.id === player.id) || this.war.principality(player.id));
+    if (old && (player.chosen || risen)) {
+      if (this.ready(`switch:${player.id}`, 60_000, t))
+        this.card(player, 'Ülke bir kez seçilir', [`Sen ${this.title(old)} halkındansın; devlet değiştirilemez.`]);
+      return;
+    }
+    if (old) {
+      player.citizen = false;
+      player.coins = 0; // rank does not travel
+      player.castle = undefined;
+      player.beylikCoins = 0;
+    }
+    player.chosen = true;
+    player.kingdom = kingdom;
+    if (old) this.reseat(old, t);
+    this.card(player, `${player.nickname}: ${this.title(kingdom)}`, ['Halka katılmak için beğen ❤️', 'Asker olmak için gül at 🌹']);
+  }
+
+  private enlist(player: Player, t: number): void {
+    const kingdom = player.kingdom;
+    if (player.citizen || !kingdom) return;
+    const first = !player.achievements.includes('İlk Adım');
+    const weakest = this.smallestKingdom() === kingdom;
+    player.citizen = true;
+    this.attract(kingdom, R.FOLK_JOIN);
+    if (first) {
+      this.grant(player, weakest ? 30 : 20); // small balancing bonus
+      this.achieve(player, 'İlk Adım');
+      this.kingdom(kingdom).population += 4;
+    }
+    this.log(lines(this.lang).joined(player.nickname, this.title(kingdom)), kingdom);
+    this.card(player, `${player.nickname} halka katıldı!`, [this.title(kingdom), first && weakest ? 'Denge bonusu +10 XP' : 'Hoş geldin']);
+  }
+
+  // ---- the court ------------------------------------------------------------
+
+  private rank(player: Player): Rank {
+    const seat = player.kingdom && this.state.courts[player.kingdom]?.find((s) => s.id === player.id);
+    if (seat) return seat.rank;
+    if (!player.citizen) return 'guest';
+    return player.coins > 0 ? 'soldier' : 'people';
+  }
+
+  /** "Sultan", "Vezir", "Asker"… for a player in their state. */
+  private rankTitle(player: Player, rank: Rank = this.rank(player)): string {
+    if (rank === 'king' && player.kingdom) return rulerTitle(player.kingdom, this.kingdom(player.kingdom).level);
+    return RANK_NAMES[rank];
+  }
+
+  private seated(id: KingdomId, rank: Rank): Commander[] {
+    return (this.state.courts[id] ?? [])
+      .filter((s) => s.rank === rank)
+      .flatMap((s) => {
+        const p = this.players.get(s.id);
+        return p ? [{ id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl, coins: p.coins }] : [];
+      });
+  }
+
+  /** Re-seats a court after coins moved, and tells the realm who rose and who fell. */
+  private reseat(id: KingdomId, t: number): void {
+    const before = this.state.courts[id] ?? [];
+    const after = seatCourt(this.players.values(), id, before, t);
+    this.state.courts[id] = after;
+
+    const king = after[0] && this.players.get(after[0].id);
+    if (king && king.id !== before[0]?.id) {
+      const old = before[0] ? this.players.get(before[0].id) : undefined;
+      // a throne left empty by a defector is not a coup
+      const deposed = old && old.kingdom === id && old.coins > 0 ? old : undefined;
+      const title = this.rankTitle(king, 'king');
+      const k = this.kingdom(id);
+      if (!this.war.offensive(id)) k.target = undefined; // a new ruler picks their own enemies
+      this.announce(
+        deposed
+          ? lines(this.lang).coup(king.nickname, this.title(id), title, deposed.nickname)
+          : lines(this.lang).king(king.nickname, this.title(id), title),
+        id,
+      );
+      this.emit({ kind: 'throne', kingdom: id, user: this.publicUser(king), deposed: deposed && this.publicUser(deposed), title });
+      this.focus(id, 4);
+    }
+
+    for (const seat of after) {
+      if (seat.rank === 'king' || before.some((s) => s.id === seat.id && s.rank === seat.rank)) continue;
+      const player = this.players.get(seat.id);
+      if (!player || !this.ready(`rank-card:${seat.id}`, 60_000, t)) continue;
+      this.card(player, `${player.nickname}: ${RANK_NAMES[seat.rank]}`, [this.title(id), 'Ülkeyi savunmak için: !savun']);
+    }
+  }
+
+  /** Court members are announced when they return to the broadcast. */
+  private greetCourt(player: Player, t: number): void {
+    const rank = this.rank(player);
+    if (!player.kingdom || (rank !== 'king' && rank !== 'vizier' && rank !== 'serasker')) return;
+    if (!this.ready(`arrive:${player.id}`, R.ARRIVAL_AFTER_MS, t)) return;
+    this.announce(lines(this.lang).arrived(this.rankTitle(player, rank), player.nickname, this.title(player.kingdom)), player.kingdom, true);
+    this.focus(player.kingdom, 2);
+  }
+
+  private contribute(player: Player, what: 'insaat' | 'ticaret' | 'savunma', t: number): void {
+    if (!player.citizen) {
+      if (this.ready(`join-hint:${player.id}`, 30_000, t))
+        this.card(player, player.kingdom ? 'Önce halka katıl' : 'Önce ülkeni seç', [
+          player.kingdom ? `${this.title(player.kingdom)} halkı olmak için beğen ❤️` : `Yaz: ${KINGDOM_WORDS}`,
+        ]);
+      return;
+    }
+    if (!this.ready(`cmd:${player.id}`, R.COMMAND_COOLDOWN_MS, t)) return;
+    const k = this.kingdom(player.kingdom!);
+    if (what === 'insaat') {
+      const building = this.startBuilding(k);
+      if (building) this.log(`${player.nickname} ${BUILDING_NAMES[building.type]} inşaatı başlattı`, k.id);
+      else {
+        this.produce(k, { wood: 40, stone: 30 });
+        this.log(`${player.nickname} inşaat için malzeme taşıdı`, k.id);
+      }
+      player.builds += 1;
+      this.grant(player, 15);
+      if (player.builds >= 10) this.achieve(player, 'Usta Mimar');
+    } else if (what === 'ticaret') {
+      if (k.resources.food < 20) return;
+      k.resources.food -= 20;
+      this.produce(k, { gold: 40 });
+      k.trade += 1;
+      player.trades += 1;
+      this.grant(player, 10);
+      if (player.trades >= 10) this.achieve(player, 'Tüccar');
+      const ally = this.allyOf(k.id, t);
+      const others = KINGDOM_IDS.filter((id) => id !== k.id);
+      this.emit({ kind: 'caravan', from: k.id, to: ally ?? others[Math.floor(this.random() * others.length)] });
+      this.log(`${player.nickname} ticaret kervanı yola çıkardı`, k.id);
+    } else {
+      if (k.resources.stone < 30 || k.resources.iron < 10) return;
+      k.resources.stone -= 30;
+      k.resources.iron -= 10;
+      k.defense += 2;
+      player.defenses += 1;
+      this.grant(player, 10);
+      if (player.defenses >= 10) this.achieve(player, 'Muhafız');
+      this.log(`${player.nickname} surları güçlendirdi`, k.id);
+    }
+    this.questContribution(player, k.id);
+  }
+
+  private onLike(player: Player, count: number, t: number): void {
+    let accepted = 0;
+    for (let i = 0; i < Math.min(count, R.LIKES_PER_MINUTE_CAP); i++) if (this.likeLimiter.allow(player.id, t)) accepted++;
+    this.state.totalLikes += count;
+    player.likes += count;
+    if (!player.kingdom) {
+      if (this.ready('choose-hint', 45_000, t))
+        this.emit({ kind: 'card', title: 'Beğenin boşa gitmesin', lines: [`Ülkeni yaz: ${KINGDOM_WORDS}`], user: this.publicUser(player) });
+      return;
+    }
+    this.enlist(player, t);
+    if (!accepted) return;
+    this.support(player.kingdom);
+    this.attract(player.kingdom, accepted * R.FOLK_PER_LIKE);
+    const pending = (this.likeLeft.get(player.id) ?? 0) + accepted;
+    const recruits = Math.floor(pending / R.LIKES_PER_SOLDIER);
+    this.likeLeft.set(player.id, pending % R.LIKES_PER_SOLDIER);
+    if (recruits) {
+      this.earn(player.kingdom, recruits * R.POINTS.perLikes);
+      this.war.recruit(player.kingdom, armyOf({ soldier: recruits }), player.castle, false);
+    }
+    const total = (this.likeRemainder.get(player.id) ?? 0) + accepted;
+    const packs = Math.floor(total / 10);
+    this.likeRemainder.set(player.id, total % 10);
+    if (!packs) return;
+    this.grant(player, packs);
+    this.produce(this.kingdom(player.kingdom), { food: 5 * packs, gold: 3 * packs });
+  }
+
+  private voteAlliance(player: Player, target: string, t: number): void {
+    const mine = player.citizen ? player.kingdom : undefined;
+    const other = KINGDOM_IDS.find((k) => k === target);
+    if (!mine || !other || other === mine) {
+      if (this.ready(`ally-help:${player.id}`, 30_000, t))
+        this.card(player, 'İttifak', ['Önce devletini seç, sonra: !ittifak <devlet>']);
+      return;
+    }
+    if (this.allyOf(mine, t) || this.allyOf(other, t)) return;
+    const key = `${mine}>${other}`;
+    const votes = this.allianceVotes.get(key) ?? new Map<string, number>();
+    // a ruler's word counts for the whole state
+    const weight = this.rank(player) === 'king' ? R.ALLIANCE_VOTES : 1;
+    for (let i = 0; i < weight; i++) votes.set(i ? `${player.id}#${i}` : player.id, t);
+    this.allianceVotes.set(key, votes);
+    const count = (k: string) => [...(this.allianceVotes.get(k)?.values() ?? [])].filter((at) => t - at < R.ALLIANCE_VOTE_MS).length;
+    const forward = count(key);
+    const backward = count(`${other}>${mine}`);
+    if (forward >= R.ALLIANCE_VOTES && backward >= R.ALLIANCE_VOTES) {
+      this.state.alliances.push({ a: mine, b: other, endsAt: t + R.ALLIANCE_MS });
+      this.allianceVotes.delete(key);
+      this.allianceVotes.delete(`${other}>${mine}`);
+      this.announce(lines(this.lang).alliance(this.title(mine), this.title(other)), mine);
+      this.emit({ kind: 'caravan', from: mine, to: other });
+      this.emit({ kind: 'caravan', from: other, to: mine });
+    } else {
+      this.log(`İttifak oyu: ${KINGDOMS[mine].short} → ${KINGDOMS[other].short} (${forward}/${R.ALLIANCE_VOTES}, karşı taraf ${backward}/${R.ALLIANCE_VOTES})`, mine);
+    }
+  }
+
+  private showProfile(player: Player, t: number): void {
+    if (!this.ready(`profile:${player.id}`, 30_000, t)) return;
+    this.card(player, player.nickname, [
+      player.kingdom ? this.title(player.kingdom) : 'Henüz devlet seçmedi',
+      `Rütbe: ${this.rankTitle(player)} · Seviye ${playerLevel(player.xp)} · ${Math.floor(player.xp)} XP`,
+      `İnşaat ${player.builds} · Ticaret ${player.trades} · Savunma ${player.defenses}`,
+      player.achievements.slice(-3).join(' · ') || 'Henüz başarı yok',
+    ]);
+  }
+
+  private showRank(player: Player, t: number): void {
+    if (!this.ready(`rank:${player.id}`, 30_000, t)) return;
+    const all = [...this.players.values()].sort((a, b) => b.xp - a.xp);
+    const overall = all.indexOf(player) + 1;
+    const out = [`Genel sıra: ${overall} / ${all.length}`];
+    if (player.kingdom) {
+      const own = all.filter((p) => p.kingdom === player.kingdom);
+      out.push(`${KINGDOMS[player.kingdom].short} içinde: ${own.indexOf(player) + 1} / ${own.length}`);
+    }
+    this.card(player, `${player.nickname} · sıralama`, out);
+  }
+
+  // ---- simulation --------------------------------------------------------
+
+  /** Advance the world by `dt` seconds of game time. */
+  tick(dt = 1): void {
+    const t = this.now();
+    for (const k of this.state.kingdoms) {
+      this.tickKingdom(k, dt, t);
+      this.prosper(k, dt);
+      this.grow(k);
+    }
+    this.state.alliances = this.state.alliances.filter((a) => a.endsAt > t);
+    this.war.tick(dt);
+    this.tickQuest(t);
+    if (t >= this.state.tournament.endsAt) this.finishTournament();
+    this.tickCalendar(t);
+    if (t >= this.weather.until) this.rollWeather(t);
+    this.checkLeader();
+    this.tickTips(t);
+    this.tickGreetings(t);
+  }
+
+  /** Newcomers are welcomed together, not one by one. */
+  private tickGreetings(t: number): void {
+    if (!this.newcomers.length || t < this.nextGreeting) return;
+    this.nextGreeting = t + 40_000;
+    const names = this.newcomers.filter((name) => name !== 'Gizli Yurttaş').slice(-3);
+    this.emit({ kind: 'greet', names, count: this.newcomers.length });
+    this.newcomers = [];
+  }
+
+  /** Viewers' support: levels, castles and garrison camps follow at once. */
+  /** A state's own viewers have stood by it: it keeps its protection. */
+  private support(id: KingdomId): void {
+    const k = this.kingdom(id);
+    k.supportedAt = this.now();
+    k.forsaken = false;
+  }
+
+  /** People gather to a state. Past a certain size some of the newcomers take up arms. */
+  private attract(id: KingdomId, people: number): void {
+    const k = this.kingdom(id);
+    k.folk = (k.folk ?? R.FOLK_START) + people;
+    this.war.feed(id, people);
+    const due = Math.floor((k.folk - R.FOLK_CIVILIANS) / R.FOLK_PER_SOLDIER) - (k.conscripts ?? 0);
+    if (due <= 0) return;
+    if (!k.conscripts) this.announce(lines(this.lang).conscripted(this.title(id)), id);
+    k.conscripts = (k.conscripts ?? 0) + due;
+    this.war.recruit(id, armyOf({ soldier: due }), undefined, false);
+  }
+
+  private earn(id: KingdomId, points: number): void {
+    const k = this.kingdom(id);
+    k.points += points;
+    this.grow(k);
+  }
+
+  private grow(k: Kingdom): void {
+    const level = levelFor(k.points);
+    if (level > k.level) this.advance(k, level);
+    const built = this.war.build(k.id);
+    if (built.length) this.announceCastles(k.id, built);
+  }
+
+  private announceCastles(id: KingdomId, built: CastleState[]): void {
+    const say = lines(this.lang);
+    const total = this.war.castlesOf(id).filter((c) => isCastle(c.garrisons)).length;
+    const last = built[built.length - 1];
+    this.announce(built.length === 1 ? say.castle(this.title(id), total) : say.castles(this.title(id), built.length, total), id);
+    this.emit({ kind: 'castle', kingdom: id, code: castleCode(last), x: last.x, z: last.z });
+  }
+
+  /** Now and then the narrator says what a newcomer could do right now. */
+  private tickTips(t: number): void {
+    if (t < this.nextTip) return;
+    this.nextTip = t + 150_000;
+    const say = lines(this.lang);
+    const { kingdoms, season } = this.state;
+    if (season.day === 1 && kingdoms.every((k) => k.level === 1) && this.tips === 0) {
+      this.tips++;
+      return this.announce(say.opening());
+    }
+    const vacant = kingdoms.find((k) => !this.state.courts[k.id]?.length);
+    const rising = kingdoms.find((k) => k.level < MAX_LEVEL && k.points >= LEVEL_POINTS[k.level] * 0.8);
+    const options = [
+      say.howTo(),
+      vacant && say.vacant(this.title(vacant.id)),
+      rising && say.rising(this.title(rising.id)),
+      kingdoms.some((k) => k.level < R.WAR_LEVEL) ? say.sheltered() : undefined,
+    ].filter((text): text is string => Boolean(text));
+    this.announce(options[this.tips++ % options.length]);
+  }
+
+  /** Trade, people and income grow on their own, faster the more developed the state is. */
+  private prosper(k: Kingdom, dt: number): void {
+    const step = (k.level * dt) / 60;
+    const trade = R.PROSPERITY.trade * step;
+    k.population += R.PROSPERITY.population * step;
+    k.trade += trade;
+    // automatic growth does not count towards the trade tournament
+    if (this.state.tournament.type === 'trade') this.state.tournament.base[k.id] += trade;
+
+    const income = R.PROSPERITY.gold * step + R.PROSPERITY.goldPerTrade * k.trade * (dt / 60);
+    const overlord = k.overlord && this.kingdom(k.overlord);
+    const tax = overlord ? income * R.TRIBUTE_SHARE : 0;
+    k.resources.gold = Math.min(99_999, k.resources.gold + income - tax);
+    if (overlord) overlord.resources.gold = Math.min(99_999, overlord.resources.gold + tax);
+  }
+
+  private tickKingdom(k: Kingdom, dt: number, t: number): void {
+    const count = (type: BuildingType) => k.buildings.filter((b) => b.type === type && b.progress >= 1).length;
+    const boost = t < k.boostUntil ? 1.5 : 1;
+    const crowd = 1 + Math.sqrt(Math.min(50, this.members(k.id, t).active)) * 0.07;
+    const m = (1 + k.technology * 0.02) * crowd * boost * dt;
+    const allied = this.allyOf(k.id, t) ? 1.1 : 1;
+
+    this.produce(k, {
+      gold: (0.5 + k.trade * 0.02 + count('market') * 0.8) * m * allied,
+      wood: (0.8 + count('lumber') * 1.1) * m,
+      stone: (0.6 + count('quarry') * 0.9) * m,
+      iron: (0.25 + count('mine') * 0.55) * m,
+      food: (1.0 + count('farm') * 1.4) * m,
+    });
+    k.resources.food = Math.max(0, k.resources.food - k.population * 0.004 * dt);
+
+    const capacity = 80 + count('house') * 28 + k.level * 30;
+    if (k.resources.food > 0 && k.population < capacity) k.population = Math.min(capacity, k.population + 0.25 * m);
+    k.technology += count('academy') * 0.006 * m;
+
+    for (const b of k.buildings) {
+      if (b.progress >= 1) continue;
+      b.progress = Math.min(1, b.progress + dt / R.BUILD_SECONDS[b.type]);
+      if (b.progress >= 1) this.completeBuilding(k, b);
+    }
+
+    if (t >= k.nextAutoBuild) {
+      k.nextAutoBuild = t + (R.AUTO_BUILD_SECONDS * 1000 * (0.75 + this.random() * 0.5));
+      this.startBuilding(k);
+    }
+  }
+
+  private advance(k: Kingdom, level: number): void {
+    const before = this.title(k.id);
+    k.level = level;
+    this.emit({ kind: 'levelup', kingdom: k.id, level });
+    this.focus(k.id, 4);
+    this.announce(lines(this.lang).levelUp(this.title(k.id), stageName(k.id, level)), k.id);
+    const after = this.title(k.id);
+    if (after !== before) {
+      this.announce(lines(this.lang).rank(before, after), k.id);
+      this.emit({ kind: 'celebrate', kingdom: k.id, title: 'Yeni unvan' });
+    }
+  }
+
+  /** Test tool for the admin panel: gives a state exactly the points of its next level. */
+  testLevelUp(id: KingdomId): void {
+    const k = this.kingdom(id);
+    if (!k) throw new Error('Bilinmeyen devlet');
+    if (k.level >= MAX_LEVEL) return;
+    // the missing buildings start as construction sites, so the build animation can be watched
+    while (k.buildings.length < Math.min(R.MAX_BUILDINGS, R.TEST_LEVEL_BUILDINGS[k.level])) {
+      const slot = k.buildings.length;
+      k.buildings.push({ id: this.state.nextId++, type: R.BUILD_PLAN[slot % R.BUILD_PLAN.length], slot, progress: 0.05 });
+    }
+    this.earn(id, Math.max(0, LEVEL_POINTS[k.level] - k.points));
+  }
+
+  private startBuilding(k: Kingdom): Building | undefined {
+    if (k.buildings.length >= R.MAX_BUILDINGS) return;
+    if (k.buildings.filter((b) => b.progress < 1).length >= R.MAX_PARALLEL_BUILDS) return;
+    // follow the plan, but fall through to the first thing we can afford
+    const offset = k.buildings.length;
+    for (let i = 0; i < R.BUILD_PLAN.length; i++) {
+      const type = R.BUILD_PLAN[(offset + i) % R.BUILD_PLAN.length];
+      const scale = 1 + k.buildings.filter((b) => b.type === type).length * 0.12;
+      const cost = Object.entries(R.COSTS[type]) as [keyof Resources, number][];
+      if (cost.every(([key, value]) => k.resources[key] >= value * scale)) {
+        for (const [key, value] of cost) k.resources[key] -= value * scale;
+        const building: Building = { id: this.state.nextId++, type, slot: k.buildings.length, progress: 0 };
+        k.buildings.push(building);
+        return building;
+      }
+    }
+  }
+
+  private completeBuilding(k: Kingdom, b: Building): void {
+    k.built += 1;
+    if (b.type === 'market') k.trade += 4;
+    if (b.type === 'tower') k.defense += 5;
+    if (b.type === 'academy') k.technology += 1;
+    if (b.type === 'market' || b.type === 'academy') {
+      this.announce(lines(this.lang).built(this.title(k.id), BUILDING_NAMES[b.type]), k.id, true);
+      this.focus(k.id, 1);
+    } else {
+      this.log(lines(this.lang).built(this.title(k.id), BUILDING_NAMES[b.type]), k.id);
+    }
+  }
+
+  private produce(k: Kingdom, amounts: Partial<Resources>): void {
+    const overlord = k.overlord && this.kingdom(k.overlord);
+    for (const key of RESOURCE_KEYS) {
+      const value = amounts[key];
+      if (!value) continue;
+      const tax = overlord ? value * R.TRIBUTE_SHARE : 0;
+      k.resources[key] = Math.min(99_999, k.resources[key] + value - tax);
+      if (overlord) overlord.resources[key] = Math.min(99_999, overlord.resources[key] + tax);
+      k.gathered += value;
+    }
+  }
+
+  /** The ranking score ("güç"): what the viewers have given. */
+  private power(k: Kingdom): number {
+    return Math.round(k.points);
+  }
+
+  private checkLeader(): void {
+    const ranked = [...this.state.kingdoms].sort((a, b) => this.power(b) - this.power(a));
+    const [first, second] = ranked;
+    this.leader ??= first.id;
+    if (this.power(first) - this.power(second) < 25) return; // avoid flapping
+    if (this.leader && this.leader !== first.id) {
+      this.announce(lines(this.lang).leader(this.title(first.id)), first.id);
+      this.focus(first.id, 2);
+    }
+    this.leader = first.id;
+  }
+
+  // ---- competition ---------------------------------------------------------
+
+  private metric(k: Kingdom, type: TournamentType): number {
+    switch (type) {
+      case 'trade': return k.trade;
+      case 'construction': return k.built;
+      case 'gathering': return k.gathered;
+      case 'technology': return k.technology;
+    }
+  }
+
+  private startTournament(type: TournamentType): void {
+    const base = {} as Record<KingdomId, number>;
+    for (const k of this.state.kingdoms) base[k.id] = this.metric(k, type);
+    this.state.tournament = { type, endsAt: this.now() + R.TOURNAMENT_MS, base };
+  }
+
+  private tournamentScores(): Record<KingdomId, number> {
+    const { type, base } = this.state.tournament;
+    const out = {} as Record<KingdomId, number>;
+    for (const k of this.state.kingdoms) {
+      const delta = this.metric(k, type) - base[k.id];
+      out[k.id] = Math.round((type === 'technology' ? delta * 100 : delta) * 1);
+    }
+    return out;
+  }
+
+  private finishTournament(): void {
+    const scores = this.tournamentScores();
+    const { type } = this.state.tournament;
+    const ranked = [...KINGDOM_IDS].sort((a, b) => scores[b] - scores[a]);
+    const winner = ranked[0];
+    if (scores[winner] > 0) {
+      const k = this.kingdom(winner);
+      k.quests += 1;
+      k.dayPoints += 3;
+      k.seasonPoints += 3;
+      this.kingdom(ranked[1]).dayPoints += 1;
+      this.kingdom(ranked[1]).seasonPoints += 1;
+      this.emit({ kind: 'celebrate', kingdom: winner, title: `${TOURNAMENT_TITLES[type]} şampiyonu` });
+      this.focus(winner, 5);
+      this.announce(lines(this.lang).tournamentWin(this.title(winner), TOURNAMENT_TITLES[type]), winner);
+    }
+    const next = TOURNAMENT_ORDER[(TOURNAMENT_ORDER.indexOf(type) + 1) % TOURNAMENT_ORDER.length];
+    this.startTournament(next);
+    this.log(lines(this.lang).tournamentStart(TOURNAMENT_TITLES[next]));
+  }
+
+  /** Admin / testing: end the current tournament now. */
+  endTournament(): void {
+    this.finishTournament();
+  }
+
+  private tickCalendar(t: number): void {
+    const season = this.state.season;
+    if (t - season.dayStartedAt < R.DAY_MS) return;
+    const champion = [...this.state.kingdoms].sort((a, b) => b.dayPoints - a.dayPoints || this.power(b) - this.power(a))[0];
+    champion.seasonPoints += 5;
+    this.announce(lines(this.lang).daily(this.title(champion.id)), champion.id);
+    this.emit({ kind: 'celebrate', kingdom: champion.id, title: 'Günün şampiyonu' });
+    for (const k of this.state.kingdoms) k.dayPoints = 0;
+    season.dayStartedAt = t;
+    season.day += 1;
+    if (season.day <= R.SEASON_DAYS) return;
+
+    const winner = [...this.state.kingdoms].sort((a, b) => b.seasonPoints - a.seasonPoints || this.power(b) - this.power(a))[0];
+    this.announce(lines(this.lang).season(this.title(winner.id)), winner.id);
+    this.emit({ kind: 'celebrate', kingdom: winner.id, title: `Sezon ${season.number} şampiyonu` });
+    this.state.kingdoms = this.freshState().kingdoms; // players keep XP and achievements
+    this.state.castles = [];
+    this.state.wars = [];
+    for (const p of this.players.values()) p.castle = undefined; // ranks outlive the season
+    this.state.alliances = [];
+    this.state.season = { number: season.number + 1, startedAt: t, dayStartedAt: t, day: 1 };
+    this.startTournament('trade');
+  }
+
+  private tickQuest(t: number): void {
+    if (this.quest && t >= this.quest.endsAt) this.quest = null;
+    if (this.quest || t < this.nextQuestCheck) return;
+    this.nextQuestCheck = t + R.QUEST_CHECK_MS;
+    const ranked = [...this.state.kingdoms].sort((a, b) => this.power(a) - this.power(b));
+    const [weakest, strongest] = [ranked[0], ranked[ranked.length - 1]];
+    if (this.power(weakest) < this.power(strongest) * R.QUEST_TRIGGER_RATIO) {
+      this.quest = { kingdom: weakest.id, contributors: new Set(), endsAt: t + R.QUEST_MS };
+      this.announce(lines(this.lang).quest(this.title(weakest.id)), weakest.id);
+    }
+  }
+
+  private questContribution(player: Player, kingdom: KingdomId): void {
+    const quest = this.quest;
+    if (!quest || quest.kingdom !== kingdom) return;
+    quest.contributors.add(player.id);
+    if (quest.contributors.size < R.QUEST_GOAL) return;
+    const k = this.kingdom(kingdom);
+    this.produce(k, { gold: 300, wood: 300, stone: 200, iron: 100, food: 300 });
+    k.boostUntil = this.now() + R.BOOST_MS;
+    k.quests += 1;
+    this.quest = null;
+    this.announce(lines(this.lang).questDone(this.title(kingdom)), kingdom, true);
+    this.emit({ kind: 'celebrate', kingdom, title: 'Toparlanma görevi tamamlandı' });
+  }
+
+  // ---- environment ---------------------------------------------------------
+
+  private rollWeather(t: number): void {
+    const roll = this.random();
+    const current: Weather = roll < 0.56 ? 'clear' : roll < 0.72 ? 'cloudy' : roll < 0.83 ? 'rain' : roll < 0.92 ? 'fog' : 'sandstorm';
+    const seconds = current === 'clear' || current === 'cloudy' ? 120 + this.random() * 90 : 40 + this.random() * 35;
+    this.weather = { current, until: t + seconds * 1000, forced: false };
+  }
+
+  setWeather(weather: Weather): void {
+    this.weather = { current: weather, until: this.now() + 90_000, forced: true };
+  }
+
+  // ---- players -------------------------------------------------------------
+
+  private touch(user: LiveUser, t: number): Player {
+    let player = this.players.get(user.userId);
+    if (!player) {
+      player = {
+        id: user.userId,
+        uniqueId: user.uniqueId,
+        nickname: safeName(user.nickname || user.uniqueId),
+        avatarUrl: user.avatarUrl,
+        xp: 0,
+        builds: 0,
+        trades: 0,
+        defenses: 0,
+        likes: 0,
+        gifts: 0,
+        citizen: false,
+        coins: 0,
+        coinsAt: 0,
+        beylikCoins: 0,
+        followed: false,
+        achievements: [],
+        firstSeen: t,
+        lastSeen: t,
+        chosen: false,
+      };
+      this.players.set(player.id, player);
+      this.state.players.push(player);
+    } else {
+      if (new Date(t).toDateString() !== new Date(player.lastSeen).toDateString()) {
+        this.achieve(player, 'Sadık Yurttaş');
+        this.card(player, `Tekrar hoş geldin ${player.nickname}!`, [
+          player.kingdom ? this.title(player.kingdom) : 'Devletini seç',
+          `Seviye ${playerLevel(player.xp)}`,
+        ]);
+      }
+      player.nickname = safeName(user.nickname || user.uniqueId);
+      player.avatarUrl = user.avatarUrl ?? player.avatarUrl;
+      player.lastSeen = t;
+    }
+    return player;
+  }
+
+  private grant(player: Player, xp: number): void {
+    const before = playerLevel(player.xp);
+    player.xp += xp;
+    const after = playerLevel(player.xp);
+    if (after > before && after % 5 === 0) this.log(`${player.nickname} ${after}. seviyeye ulaştı`, player.kingdom);
+  }
+
+  private achieve(player: Player, title: string): void {
+    if (player.achievements.includes(title)) return;
+    player.achievements.push(title);
+    this.log(`${player.nickname} "${title}" başarısını kazandı`, player.kingdom);
+  }
+
+  private members(kingdom: KingdomId, t: number): { total: number; active: number } {
+    let total = 0;
+    let active = 0;
+    for (const p of this.players.values()) {
+      if (p.kingdom !== kingdom || !p.citizen) continue;
+      total++;
+      if (t - p.lastSeen < R.ACTIVE_WINDOW_MS) active++;
+    }
+    return { total, active };
+  }
+
+  private smallestKingdom(): KingdomId {
+    const t = this.now();
+    const sizes = KINGDOM_IDS.map((id) => ({ id, ...this.members(id, t), power: this.power(this.kingdom(id)) }));
+    sizes.sort((a, b) => a.active - b.active || a.total - b.total || a.power - b.power);
+    return sizes[0].id;
+  }
+
+  // ---- helpers -------------------------------------------------------------
+
+  /** The state's name at its current rank. */
+  private title(id: KingdomId): string {
+    return kingdomTitle(id, this.kingdom(id).level);
+  }
+
+  private kingdom(id: KingdomId): Kingdom {
+    return this.state.kingdoms.find((k) => k.id === id)!;
+  }
+
+  private allyOf(id: KingdomId, t: number): KingdomId | undefined {
+    const found = this.state.alliances.find((a) => a.endsAt > t && (a.a === id || a.b === id));
+    return found && (found.a === id ? found.b : found.a);
+  }
+
+  private ready(key: string, ms: number, t: number): boolean {
+    if (t < (this.cooldowns.get(key) ?? 0)) return false;
+    this.cooldowns.set(key, t + ms);
+    if (this.cooldowns.size > 20_000) this.cooldowns.clear();
+    return true;
+  }
+
+  private publicUser(p: Player): LiveUser {
+    return { userId: p.id, uniqueId: p.uniqueId, nickname: p.nickname, avatarUrl: p.avatarUrl };
+  }
+
+  /** Saves from older versions of the game: empty armies, no castles, no points yet. */
+  private migrate(state: EngineState): void {
+    state.castles ??= [];
+    state.wars ??= [];
+    const old = state as EngineState & { garrisons?: { kingdom: KingdomId; army?: Army }[] };
+    dropRetiredStates(state);
+    // states that did not exist when the game was saved start as new principalities
+    KINGDOM_IDS.forEach((id, i) => {
+      if (state.kingdoms.some((k) => k.id === id)) return;
+      this.arrived.push(id);
+      state.kingdoms.push(this.freshKingdom(id, i));
+      state.tournament.base[id] = 10;
+      if (state.courts) state.courts[id] = seatCourt(state.players, id, [], this.now());
+    });
+    state.kingdoms.sort((a, b) => KINGDOM_IDS.indexOf(a.id) - KINGDOM_IDS.indexOf(b.id));
+    for (const k of state.kingdoms) {
+      k.army = upgradeArmy(k.army);
+      k.wallDamage ??= 0;
+      k.shieldUntil ??= 0;
+      k.annexed ??= false;
+      k.tributeUntil ??= 0;
+      k.helpUntil ??= 0;
+      if (k.folk === undefined && k.points > 0) k.folk = 1000;
+      if (k.target && 'garrison' in k.target) k.target = undefined;
+    }
+    for (const c of state.castles) {
+      c.army = upgradeArmy(c.army);
+      // a post has at least the garrison that founded it
+      c.garrisons = Math.max(1, c.garrisons);
+      if (c.tribute) {
+        c.tribute.folk ??= R.CASTLE_FOLK;
+        c.tribute.next ??= this.now() + R.CASTLE_FOLK_LOSS_MS;
+      }
+    }
+    // the old forts are gone: their soldiers come home, as do armies that marched by the old rules
+    for (const fort of old.garrisons ?? []) {
+      const k = state.kingdoms.find((other) => other.id === fort.kingdom);
+      if (!k) continue;
+      const army = upgradeArmy(fort.army);
+      for (const unit of UNIT_KINDS) k.army[unit] += army[unit];
+    }
+    delete old.garrisons;
+    state.wars = state.wars.filter((w) => {
+      w.army = upgradeArmy(w.army);
+      if (w.to) return true;
+      const k = state.kingdoms.find((other) => other.id === w.attacker);
+      if (k) for (const unit of UNIT_KINDS) k.army[unit] += w.army[unit];
+      return false;
+    });
+    for (const w of state.wars) for (const c of w.convoys ?? []) c.to ??= w.to;
+    // cannons became few and heavy: what was 75,000 to a gift is 500 now
+    if ((state.version ?? 1) < 2) {
+      const armies = [
+        ...state.kingdoms.map((k) => k.army),
+        ...state.castles.map((c) => c.army),
+        ...state.wars.flatMap((w) => [w.army, ...(w.convoys ?? []).map((c) => c.army)]),
+      ];
+      for (const army of armies) army.cannon = Math.ceil((army.cannon ?? 0) / 150);
+      for (const w of state.wars) {
+        w.initial = armyStrength(w.army);
+        w.peak = undefined;
+      }
+      state.version = 2;
+    }
+    for (const k of state.kingdoms) {
+      // a state that fought before points existed is credited with the army it has
+      const held = state.castles.filter((c) => c.kingdom === k.id).reduce((sum, c) => sum + armyStrength(c.army), 0);
+      k.points ??= Math.round(armyStrength(k.army) + held);
+      k.granted ??= { garrisons: 0 };
+      k.supportedAt ??= this.now();
+      k.level = levelFor(k.points);
+      const legacy = k as Kingdom & { growth?: number; levelClock?: number; lostReach?: number };
+      delete legacy.growth;
+      delete legacy.levelClock;
+      delete legacy.lostReach;
+    }
+    for (const p of state.players) {
+      p.coins ??= 0;
+      p.beylikCoins ??= 0;
+      // saves from before the choice became final: whoever has a state keeps it
+      p.chosen ??= Boolean(p.kingdom);
+      p.coinsAt ??= p.firstSeen;
+      p.citizen ??= Boolean(p.kingdom);
+      delete (p as Player & { garrison?: string }).garrison;
+    }
+    if (!state.courts) {
+      state.courts = {};
+      for (const id of KINGDOM_IDS) state.courts[id] = seatCourt(state.players, id, [], this.now());
+    }
+  }
+
+  private warHost(): WarHost {
+    return {
+      lang: this.lang,
+      stats: () => this.stats,
+      now: () => this.now(),
+      warState: () => this.state,
+      kingdom: (id) => this.kingdom(id),
+      court: (id) => this.state.courts[id] ?? [],
+      player: (id) => this.players.get(id),
+      nextId: () => this.state.nextId++,
+      allyOf: (id) => this.allyOf(id, this.now()),
+      publicUser: (p) => this.publicUser(p),
+      title: (id) => this.title(id),
+      emit: (fx) => this.emit(fx),
+      announce: (text, kingdom, minor) => this.announce(text, kingdom, minor),
+      log: (text, kingdom) => this.log(text, kingdom),
+      focus: (kingdom, priority) => this.focus(kingdom, priority),
+      card: (player, title, body) => this.card(player, title, body),
+      celebrate: (kingdom, title, points) => {
+        const k = this.kingdom(kingdom);
+        k.dayPoints += points;
+        k.seasonPoints += points;
+        this.emit({ kind: 'celebrate', kingdom, title });
+      },
+      ready: (key, ms) => this.ready(key, ms, this.now()),
+      beyLost: (bey, castle, winner) => {
+        const player = this.players.get(bey);
+        if (!player) return;
+        if (player.castle === castleCode(castle)) player.castle = undefined;
+        this.announce(lines(this.lang).beylikLost(beylikName(player.nickname, castle.kingdom), this.title(winner)), winner);
+      },
+    };
+  }
+
+  /** "kurdistan" or "!kurdistan". */
+  private parseTarget(argument: string): Target | undefined {
+    const kingdom = parseKingdom(argument.replace(/^!/, ''));
+    return kingdom && { kingdom };
+  }
+
+  private emit(fx: DistributiveOmit<Fx, 'id' | 'ts'>): void {
+    const full = { ...fx, id: this.state.nextId++, ts: this.now() } as Fx;
+    for (const listener of this.listeners) listener(full);
+  }
+
+  private card(player: Player, title: string, body: string[]): void {
+    this.emit({ kind: 'card', title, lines: body, user: this.publicUser(player), kingdom: player.kingdom });
+  }
+
+  private focus(kingdom: KingdomId, priority: number): void {
+    this.emit({ kind: 'focus', kingdom, priority });
+  }
+
+  private log(text: string, kingdom?: KingdomId): void {
+    this.feed.unshift({ id: this.state.nextId++, ts: this.now(), text, kingdom });
+    this.feed.length = Math.min(this.feed.length, 12);
+  }
+
+  private announce(text: string, kingdom?: KingdomId, minor?: boolean): void {
+    this.log(text, kingdom);
+    this.emit({ kind: 'announce', text, kingdom, minor });
+  }
+
+  private freshKingdom(id: KingdomId, i: number): Kingdom {
+    return {
+      id,
+      resources: { ...R.START },
+      population: 60,
+      technology: 1,
+      trade: 10,
+      defense: 10,
+      level: 1,
+      points: 0,
+      granted: { garrisons: 0 },
+      supportedAt: this.now(),
+      buildings: [],
+      seasonPoints: 0,
+      dayPoints: 0,
+      quests: 0,
+      gathered: 0,
+      built: 0,
+      boostUntil: 0,
+      nextAutoBuild: this.now() + 4000 + i * 3500,
+      army: emptyArmy(),
+      wallDamage: 0,
+      annexed: false,
+      tributeUntil: 0,
+      shieldUntil: 0,
+      helpUntil: 0,
+    };
+  }
+
+  private freshState(): EngineState {
+    const t = this.now();
+    const kingdoms: Kingdom[] = KINGDOM_IDS.map((id, i) => this.freshKingdom(id, i));
+    const base = Object.fromEntries(KINGDOM_IDS.map((id) => [id, 10])) as Record<KingdomId, number>;
+    return {
+      version: 2,
+      kingdoms,
+      players: [],
+      season: { number: 1, startedAt: t, dayStartedAt: t, day: 1 },
+      tournament: { type: 'trade', endsAt: t + R.TOURNAMENT_MS, base },
+      alliances: [],
+      courts: {},
+      castles: [],
+      wars: [],
+      lands: [],
+      totalLikes: 0,
+      nextId: 1,
+    };
+  }
+
+  // ---- output --------------------------------------------------------------
+
+  serialize(): EngineState {
+    return this.state;
+  }
+
+  getPlayer(id: string): Readonly<Player> | undefined {
+    return this.players.get(id);
+  }
+
+  /** The panel changes what gifts send; without a table they are the standard ones again. */
+  setGifts(rows?: unknown): GiftRow[] {
+    this.gifts = R.giftTable(rows);
+    return this.gifts;
+  }
+
+  giftRows(): GiftRow[] {
+    return this.gifts;
+  }
+
+  /** The panel changes how hard soldiers strike, at once, in the sieges under way too. */
+  setStats(input?: unknown): UnitStats {
+    this.stats = R.unitStats(input);
+    return this.stats;
+  }
+
+  unitStats(): UnitStats {
+    return this.stats;
+  }
+
+  snapshot(): Snapshot {
+    const t = this.now();
+    const kingdoms: KingdomSnapshot[] = this.state.kingdoms.map((k) => {
+      const m = this.members(k.id, t);
+      return {
+        id: k.id,
+        level: k.level,
+        power: this.power(k),
+        nextAt: LEVEL_POINTS[k.level],
+        soldiers: Math.round(this.war.totalStrength(k.id)),
+        members: m.total,
+        activeMembers: m.active,
+        resources: Object.fromEntries(RESOURCE_KEYS.map((key) => [key, Math.floor(k.resources[key])])) as Resources,
+        population: Math.floor(k.population),
+        technology: Math.floor(k.technology),
+        trade: Math.floor(k.trade),
+        defense: Math.floor(k.defense),
+        seasonPoints: k.seasonPoints,
+        boosted: t < k.boostUntil,
+        buildings: k.buildings.map((b) => ({ ...b })),
+        army: wholeArmy(k.army),
+        castles: this.war.castles(k.id),
+        king: this.seated(k.id, 'king')[0],
+        viziers: this.seated(k.id, 'vizier'),
+        serasker: this.seated(k.id, 'serasker')[0],
+        commanders: this.seated(k.id, 'commander'),
+        walls: Math.max(0, 1 - k.wallDamage / this.war.capitalWallMax(k)),
+        overlord: k.overlord,
+        annexed: k.annexed,
+        seat: k.seat,
+        landless: k.landless,
+        folk: Math.ceil(k.folk ?? 0),
+        ruin: k.ruin && { x: k.ruin.x, z: k.ruin.z, until: k.ruin.until },
+        city: this.war.cityOf(k.id),
+        abandoned: this.now() - k.supportedAt >= R.ABANDON_MS,
+        freeAt: k.freeAt,
+        tributeUntil: k.tributeUntil,
+        helpUntil: k.helpUntil,
+        shieldUntil: k.shieldUntil,
+        target: k.target,
+      };
+    });
+    const topPlayers: PlayerSummary[] = [...this.players.values()]
+      .filter((p) => p.xp > 0)
+      .sort((a, b) => b.xp - a.xp)
+      .slice(0, 5)
+      .map((p) => ({ id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl, kingdom: p.kingdom, level: playerLevel(p.xp), xp: Math.floor(p.xp) }));
+    const { season, tournament } = this.state;
+    return {
+      serverTime: t,
+      season: { number: season.number, day: season.day, days: R.SEASON_DAYS, dayEndsAt: season.dayStartedAt + R.DAY_MS },
+      tournament: { type: tournament.type, title: TOURNAMENT_TITLES[tournament.type], endsAt: tournament.endsAt, scores: this.tournamentScores() },
+      quest: this.quest && { kingdom: this.quest.kingdom, progress: this.quest.contributors.size, goal: R.QUEST_GOAL, endsAt: this.quest.endsAt },
+      alliances: this.state.alliances,
+      env: { timeOfDay: (0.36 + (t - this.startedAt) / R.DAY_CYCLE_MS) % 1, weather: this.weather.current },
+      kingdoms,
+      wars: this.war.snapshot(),
+      lands: this.war.lands().map(({ kingdom, x, z, radius }) => ({ kingdom, x, z, radius })),
+      gifts: this.gifts,
+      units: this.stats,
+      leader: this.leader ?? KINGDOM_IDS[0],
+      topPlayers,
+      feed: this.feed.slice(0, 6),
+      totals: { players: this.players.size, likes: this.state.totalLikes },
+    };
+  }
+}
+
+/** Saves from before unit types held only foot and horse. */
+function upgradeArmy(army: (Partial<Army> & { infantry?: number; cavalry?: number }) | undefined): Army {
+  const { infantry, ...rest } = army ?? {};
+  if (infantry === undefined) return armyOf(rest);
+  return armyOf({ soldier: infantry, heavy: rest.cavalry ?? 0 });
+}
+
+/** Words (already folded to plain letters) that name a state besides its own id. */
+const KINGDOM_ALIASES: Record<string, KingdomId> = {
+  turkiye: 'turk', turkler: 'turk', iraq: 'irak', kurd: 'kurdistan', kurtler: 'kurdistan',
+  ruslar: 'rus', rusya: 'rus', polonya: 'lehistan', lehler: 'lehistan', almanlar: 'alman', almanya: 'alman',
+  fransiz: 'fransa', fransizlar: 'fransa', ingilizler: 'ingiliz', ingiltere: 'ingiliz', araplar: 'arap', emevi: 'arap',
+};
+
+export function parseKingdom(word: string): KingdomId | undefined {
+  return KINGDOM_IDS.find((k) => k === word) ?? KINGDOM_ALIASES[word];
+}

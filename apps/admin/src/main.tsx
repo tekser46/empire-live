@@ -1,0 +1,300 @@
+import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, TROOP_GROUPS, UNIT_GIFTS, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminState, type Snapshot } from '@empire/shared';
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { io } from 'socket.io-client';
+import { GiftEditor, UnitEditor, type Send } from './balance';
+import './admin.css';
+
+const socket = io({ auth: { role: 'admin' } });
+const GIFTS = UNIT_GIFTS.map((g) => g.gift);
+const COMMANDS = ['!insaat', '!ticaret', '!savunma', '!savaş irak', '!savaş turk', '!fetih irak', '!savun', '!geri', '!destek', '!katil', '!profil', '!siralamam', '!yardim'];
+const STATES: Record<string, string> = { idle: 'Bağlı değil', connecting: 'Bağlanıyor…', connected: 'Bağlı', reconnecting: 'Yeniden deneniyor', error: 'Hata' };
+
+function useServer() {
+  const [admin, setAdmin] = useState<AdminState>();
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [online, setOnline] = useState(socket.connected);
+  useEffect(() => {
+    socket.on('connect', () => setOnline(true));
+    socket.on('disconnect', () => setOnline(false));
+    socket.on('admin:state', setAdmin);
+    socket.on('snapshot', setSnapshot);
+    setOnline(socket.connected);
+    return () => void socket.off();
+  }, []);
+  return { admin, snapshot, online };
+}
+
+function App() {
+  const { admin, snapshot, online } = useServer();
+  const [username, setUsername] = useState('');
+  const [viewer, setViewer] = useState('Ayşe');
+  const [comment, setComment] = useState('!turk');
+  const [error, setError] = useState('');
+
+  const send: Send = (event, payload = {}, done) =>
+    socket.emit(event, payload, (r: { ok: boolean; error?: string }) => {
+      setError(r.ok ? '' : (r.error ?? 'Hata'));
+      if (r.ok) done?.();
+    });
+  const sim = (type: string, extra: object = {}) => send('admin:sim', { type, user: viewer.trim() || undefined, ...extra });
+
+  const connection = admin?.connection;
+  const gameUrl = location.port === '5174' ? 'http://localhost:5173' : location.origin;
+  const rulesUrl = location.port === '5174' ? 'http://localhost:3001/kurallar' : '/kurallar';
+
+  return (
+    <div className="layout">
+      <header>
+        <h1>EMPIRE LIVE · Yönetim Paneli</h1>
+        <span className={`pill ${online ? 'ok' : 'bad'}`}>{online ? 'Sunucu çalışıyor' : 'Sunucu kapalı'}</span>
+        <a className="site" href={rulesUrl} target="_blank" rel="noreferrer">
+          Kurallar sitesi ↗
+        </a>
+        {admin && (
+          <span className="stats">
+            Çalışma {Math.floor(admin.uptimeSec / 60)} dk · Bellek {admin.memoryMb} MB · Ekran {admin.clients} · Oyuncu {snapshot?.totals.players ?? 0}
+          </span>
+        )}
+      </header>
+      {error && <div className="error">{error}</div>}
+
+      <fieldset className="controls" disabled={!online}>
+        <section>
+          <h2>Yapay zekâ spikeri</h2>
+          <p className={`status ${admin?.aiVoice ? 'connected' : 'idle'}`}>
+            {admin?.aiVoice ? 'Sesli anlatım açık' : 'Sesli anlatım kapalı: yayına kendi sesinizle girebilirsiniz'}
+          </p>
+          <button type="button" onClick={() => send('admin:voice', { on: !admin?.aiVoice })}>
+            {admin?.aiVoice ? 'Yapay zekâ sesini kapat' : 'Yapay zekâ sesini aç'}
+          </button>
+          <p className="note">Kapalıyken haberler yalnız ekrana yazılır; ses ve sohbet yorumu üretilmez, ücreti de oluşmaz.</p>
+        </section>
+
+        <section>
+          <h2>TikTok bağlantısı</h2>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send('admin:connect', { username });
+            }}
+          >
+            <input placeholder="@kullanici_adi" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <button disabled={!username.trim()}>Bağlan</button>
+            <button type="button" className="ghost" onClick={() => send('admin:disconnect')}>
+              Kes
+            </button>
+          </form>
+          <p className={`status ${connection?.state}`}>
+            {STATES[connection?.state ?? 'idle']}
+            {connection?.username && ` · @${connection.username}`}
+            {connection?.message && <small>{connection.message}</small>}
+          </p>
+          <p className="note">
+            Bağlantı resmi olmayan <code>tiktok-live-connector</code> ile yapılır; TikTok şartları otomatik erişimi yasaklar. Ayrıntı: docs/TIKTOK.md
+          </p>
+        </section>
+
+        <section>
+          <h2>Test simülatörü</h2>
+          <div className="buttons">
+            <button className={admin?.simulator.auto ? 'on' : ''} onClick={() => send('admin:auto', { on: !admin?.simulator.auto })}>
+              {admin?.simulator.auto ? '■ Otomatik izleyiciyi durdur' : '▶ Otomatik izleyici başlat'}
+            </button>
+            <label>
+              Olay/sn
+              <select value={admin?.simulator.rate ?? 2} onChange={(e) => send('admin:auto', { on: admin?.simulator.auto, rate: Number(e.target.value) })}>
+                {[0.5, 1, 2, 5, 10, 20].map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="block">
+            Test izleyicisi
+            <input value={viewer} onChange={(e) => setViewer(e.target.value)} placeholder="boşsa rastgele" />
+          </label>
+          <div className="buttons">
+            {KINGDOM_IDS.map((id) => (
+              <button key={id} style={{ background: KINGDOMS[id].color }} onClick={() => sim('comment', { text: KINGDOMS[id].command })}>
+                {KINGDOMS[id].command}
+              </button>
+            ))}
+          </div>
+          <div className="buttons">
+            {COMMANDS.map((c) => (
+              <button key={c} className="ghost" onClick={() => sim('comment', { text: c })}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sim('comment', { text: comment });
+            }}
+          >
+            <input value={comment} onChange={(e) => setComment(e.target.value)} />
+            <button>Yorum gönder</button>
+          </form>
+          <div className="buttons">
+            <button className="ghost" onClick={() => sim('like', { count: 30 })}>
+              ❤ 30 beğeni
+            </button>
+            <button className="ghost" onClick={() => sim('follow')}>
+              Takip
+            </button>
+            <button className="ghost" onClick={() => sim('share')}>
+              Paylaş
+            </button>
+            <button className="ghost" onClick={() => sim('join')}>
+              Katıl
+            </button>
+          </div>
+          <div className="buttons">
+            {GIFTS.map((g) => (
+              <button key={g} className="gift" onClick={() => sim('gift', { giftName: g })}>
+                🎁 {g}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h2>Devletler</h2>
+          <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Devlet</th>
+                <th>Hükümdar</th>
+                <th>Vezirler</th>
+                <th>Seviye</th>
+                <th>Puan</th>
+                <th>Sonraki seviye</th>
+                <th>Toplam ordu</th>
+                {TROOP_GROUPS.map((g) => (
+                  <th key={g.name}>
+                    {g.icon} {g.name}
+                  </th>
+                ))}
+                <th>Kale</th>
+                <th>Üye</th>
+                <th>Halk</th>
+                <th>Test</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snapshot?.kingdoms.map((k) => (
+                <tr key={k.id}>
+                  <td style={{ color: KINGDOMS[k.id].color }}>{KINGDOMS[k.id].short}</td>
+                  <td>
+                    {k.king ? (
+                      <>
+                        👑 {k.king.nickname} <small>({k.king.coins.toLocaleString('tr-TR')} jeton)</small>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td>
+                    {k.viziers.length
+                      ? k.viziers.map((v) => (
+                          <div key={v.id}>
+                            {v.nickname} <small>({v.coins.toLocaleString('tr-TR')} jeton)</small>
+                          </div>
+                        ))
+                      : '—'}
+                  </td>
+                  <td>{stageName(k.id, k.level)}</td>
+                  <td>{k.power.toLocaleString('tr-TR')}</td>
+                  <td>{k.nextAt?.toLocaleString('tr-TR') ?? '—'}</td>
+                  <td>
+                    {armyTotal(snapshot, k).toLocaleString('tr-TR')}
+                    {armyAway(snapshot, k.id) > 0 && <small> ({armyAway(snapshot, k.id).toLocaleString('tr-TR')} seferde)</small>}
+                  </td>
+                  {TROOP_GROUPS.map((g) => {
+                    const army = armyByKind(snapshot, k);
+                    return (
+                      <td key={g.name} title={troopsText(Object.fromEntries(g.units.map((unit) => [unit, army[unit]])))}>
+                        {inGroup(army, g.units).toLocaleString('tr-TR')}
+                      </td>
+                    );
+                  })}
+                  <td>{k.castles.filter((c) => isCastle(c.garrisons)).length}</td>
+                  <td>{k.members}</td>
+                  <td>{k.folk.toLocaleString('tr-TR')}</td>
+                  <td>
+                    <button className="ghost small" disabled={k.level >= MAX_LEVEL} onClick={() => send('admin:levelUp', { kingdom: k.id })}>
+                      ⬆ Seviye
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+          <div className="buttons">
+            <label>
+              Oyun hızı
+              <select value={admin?.speed ?? 1} onChange={(e) => send('admin:speed', { speed: Number(e.target.value) })}>
+                {[1, 3, 5, 10, 20].map((s) => (
+                  <option key={s} value={s}>
+                    {s}×
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Hava
+              <select value={snapshot?.env.weather ?? 'clear'} onChange={(e) => send('admin:weather', { weather: e.target.value })}>
+                {WEATHERS.map((w) => (
+                  <option key={w} value={w}>
+                    {{ clear: 'Açık', cloudy: 'Bulutlu', rain: 'Yağmur', fog: 'Sis', sandstorm: 'Kum fırtınası' }[w]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="ghost" onClick={() => send('admin:endTournament')}>
+              Turnuvayı şimdi bitir
+            </button>
+            <button
+              className="danger"
+              onClick={() => confirm('Tüm oyun sıfırlansın mı? Yedek alınacak.') && send('admin:reset')}
+            >
+              Oyunu sıfırla
+            </button>
+          </div>
+        </section>
+
+        {snapshot?.gifts && <GiftEditor gifts={snapshot.gifts} stats={snapshot.units} send={send} />}
+        {snapshot?.units && <UnitEditor stats={snapshot.units} send={send} />}
+
+        <section>
+          <h2>Kayıtlar</h2>
+          <div className="logs">
+            {admin?.logs.map((l, i) => (
+              <div key={i} className={l.level}>
+                <time>{new Date(l.ts).toLocaleTimeString('tr-TR')}</time> [{l.source}] {l.message}
+              </div>
+            ))}
+          </div>
+        </section>
+      </fieldset>
+
+      <aside>
+        <h2>Yayın önizlemesi</h2>
+        <div className="preview">
+          <iframe title="Yayın ekranı" src={gameUrl} />
+        </div>
+        <p className="note">
+          OBS Browser Source: <code>{gameUrl}</code> · 1080 × 1920
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

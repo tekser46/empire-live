@@ -1,0 +1,19 @@
+{
+  "name": "@empire/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@empire/database": "workspace:*",
+    "@empire/game-engine": "workspace:*",
+    "@empire/shared": "workspace:*",
+    "@empire/tiktok-connector": "workspace:*",
+    "socket.io": "^4.8.4"
+  }
+}

@@ -1,0 +1,738 @@
+/** 2D overlay: header, tournament clock, announcements, cards and the live leaderboard. */
+import {
+  BEYLIK_COINS,
+  beylikName,
+  fortName,
+  isCastle,
+  CASTLE_GARRISONS,
+  KINGDOMS,
+  KINGDOM_IDS,
+  UNITS,
+  UNIT_GIFTS,
+  TROOP_GROUPS,
+  inGroup,
+  troopsText,
+  WALL_BREACHES,
+  armyCount,
+  armyTotal,
+  armyStrength,
+  dative,
+  genitive,
+  kingdomTitle,
+  rulerTitle,
+  stageName,
+  type Commander,
+  type Fx,
+  type GiftRow,
+  type KingdomId,
+  type LiveUser,
+  type UnitKind,
+  type WarSnapshot,
+} from '@empire/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flagCanvas } from '../scene/flags';
+import { Avatar } from './Avatar';
+import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
+
+const number = (n: number) => n.toLocaleString('tr-TR');
+
+function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function useNow(): number {
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(serverNow()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** Shows items one after another for `ms` each. */
+function useQueue<T extends { id: number }>(pick: (fx: Fx) => T | null, ms: number): T | null {
+  const queue = useRef<T[]>([]);
+  const [current, setCurrent] = useState<T | null>(null);
+  useEffect(
+    () =>
+      onFx((fx) => {
+        const item = pick(fx);
+        if (!item) return;
+        queue.current = [...queue.current.slice(-5), item];
+        setCurrent((now) => now ?? queue.current.shift() ?? null);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!current) return;
+    const timer = setTimeout(() => setCurrent(queue.current.shift() ?? null), ms);
+    return () => clearTimeout(timer);
+  }, [current, ms]);
+  return current;
+}
+
+function Emblem({ id, width }: { id: KingdomId; width: number }) {
+  const src = useMemo(() => flagCanvas(id).toDataURL(), [id]);
+  return <img className="emblem" src={src} style={{ width, height: width * 0.625 }} alt="" />;
+}
+
+function Header() {
+  const now = useNow();
+  const season = useSnapshot((s) => s?.season);
+  const tournament = useSnapshot((s) => s?.tournament);
+  const weather = useSnapshot((s) => s?.env.weather);
+  const leader = tournament && [...KINGDOM_IDS].sort((a, b) => tournament.scores[b] - tournament.scores[a])[0];
+  const labels = { clear: '☀ Açık', cloudy: '☁ Bulutlu', rain: '🌧 Yağmur', fog: '🌫 Sis', sandstorm: '🌪 Kum fırtınası' };
+  return (
+    <header>
+      <div className="side">
+        <small>SEZON {season?.number ?? 1}</small>
+        <strong>
+          Gün {season?.day ?? 1}/{season?.days ?? 7}
+        </strong>
+        <span>{weather ? labels[weather] : ''}</span>
+      </div>
+      <div className="logo">
+        <h1>EMPIRE LIVE</h1>
+        <p>RISE OF NATIONS</p>
+      </div>
+      <div className="side right">
+        <small>{tournament?.title ?? 'Turnuva'}</small>
+        <strong className="timer">{tournament ? clock(tournament.endsAt - now) : '--:--'}</strong>
+        <span>
+          {leader && tournament!.scores[leader] > 0 ? (
+            <>
+              <i style={{ background: KINGDOMS[leader].color }} /> {KINGDOMS[leader].short} önde
+            </>
+          ) : (
+            'Yarış başladı'
+          )}
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function Banners() {
+  const now = useNow();
+  const announce = useQueue((fx) => (fx.kind === 'announce' ? fx : fx.kind === 'celebrate' ? { id: fx.id, text: `🏆 ${KINGDOMS[fx.kingdom].short}: ${fx.title}`, kingdom: fx.kingdom } : null), 4500);
+  const quest = useSnapshot((s) => s?.quest);
+  const card = useQueue((fx) => (fx.kind === 'card' ? fx : null), 4200);
+  return (
+    <div className="banners">
+      <WarBoard />
+      {announce && (
+        <div key={announce.id} className="announce" style={{ borderColor: announce.kingdom ? KINGDOMS[announce.kingdom].color : '#f2c14e' }}>
+          <span>📜</span> {announce.text}
+        </div>
+      )}
+      {quest && (
+        <div className="quest" style={{ borderColor: KINGDOMS[quest.kingdom].color }}>
+          Toparlanma görevi · <b>{KINGDOMS[quest.kingdom].short}</b> · {quest.progress}/{quest.goal} katkı · {clock(quest.endsAt - now)}
+        </div>
+      )}
+      {card && (
+        <div key={card.id} className="card" style={{ borderColor: card.kingdom ? KINGDOMS[card.kingdom].color : '#f2c14e' }}>
+          {card.user && <Avatar user={card.user} size={64} />}
+          <div>
+            <b>{card.title}</b>
+            {card.lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type WarNews = { id: number; attacker: KingdomId; target: KingdomId; headline: string; line: string; win?: boolean };
+
+/** War is declared, or a siege ends: said in big letters so nobody misses it. */
+function warNews(fx: Fx): WarNews | null {
+  if (fx.kind === 'war') {
+    const attacker = kingdomTitleNow(fx.attacker);
+    const target = kingdomTitleNow(fx.target);
+    const who = fx.user?.nickname ?? 'Hükümdar';
+    const base = { id: fx.id, attacker: fx.attacker, target: fx.target };
+    if (fx.joins) return { ...base, headline: '🤝 MÜTTEFİK ORDUSU', line: `${attacker}, ${genitive(kingdomTitleNow(fx.joins))} yanında yürüyor` };
+    if (fx.war === 'relief') return { ...base, headline: '🛡 YARDIM ORDUSU YOLDA', line: `${attacker}, ${dative(target)} yardıma koşuyor` };
+    if (fx.camp) return { ...base, headline: '⛺ ORDUGÂH KURULDU', line: `${attacker}, ${dative(target)} büyük taarruz hazırlığında` };
+    if (fx.assault) return { ...base, headline: '🔥 BÜYÜK TAARRUZ!', line: `${attacker} ordugâhtan ${genitive(target)} üzerine yürüyor` };
+    if (fx.charge) return { ...base, headline: '🐎 AKIN!', line: `${who} ${attacker} askerlerini ${genitive(target)} üzerine sürdü` };
+    return {
+      ...base,
+      headline: fx.war === 'conquest' ? '🔥 FETİH HAREKÂTI' : '⚔ SAVAŞ!',
+      line: `${attacker}, ${dative(target)} savaş başlattı!`,
+    };
+  }
+  if (fx.kind === 'battle' && fx.war !== 'relief') {
+    const post = live.snapshot?.kingdoms.flatMap((k) => k.castles).find((c) => c.code === fx.code);
+    const garrisons = post?.garrisons ?? CASTLE_GARRISONS;
+    const attacker = kingdomTitleNow(fx.attacker);
+    const defender = kingdomTitleNow(fx.defender);
+    const won = fx.winner === fx.attacker;
+    const headline = !won ? '🛡 SALDIRI PÜSKÜRTÜLDÜ' : fx.levied ? '💰 HARACA BAĞLANDI' : fx.code ? (isCastle(garrisons) ? '🏯 KALE DÜŞTÜ' : '⛺ GARNİZON DÜŞTÜ') : fx.war === 'conquest' ? `👑 PAYİTAHT ${(fx.city ?? '').toLocaleUpperCase('tr-TR')} DÜŞTÜ` : '🏆 ZAFER';
+    const line = !won
+      ? `${defender} surlarını korudu`
+      : fx.levied
+        ? `${genitive(defender)} ${fortName(fx.code!, garrisons)} artık ${dative(attacker)} vergi verecek`
+        : fx.code
+        ? `${attacker}, ${fortName(fx.code, garrisons, 'acc')} topraklarına kattı`
+        : fx.war === 'conquest'
+          ? `${attacker}, ${dative(defender)} son verdi!`
+          : `${defender} artık ${dative(attacker)} haraç ödeyecek`;
+    return { id: fx.id, attacker: fx.attacker, target: fx.defender, headline, line, win: true };
+  }
+  return null;
+}
+
+function WarBanner() {
+  const news = useQueue(warNews, 6500);
+  if (!news) return null;
+  return (
+    <div key={news.id} className={news.win ? 'warbanner over' : 'warbanner'} style={{ borderColor: KINGDOMS[news.attacker].color }}>
+      <strong>{news.headline}</strong>
+      <div>
+        <Emblem id={news.attacker} width={132} />
+        <i>➜</i>
+        <Emblem id={news.target} width={132} />
+      </div>
+      <b>{news.line}</b>
+    </div>
+  );
+}
+
+const steps = (rose: string) => [
+  ['1', 'Ülkenin adını yorum yaz', 'bir kez seçilir, sonra değişmez'],
+  ['2', '❤️ beğen: halk · 🌹 gül: asker', `3 beğeni 1 asker · 1 gül ${rose}`],
+  ['3', `⛺ ${BEYLIK_COINS} jeton: adına garnizon`, '10 garnizon = senin adınla kale'],
+  ['4', '👑 En çok destek: hükümdar', '!savaş irak yazıp savaş açar'],
+];
+
+/** what a group of soldiers also gets without a gift */
+const FREE: Record<string, string> = { Asker: '3 beğeni: 1', Top: 'Paylaş: 1' };
+/** "gürzlü", "savaş arabası": said when a gift brings something more particular than its group */
+const kindOf = (troops: GiftRow['troops'], units: UnitKind[], group: string) => {
+  const kinds = units.filter((unit) => troops[unit]);
+  return kinds.length === 1 && UNITS[kinds[0]!].name !== group ? ` ${UNITS[kinds[0]!].name.toLocaleLowerCase('tr-TR')}` : '';
+};
+
+const ORDERS: [string, [string, string][]][] = [
+  [
+    '👑 Hükümdar',
+    [
+      ['!savaş irak', 'kaleyi haraca bağla'],
+      ['!fetih irak', 'kaleyi al (imparatorluk)'],
+      ['!ordugah irak', 'büyük taarruz hazırla'],
+      ['saldır', 'ordugâhtan hücum · takviye'],
+      ['geri çekil', 'orduyu döndür'],
+      ['teslim', 'büyük devlete kan dökmeden bırak'],
+      ['!destek', 'müttefiki çağır'],
+    ],
+  ],
+  [
+    '🧍 Herkes',
+    [
+      ['irak', 'ülkeni seç (bir kez)'],
+      ['savunma', 'kuşatmada divan takviye yollar'],
+      ['!savun', 'kaleni savun (divan)'],
+      ['ankara', 'askerini o kaleye yolla'],
+      ['!ittifak irak', 'ittifak oyu'],
+      ['!beylik', 'beyliğin ne durumda'],
+      ['!yardim', 'nasıl oynanır'],
+    ],
+  ],
+];
+
+/** The guide takes turns: the states every other time, the gifts and the orders in between. */
+const PAGES = ['states', 'gifts', 'states', 'orders'] as const;
+type Page = (typeof PAGES)[number];
+
+/** How long the how-to stays up, and how often it returns. */
+const HOWTO_FOR = 12_000;
+const HOWTO_EVERY = 30_000;
+
+/** The ten states and how to make one your own: at the start, every half minute, and whenever someone asks. */
+function HowTo() {
+  const [shown, setShown] = useState<Page | null>(null);
+  const gifts = useSnapshot((s) => s?.gifts) ?? UNIT_GIFTS;
+  // a gathering army and the first half minute of a siege are the show: the guide does not cover them
+  const storming = useSnapshot((s) => s?.wars.some((w) => w.phase === 'muster' || (w.phase === 'battle' && s.serverTime - w.arrivesAt < 30_000)) ?? false);
+  useEffect(() => {
+    let hide: ReturnType<typeof setTimeout>;
+    let turn = 0;
+    const show = (page: Page) => {
+      setShown(page);
+      clearTimeout(hide);
+      hide = setTimeout(() => setShown(null), HOWTO_FOR);
+    };
+    const next = () => show(PAGES[turn++ % PAGES.length]!);
+    const first = setTimeout(next, 1500);
+    const every = setInterval(next, HOWTO_EVERY);
+    // and at once when a viewer asks how it is played
+    const stop = onFx((fx) => fx.kind === 'help' && show('states'));
+    return () => {
+      stop();
+      clearTimeout(first);
+      clearTimeout(hide);
+      clearInterval(every);
+    };
+  }, []);
+  if (!shown || storming) return null;
+  if (shown === 'gifts')
+    return (
+      <div className="howto">
+        <h2>Hangi hediye hangi askeri getirir?</h2>
+        <div className="gifts">
+          {TROOP_GROUPS.map((group) => (
+            <div key={group.name}>
+              <h4>
+                {group.icon} {group.name}
+              </h4>
+              {gifts.filter((g) => inGroup(g.troops, group.units)).map((g) => (
+                <p key={g.gift}>
+                  <b>{g.gift}</b>
+                  <span>
+                    {number(inGroup(g.troops, group.units))}
+                    {kindOf(g.troops, group.units, group.name)}
+                  </span>
+                </p>
+              ))}
+              {FREE[group.name] && <p className="free">{FREE[group.name]}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  if (shown === 'orders')
+    return (
+      <div className="howto">
+        <h2>Komutlar</h2>
+        <div className="orders">
+          {ORDERS.map(([who, list]) => (
+            <div key={who}>
+              <h4>{who}</h4>
+              {list.map(([order, what]) => (
+                <p key={order}>
+                  <kbd>{order}</kbd>
+                  <span>{what}</span>
+                </p>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  return (
+    <div className="howto">
+      <h2>Ülkeni seç, devletini kur!</h2>
+      <div className="states">
+        {KINGDOM_IDS.map((id) => (
+          <div key={id} style={{ borderColor: KINGDOMS[id].color }}>
+            <Emblem id={id} width={36} />
+            <b>{KINGDOMS[id].word}</b>
+          </div>
+        ))}
+      </div>
+      <div className="steps">
+        {steps(troopsText(gifts[0]!.troops)).map(([n, title, note]) => (
+          <p key={n}>
+            <em>{n}</em>
+            <b>{title}</b>
+            <span>{note}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The host's voice. Its words are also written on screen, for viewers who watch with the sound off. */
+function Narrator() {
+  const [line, setLine] = useState('');
+  const [blocked, setBlocked] = useState(false);
+  const player = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    const audio = (player.current = new Audio());
+    let hide: ReturnType<typeof setTimeout>;
+    const stop = onFx((fx) => {
+      if (fx.kind !== 'speech') return;
+      // the game's own news is already in the banners: only the host's remarks are written out
+      if (fx.comment) {
+        setLine(fx.text);
+        clearTimeout(hide);
+        hide = setTimeout(() => setLine(''), 3000 + fx.text.length * 70);
+      }
+      if (fx.audio) {
+        audio.src = fx.audio;
+        audio.play().then(
+          () => setBlocked(false),
+          (error) => error.name === 'NotAllowedError' && setBlocked(true),
+        );
+      }
+    });
+    return () => {
+      stop();
+      clearTimeout(hide);
+      audio.pause();
+    };
+  }, []);
+  return (
+    <>
+      {blocked && (
+        <button className="unmute" onClick={() => void player.current?.play().then(() => setBlocked(false))}>
+          🔊 Sesi aç
+        </button>
+      )}
+      {line && (
+        <div className="narrator">
+          <span>🎙</span> {line}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The moment a throne changes hands, centre screen. */
+function Throne() {
+  const throne = useQueue((fx) => (fx.kind === 'throne' ? fx : null), 8000);
+  if (!throne) return null;
+  const color = KINGDOMS[throne.kingdom].color;
+  return (
+    <div key={throne.id} className="throne" style={{ borderColor: color }}>
+      <small>{throne.deposed ? '👑 TAHT DEVRİLDİ' : '👑 TAHTA ÇIKIŞ'}</small>
+      <Avatar user={throne.user} size={150} color="#ffd76a" />
+      <b>{genitive(kingdomTitleNow(throne.kingdom))} yeni hükümdarı</b>
+      <strong>
+        {throne.title} {throne.user.nickname}
+      </strong>
+      {throne.deposed && <span>{throne.deposed.nickname} artık vezir</span>}
+    </div>
+  );
+}
+
+/** A viewer has founded a principality: their picture and its name. */
+function Lordship() {
+  const founded = useQueue((fx) => (fx.kind === 'castle' && fx.bey ? fx : null), 6000);
+  if (!founded?.bey) return null;
+  const color = KINGDOMS[founded.kingdom].color;
+  return (
+    <div key={founded.id} className="lordship" style={{ borderColor: color }}>
+      <Avatar user={founded.bey} size={104} color={color} />
+      <div>
+        <small>{isCastle(founded.garrisons ?? CASTLE_GARRISONS) ? '🏰 YENİ BEYLİK KURULDU' : '⛺ YENİ GARNİZON'}</small>
+        <strong>{beylikName(founded.bey.nickname, founded.kingdom)}</strong>
+        <span>
+          {fortName(founded.code, founded.garrisons ?? CASTLE_GARRISONS)} · {kingdomTitleNow(founded.kingdom)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Spotlights() {
+  const gift = useSpotlight();
+  return (
+    <div className="spotlights">
+      {gift && (
+        <div key={gift.id} className="gift">
+          <Avatar user={gift.user} size={104} color={gift.kingdom ? KINGDOMS[gift.kingdom].color : undefined} />
+          <div>
+            <b>{gift.user.nickname}</b>
+            <span>
+              {gift.giftName}
+              {gift.count > 1 && ` × ${gift.count}`} gönderdi!
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+const kingdomTitleNow = (id: KingdomId) => kingdomTitle(id, live.snapshot?.kingdoms.find((k) => k.id === id)?.level ?? 1);
+
+function WarRow({ war }: { war: WarSnapshot }) {
+  const now = useNow();
+  const marching = war.phase !== 'battle';
+  const gathering = war.phase === 'muster' && now < war.arrivesAt;
+  const stage =
+    war.phase === 'muster'
+      ? gathering ? '⛺ ORDU TOPLANIYOR' : '⛺ HÜCUM EMRİ BEKLİYOR'
+      : war.kind === 'conquest' ? 'FETİH HAREKÂTI' : war.kind === 'relief' ? 'YARDIM ORDUSU' : marching ? 'SEFERDE' : 'KUŞATMA';
+  const until = gathering ? war.arrivesAt : war.endsAt;
+  const travelled = Math.min(1, Math.max(0, (now - war.startedAt) / Math.max(1, war.arrivesAt - war.startedAt)));
+  const strength = Math.round(armyStrength(war.army));
+  const side = (id: KingdomId, figure: string, right?: boolean) => (
+    <div className={right ? 'host right' : 'host'}>
+      <b>{KINGDOMS[id].short}</b>
+      <span>{figure}</span>
+    </div>
+  );
+  return (
+    <div className="war">
+      <Emblem id={war.attacker} width={48} />
+      {side(war.attacker, `⚔ ${number(war.attack)}`)}
+      <div className="clash">
+        <small>
+          {stage}
+          {war.support && ' · MÜTTEFİK'}
+          {war.castle && ` · ${war.castle}`}
+          {war.kind !== 'relief' && (war.bonus === 1 ? ' · sur yıkıldı' : ` · sur ×${war.bonus}`)}
+          {war.kind !== 'relief' && war.bonus > 1 && !marching && ` · gedik ${Math.floor((1 - war.walls) * WALL_BREACHES + 1e-6)}/${WALL_BREACHES}`}
+          {until && ` · ${Math.max(0, Math.ceil((until - now) / 1000))} sn`}
+        </small>
+        <div className="bar">
+          <i style={{ width: `${(marching ? travelled : Math.min(1, strength / Math.max(1, war.initial))) * 100}%`, background: KINGDOMS[war.attacker].color }} />
+        </div>
+        <div className="bar walls" title="surlar">
+          <i style={{ width: `${war.walls * 100}%` }} />
+        </div>
+        {war.convoys.length > 0 && (
+          <small className="convoys">
+            {war.convoys.map((c) => (
+              <span key={`${c.defending}${c.startedAt}`}>
+                {c.defending ? '🛡' : '⚔'} +{number(armyCount(c.army))} · {Math.max(1, Math.ceil((c.arrivesAt - now) / 1000))} sn
+              </span>
+            ))}
+          </small>
+        )}
+      </div>
+      {side(war.target, `🛡 ${number(war.defence)}`, true)}
+      <Emblem id={war.target} width={48} />
+    </div>
+  );
+}
+
+function WarBoard() {
+  const wars = useSnapshot((s) => s?.wars);
+  if (!wars?.length) return null;
+  const shown = [...wars].sort((a, b) => Number(b.phase === 'battle') - Number(a.phase === 'battle') || b.id - a.id).slice(0, 3);
+  return (
+    <div className="wars">
+      {shown.map((war) => (
+        <WarRow key={war.id} war={war} />
+      ))}
+    </div>
+  );
+}
+
+/** How many states the leaderboard shows in full. */
+const LEADERS = 3;
+
+function Leaderboard() {
+  const kingdoms = useSnapshot((s) => s?.kingdoms);
+  const alliances = useSnapshot((s) => s?.alliances);
+  const wars = useSnapshot((s) => s?.wars);
+  const ranked = [...(kingdoms ?? [])].sort((a, b) => b.power - a.power);
+  const best = ranked[0]?.power || 1;
+  return (
+    <div className="board">
+      {ranked.map((k, i) => {
+        const info = KINGDOMS[k.id];
+        const ally = alliances?.find((a) => a.a === k.id || a.b === k.id);
+        if (i >= LEADERS) {
+          const place = i - LEADERS;
+          const top = LEADERS * 66 + Math.floor(place / 2) * 33;
+          return (
+            <div className="row mini" key={k.id} style={{ transform: `translate(calc(${place % 2} * (100% + 6px)), ${top}px)` }}>
+              <div className="fill" style={{ width: `${(k.power / best) * 100}%`, background: `linear-gradient(90deg, ${info.color}22, ${info.color}88)` }} />
+              <span className="rank">{i + 1}</span>
+              <Emblem id={k.id} width={34} />
+              <b>{kingdomTitle(k.id, k.level)}</b>
+              <span className="ruler">
+                {k.king && (
+                  <>
+                    <Avatar user={k.king} size={20} color="#ffd76a" />
+                    {k.king.nickname}
+                  </>
+                )}
+              </span>
+              <strong>{number(k.power)}</strong>
+            </div>
+          );
+        }
+        return (
+          <div className="row" key={k.id} style={{ transform: `translate(0, ${i * 66}px)` }}>
+            <div className="fill" style={{ width: `${(k.power / best) * 100}%`, background: `linear-gradient(90deg, ${info.color}22, ${info.color}88)` }} />
+            <span className={`rank r${i + 1}`}>{i + 1}</span>
+            <Emblem id={k.id} width={62} />
+            <div className="who">
+              <div className="head">
+                <b>{kingdomTitle(k.id, k.level)}</b>
+                {k.king ? (
+                  <span className="ruler">
+                    <Avatar user={k.king} size={28} color="#ffd76a" />
+                    {rulerTitle(k.id, k.level)} {k.king.nickname}
+                  </span>
+                ) : (
+                  <span className="ruler vacant">👑 Taht boş</span>
+                )}
+              </div>
+              <small>
+                {k.viziers.map((v) => (
+                  <span className="vizier" key={v.id}>
+                    <Avatar user={v} size={18} color={info.color} />
+                    {v.nickname}
+                  </span>
+                ))}
+                {stageName(k.id, k.level)} · ⚔ {number(armyTotal({ wars: wars ?? [] }, k))} · 🏯 {k.castles.filter((c) => isCastle(c.garrisons)).length} · ⛺ {k.castles.reduce((sum, c) => sum + c.garrisons, 0)} · <em>👥 {number(k.folk)}</em>
+                {k.castles.some((c) => c.tributeTo) && ` · 💰 ${k.castles.filter((c) => c.tributeTo).length} kale haraçta`}
+                {k.nextAt !== undefined && ` · ⬆ ${number(k.nextAt)}`}
+                {k.overlord && ` · ⛓ ${KINGDOMS[k.overlord].short}${k.annexed ? ' toprağında' : ' haraçgüzarı'}`}
+                {ally && ` · 🤝 ${KINGDOMS[ally.a === k.id ? ally.b : ally.a].short}`}
+                {k.helpUntil > serverNow() && ' · 🆘 yardım istiyor'}
+                {k.abandoned ? ' · ⚠ korumasız' : k.shieldUntil > serverNow() && ' · 🛡 dokunulmaz'}
+              </small>
+            </div>
+            <strong>{number(k.power)}</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Alternates between the best players and the court of each state that has a ruler. */
+function Council() {
+  const players = useSnapshot((s) => s?.topPlayers);
+  const kingdoms = useSnapshot((s) => s?.kingdoms);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTurn((n) => n + 1), 7000);
+    return () => clearInterval(timer);
+  }, []);
+  const courts = kingdoms?.filter((k) => k.king) ?? [];
+  const page = turn % (courts.length + 1);
+  const court = page > 0 ? courts[page - 1] : undefined;
+
+  if (!court) {
+    return (
+      <section>
+        <h3>En iyi oyuncular</h3>
+        {players?.length ? (
+          players.slice(0, 3).map((p, i) => (
+            <div className="player" key={p.id}>
+              <em>{['🥇', '🥈', '🥉'][i]}</em>
+              <Avatar user={p} size={34} color={p.kingdom && KINGDOMS[p.kingdom].color} />
+              <b>{p.nickname}</b>
+              <span>
+                Sv.{p.level} · {number(p.xp)} XP
+              </span>
+            </div>
+          ))
+        ) : (
+          <p className="empty">İlk kahraman sen ol!</p>
+        )}
+      </section>
+    );
+  }
+  const color = KINGDOMS[court.id].color;
+  const names = (list: Commander[]) => list.map((c) => c.nickname).join(', ');
+  return (
+    <section style={{ borderColor: color }}>
+      <h3>Divan · {kingdomTitle(court.id, court.level)}</h3>
+      <div className="player">
+        <em>👑</em>
+        <Avatar user={court.king!} size={34} color={color} />
+        <b>
+          {rulerTitle(court.id, court.level)} {court.king!.nickname}
+        </b>
+        <span>🪙 {number(court.king!.coins)}</span>
+      </div>
+      <div className="player">
+        <em>📜</em>
+        <b>
+          <small>Vezir:</small> {names(court.viziers) || 'boş'}
+        </b>
+      </div>
+      <div className="player">
+        <em>🛡</em>
+        <b>
+          <small>Serasker:</small> {court.serasker?.nickname ?? 'boş'}
+          {court.commanders.length > 0 && (
+            <>
+              {' '}
+              <small>· Komutan:</small> {names(court.commanders)}
+            </>
+          )}
+        </b>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  const feed = useSnapshot((s) => s?.feed);
+  const gifts = useSnapshot((s) => s?.gifts) ?? UNIT_GIFTS;
+  return (
+    <footer>
+      <div className="title">GÜÇ SIRALAMASI</div>
+      <Leaderboard />
+      <div className="columns">
+        <Council />
+        <section>
+          <h3>Son olaylar</h3>
+          {feed?.slice(0, 3).map((item) => (
+            <div className="event" key={item.id} style={{ borderColor: item.kingdom ? KINGDOMS[item.kingdom].color : '#f2c14e' }}>
+              {item.text}
+            </div>
+          ))}
+        </section>
+      </div>
+      <div className="commands">
+        <div>
+          {KINGDOM_IDS.map((id) => (
+            <kbd key={id} style={{ background: KINGDOMS[id].color }}>
+              {KINGDOMS[id].command}
+            </kbd>
+          ))}
+        </div>
+        <p>
+          Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🌹 gül at: asker</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en cömert: <b>👑 hükümdar</b>
+        </p>
+        <p>
+          Hükümdar <kbd>!savaş</kbd> <kbd>!fetih</kbd> <kbd>!ordugah</kbd> · Kuşatmada <kbd>saldır</kbd> <kbd>savunma</kbd> <kbd>geri çekil</kbd> <kbd>teslim</kbd> · Müttefik <kbd>!katıl</kbd>
+        </p>
+        <p className="legend">
+          {TROOP_GROUPS.map((group) => (
+            <span key={group.name}>
+              <em>
+                {group.icon} {group.name}:
+              </em>{' '}
+              {gifts
+                .filter((g) => inGroup(g.troops, group.units))
+                .map((g, i) => (
+                  <span key={g.gift}>
+                    {i > 0 && ' · '}
+                    <b>{g.gift}</b> {number(inGroup(g.troops, group.units))}
+                  </span>
+                ))}
+            </span>
+          ))}
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+export function Hud() {
+  const ready = useSnapshot((s) => s !== null);
+  return (
+    <div className="hud">
+      <Header />
+      <Banners />
+      <WarBanner />
+      <HowTo />
+      <Narrator />
+      <Throne />
+      <Lordship />
+      <Spotlights />
+      <Footer />
+      {!ready && <div className="waiting">Sunucuya bağlanılıyor…</div>}
+    </div>
+  );
+}

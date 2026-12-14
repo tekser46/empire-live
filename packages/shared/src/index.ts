@@ -1,0 +1,641 @@
+/** Types and constants shared by the server, the engine, the connector and both frontends. */
+import world from './world.json';
+
+export const WORLD = world;
+
+/** The order matters: it is the owner index of the land map and matches KINGDOM_ORDER in terrain.py. */
+export const KINGDOM_IDS = ['turk', 'kurdistan', 'irak', 'iran', 'rus', 'lehistan', 'alman', 'fransa', 'ingiliz', 'arap'] as const;
+export type KingdomId = (typeof KINGDOM_IDS)[number];
+
+export interface KingdomInfo {
+  short: string;
+  /** what a viewer types to join */
+  word: string;
+  capital: string;
+  command: string;
+  color: string;
+  accent: string;
+  /** name of the state at each of its five ranks, after regional history */
+  titles: [string, string, string, string, string];
+  /** what its ruler is called at each rank */
+  rulers: [string, string, string, string, string];
+  /** what a viewer's own principality is called here */
+  beylik: string;
+  /** the settlement's historical name at each of the seven levels */
+  stages: [string, string, string, string, string, string, string];
+}
+
+/** Colours and emblems are original to this alternative universe, not real national flags. */
+export const KINGDOMS: Record<KingdomId, KingdomInfo> = {
+  // Anatolian beyliks, then the sultanates and empire that grew out of them
+  turk: { short: 'Türk', word: 'türk', beylik: 'Beyliği', capital: 'İstanbul', command: '!turk', color: '#d4404b', accent: '#ffd166',
+    titles: ['Türk Beyliği', 'Türk Devleti', 'Türk Sultanlığı', 'Türk İmparatorluğu', 'Büyük Türk Medeniyeti'],
+    rulers: ['Bey', 'Han', 'Sultan', 'İmparator', 'Cihan Hakanı'],
+    stages: ['Oba', 'Köy', 'Kasaba', 'Şehir', 'Ulu Şehir', 'Payitaht', 'Dersaadet'] },
+  // the mirliks of Botan, Soran and Baban; the Ayyubid sultanate
+  kurdistan: { short: 'Kürdistan', word: 'kürdistan', beylik: 'Mîrliği', capital: 'Erbil', command: '!kurdistan', color: '#35b36b', accent: '#ffe27a',
+    titles: ['Kürt Mirliği', 'Kürdistan Devleti', 'Kürdistan Sultanlığı', 'Kürdistan İmparatorluğu', 'Büyük Kürt Medeniyeti'],
+    rulers: ['Mîr', 'Melik', 'Sultan', 'İmparator', 'Mîrê Mîran'],
+    stages: ['Zozan', 'Gund', 'Bajarok', 'Bajar', 'Bajarê Mezin', 'Paytext', 'Şaristan'] },
+  // the Zengid atabegate of Mosul
+  irak: { short: 'Irak', word: 'ırak', beylik: 'Emirliği', capital: 'Bağdat', command: '!irak', color: '#e39433', accent: '#3d7bd9',
+    titles: ['Irak Atabegliği', 'Irak Devleti', 'Irak Sultanlığı', 'Irak İmparatorluğu', 'Büyük Irak Medeniyeti'],
+    rulers: ['Atabeg', 'Melik', 'Sultan', 'İmparator', 'Sultanü’l-Âlem'],
+    stages: ['Hayme', 'Karye', 'Belde', 'Medîne', 'Kûre', 'Dârülhilâfe', 'Medînetü’s-Selâm'] },
+  // the atabeys of Azerbaijan and Fars; the shahs
+  iran: { short: 'İran', word: 'iran', beylik: 'Hanlığı', capital: 'İsfahan', command: '!iran', color: '#9157cc', accent: '#fff1c4',
+    titles: ['İran Atabeyliği', 'İran Devleti', 'İran Şahlığı', 'İran İmparatorluğu', 'Büyük İran Medeniyeti'],
+    rulers: ['Atabey', 'Melik', 'Şah', 'Şahanşah', 'Şah-ı Cihan'],
+    stages: ['Urdugâh', 'Deh', 'Şehrek', 'Şehr', 'Şehristan', 'Dârüssaltana', 'Îrânşehr'] },
+  // the principalities of the Rus and the tsardom of Muscovy
+  rus: { short: 'Rus', word: 'rus', beylik: 'Knezliği', capital: 'Moskova', command: '!rus', color: '#2f9fd6', accent: '#fff1c4',
+    titles: ['Rus Knezliği', 'Rus Devleti', 'Rus Çarlığı', 'Rus İmparatorluğu', 'Büyük Rus Medeniyeti'],
+    rulers: ['Knez', 'Büyük Knez', 'Çar', 'İmparator', 'Çarlar Çarı'],
+    stages: ['Stan', 'Derevnya', 'Selo', 'Posad', 'Gorod', 'Stolitsa', 'Belokamennaya'] },
+  // the Piast duchies, the Polish crown and the union with Lithuania
+  lehistan: { short: 'Lehistan', word: 'lehistan', beylik: 'Dükalığı', capital: 'Krakov', command: '!lehistan', color: '#e2557f', accent: '#fff1c4',
+    titles: ['Leh Dükalığı', 'Lehistan Krallığı', 'Lehistan-Litvanya Birliği', 'Lehistan İmparatorluğu', 'Büyük Leh Medeniyeti'],
+    rulers: ['Dük', 'Kral', 'Büyük Kral', 'İmparator', 'Krallar Kralı'],
+    stages: ['Oboz', 'Wies', 'Osada', 'Miasteczko', 'Miasto', 'Stolica', 'Grod Kraka'] },
+  // the German counties and duchies, the kingdom and the empire
+  alman: { short: 'Alman', word: 'alman', beylik: 'Kontluğu', capital: 'Berlin', command: '!alman', color: '#6d7480', accent: '#ffd166',
+    titles: ['Alman Kontluğu', 'Alman Dükalığı', 'Alman Krallığı', 'Alman İmparatorluğu', 'Büyük Alman Medeniyeti'],
+    rulers: ['Kont', 'Dük', 'Kral', 'Kayzer', 'Cihan Kayzeri'],
+    stages: ['Lager', 'Weiler', 'Dorf', 'Markt', 'Stadt', 'Residenz', 'Kaiserstadt'] },
+  // the Frankish counties and the French crown
+  fransa: { short: 'Fransız', word: 'fransa', beylik: 'Senyörlüğü', capital: 'Paris', command: '!fransa', color: '#3b4fd1', accent: '#ffe27a',
+    titles: ['Frank Kontluğu', 'Fransa Dükalığı', 'Fransa Krallığı', 'Fransa İmparatorluğu', 'Büyük Fransız Medeniyeti'],
+    rulers: ['Kont', 'Dük', 'Kral', 'İmparator', 'Güneş Kral'],
+    stages: ['Camp', 'Hameau', 'Village', 'Bourg', 'Ville', 'Ville Royale', 'Ville Lumiere'] },
+  // the Anglo-Saxon earldoms and the English and British crowns
+  ingiliz: { short: 'İngiliz', word: 'ingiliz', beylik: 'Lordluğu', capital: 'Londra', command: '!ingiliz', color: '#14a39a', accent: '#ffd166',
+    titles: ['İngiliz Kontluğu', 'İngiltere Krallığı', 'Britanya Krallığı', 'Britanya İmparatorluğu', 'Büyük İngiliz Medeniyeti'],
+    rulers: ['Lord', 'Kral', 'Yüce Kral', 'İmparator', 'Denizlerin Hâkimi'],
+    stages: ['Steading', 'Hamlet', 'Thorpe', 'Burh', 'Borough', 'City', 'Royal City'] },
+  // the Umayyad emirate and state, ruled from Damascus
+  arap: { short: 'Emevî', word: 'arap', beylik: 'Şeyhliği', capital: 'Şam', command: '!arap', color: '#c9b13a', accent: '#1f5f43',
+    titles: ['Emevî Emirliği', 'Emevî Devleti', 'Emevî Sultanlığı', 'Emevî İmparatorluğu', 'Büyük Arap Medeniyeti'],
+    rulers: ['Emir', 'Melik', 'Sultan', 'İmparator', 'Sultanlar Sultanı'],
+    stages: ['Menzil', 'Vâha', 'Sûk', 'Rabad', 'Kasr', 'Hâdıra', 'Şâm-ı Şerif'] },
+};
+
+/** "türk · kürdistan · ırak · …": every word a viewer may type to join. */
+export const KINGDOM_WORDS: string = KINGDOM_IDS.map((id) => KINGDOMS[id].word).join(' · ');
+
+/** Settlement stages of the capital, earned with power and buildings. */
+/** Every state climbs the same seven levels at the same thresholds; only the names differ. */
+export const MAX_LEVEL = 7;
+
+/** The points ("güç") at which each of the seven levels begins. Only viewers' support earns points. */
+export const LEVEL_POINTS = [0, 25_000, 100_000, 300_000, 1_000_000, 2_000_000, 3_000_000] as const;
+export function levelFor(points: number): number {
+  let level = 1;
+  while (level < MAX_LEVEL && points >= LEVEL_POINTS[level]) level++;
+  return level;
+}
+/** From this level (the empire) the castle at the capital becomes a walled palace. */
+export const PALACE_LEVEL = 6;
+
+/** A garrison rises every this many points. Ten on one spot make it a castle. */
+export const GARRISON_POINTS = 5_000;
+export const CASTLE_GARRISONS = 10;
+export const CASTLE_POINTS = GARRISON_POINTS * CASTLE_GARRISONS;
+/** Castles (and posts on their way to one) a state may raise; those taken in war come on top. */
+export const MAX_CASTLES = 30;
+
+/** A post is a garrison camp until ten garrisons stand there, then a castle. */
+export const isCastle = (garrisons: number): boolean => garrisons >= CASTLE_GARRISONS;
+const FORT_WORDS = {
+  nom: ['garnizonu', 'kalesi'],
+  acc: ['garnizonunu', 'kalesini'],
+  dat: ['garnizonuna', 'kalesine'],
+  gen: ['garnizonunun', 'kalesinin'],
+} as const;
+/** "Ankara kalesi" once it is one, "Ankara garnizonu" until then. */
+export const fortName = (code: string, garrisons: number, form: keyof typeof FORT_WORDS = 'nom'): string =>
+  `${code} ${FORT_WORDS[form][isCastle(garrisons) ? 1 : 0]}`;
+
+/** How far land is claimed around a capital and around a castle, in map units. */
+export const capitalClaim = (level: number): number => 6.5 + level * 0.7;
+export const castleClaim = (garrisons: number): number => 5 + garrisons * 0.15;
+/**
+ * Support beyond what thirty castles stand for keeps pushing the borders out, around smaller
+ * states. How much wider every claim of the state is drawn, in half-unit steps.
+ */
+export const borderSpread = (points: number): number =>
+  Math.floor(Math.min(9, Math.sqrt(Math.max(0, points - MAX_CASTLES * CASTLE_POINTS)) / 250) * 2) / 2;
+
+export interface Claim {
+  kingdom: KingdomId;
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** Whose land a point is: the claim that reaches deepest over it, if any reaches it at all. */
+export function claimant(x: number, z: number, claims: Claim[]): KingdomId | undefined {
+  let best = 1;
+  let owner: KingdomId | undefined;
+  for (const claim of claims) {
+    const depth = Math.hypot(x - claim.x, z - claim.z) / claim.radius;
+    if (depth < best) [best, owner] = [depth, claim.kingdom];
+  }
+  return owner;
+}
+/** From this level (the sultanate) a state's land is painted on the map; before that only its border is drawn. */
+export const COLOR_LEVEL = 5;
+
+/** Political rank for each of the seven levels: two levels per rank, one for the sultanate. */
+export const rankOf = (level: number): number => [0, 0, 1, 1, 2, 3, 4][Math.min(Math.max(level, 1), 7) - 1];
+/** Every this many coins of a viewer's gifts raise a garrison in their name; ten make it their castle. */
+export const BEYLIK_COINS = 500;
+/** "Ayşe Mîrliği" */
+export const beylikName = (nickname: string, id: KingdomId): string => `${nickname} ${KINGDOMS[id].beylik}`;
+
+export const kingdomTitle = (id: KingdomId, level: number): string => KINGDOMS[id].titles[rankOf(level)];
+export const rulerTitle = (id: KingdomId, level: number): string => KINGDOMS[id].rulers[rankOf(level)];
+/** "Türk Devleti" → "Türk Devleti’nin", "Irak Sultanlığı" → "Irak Sultanlığı’nın". For names ending in a vowel. */
+export function genitive(name: string): string {
+  const vowel = [...name.toLocaleLowerCase('tr-TR')].reverse().find((c) => 'aeıioöuü'.includes(c)) ?? 'i';
+  const suffix = 'aı'.includes(vowel) ? 'nın' : 'ei'.includes(vowel) ? 'nin' : 'ou'.includes(vowel) ? 'nun' : 'nün';
+  return `${name}’${suffix}`;
+}
+
+/** "…ne" / "…na": every title ends in a possessive ("Devleti", "Sultanlığı"). */
+export function dative(name: string): string {
+  const vowel = [...name.toLocaleLowerCase('tr-TR')].reverse().find((c) => 'aeıioöuüâîû'.includes(c)) ?? 'i';
+  return `${name}’${'eiöüî'.includes(vowel) ? 'ne' : 'na'}`;
+}
+
+/** The historical name of a state's settlement at this level ("Oba", "Gund", "Deh"…). */
+export const stageName = (id: KingdomId, level: number): string => KINGDOMS[id].stages[Math.min(Math.max(level, 1), MAX_LEVEL) - 1];
+
+export const RESOURCE_KEYS = ['gold', 'wood', 'stone', 'iron', 'food'] as const;
+export type ResourceKey = (typeof RESOURCE_KEYS)[number];
+export type Resources = Record<ResourceKey, number>;
+
+export const BUILDING_TYPES = ['house', 'farm', 'lumber', 'quarry', 'mine', 'market', 'tower', 'academy'] as const;
+export type BuildingType = (typeof BUILDING_TYPES)[number];
+
+export const BUILDING_NAMES: Record<BuildingType, string> = {
+  house: 'ev',
+  farm: 'çiftlik',
+  lumber: 'kereste atölyesi',
+  quarry: 'taş ocağı',
+  mine: 'demir madeni',
+  market: 'ticaret merkezi',
+  tower: 'gözetleme kulesi',
+  academy: 'ilim evi',
+};
+
+export interface Building {
+  id: number;
+  type: BuildingType;
+  slot: number;
+  /** 0..1, 1 = finished */
+  progress: number;
+}
+
+export interface LiveUser {
+  userId: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl?: string;
+}
+
+export type LiveEvent = { id: string; ts: number; user: LiveUser } & (
+  | { type: 'comment'; text: string }
+  | { type: 'like'; count: number }
+  | { type: 'gift'; giftName: string; count: number; coins: number }
+  | { type: 'follow' }
+  | { type: 'share' }
+  | { type: 'join' }
+);
+export type LiveEventType = LiveEvent['type'];
+
+export type ConnectionState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'error';
+export interface ConnectionStatus {
+  state: ConnectionState;
+  username?: string;
+  message?: string;
+  attempts?: number;
+}
+
+export const GIFT_EFFECTS = ['flowers', 'hearts', 'galaxy', 'lion', 'universe'] as const;
+export type GiftEffect = (typeof GIFT_EFFECTS)[number];
+
+export type Weather = 'clear' | 'cloudy' | 'rain' | 'fog' | 'sandstorm';
+export const WEATHERS: Weather[] = ['clear', 'cloudy', 'rain', 'fog', 'sandstorm'];
+
+/**
+ * Soldiers. `strength` is how much killing one takes, and what power is counted in. `attack` is what
+ * one deals storming a place, `defence` what one deals holding it, and `siege` how much of its
+ * strength tells when the men hammer at walls. Who is strong against whom: STANDARD_COUNTERS.
+ * A horseman is worth two foot soldiers, a spearman two horsemen, a musketeer three of either.
+ * Cannons are few and very heavy, and open breaches of their own (see CANNONS_PER_BREACH).
+ */
+export const UNITS = {
+  soldier: { name: 'Asker', strength: 1, attack: 1, defence: 1, siege: 1 },
+  archer: { name: 'Okçu', strength: 1.5, attack: 1.2, defence: 2.4, siege: 0.5 },
+  spearman: { name: 'Mızraklı', strength: 1.5, attack: 1.5, defence: 1.5, siege: 0.8 },
+  mace: { name: 'Gürzlü', strength: 2, attack: 2, defence: 1.5, siege: 1.5 },
+  cavalry: { name: 'Süvari', strength: 2, attack: 2, defence: 2, siege: 0.3 },
+  musketeer: { name: 'Tüfekli', strength: 3, attack: 3, defence: 3, siege: 0.6 },
+  guard: { name: 'Muhafız', strength: 4, attack: 4, defence: 4, siege: 1 },
+  chariot: { name: 'Savaş arabası', strength: 3.5, attack: 3.5, defence: 3.5, siege: 0.3 },
+  heavy: { name: 'Ağır süvari', strength: 5, attack: 5, defence: 5, siege: 0.3 },
+  cannon: { name: 'Top', strength: 300, attack: 300, defence: 200, siege: 0 },
+  elite: { name: 'Hassa askeri', strength: 6, attack: 6, defence: 6, siege: 1 },
+} as const;
+/** this many cannons open one breach with each volley */
+export const CANNONS_PER_BREACH = 10;
+/** and this many breaches are the wall gone */
+export const WALL_BREACHES = 100;
+/** an army that reaches the walls first lands and closes its ring: no blows for this long */
+export const SIEGE_DEPLOY_SECONDS = 6;
+export type UnitKind = keyof typeof UNITS;
+export const UNIT_KINDS = Object.keys(UNITS) as UnitKind[];
+export type Army = Record<UnitKind, number>;
+
+export const emptyArmy = (): Army => Object.fromEntries(UNIT_KINDS.map((k) => [k, 0])) as Army;
+export const armyOf = (part: Partial<Army>): Army => ({ ...emptyArmy(), ...part });
+export const armyStrength = (a: Army): number => UNIT_KINDS.reduce((sum, k) => sum + a[k] * UNITS[k].strength, 0);
+export const armyCount = (a: Army): number => UNIT_KINDS.reduce((sum, k) => sum + a[k], 0);
+/** Horsemen and chariots. */
+export const MOUNTED: UnitKind[] = ['cavalry', 'chariot', 'heavy'];
+/** how many times over a kind deals its blows against another; a kind not listed gets the plain blow */
+export type Counters = Partial<Record<UnitKind, number>>;
+/**
+ * Who is strong against whom. Every kind beats someone and is beaten by someone: spears and muskets
+ * stop horsemen, horsemen ride down bowmen and guns, maces crack armour, swords get inside spears.
+ */
+export const STANDARD_COUNTERS: Record<UnitKind, Counters> = {
+  soldier: { spearman: 1.5 },
+  archer: { spearman: 1.5, mace: 1.5 },
+  spearman: { cavalry: 8 / 3, chariot: 8 / 3, heavy: 8 / 3 },
+  mace: { guard: 1.5, heavy: 1.5, elite: 1.5 },
+  cavalry: { archer: 2, cannon: 2 },
+  musketeer: { cavalry: 2, chariot: 2, heavy: 2 },
+  guard: { spearman: 1.5, musketeer: 1.5 },
+  chariot: { soldier: 1.5, archer: 2, cannon: 1.5 },
+  heavy: { soldier: 1.5, archer: 1.5, cavalry: 1.5, cannon: 1.5 },
+  cannon: { spearman: 1.5, musketeer: 1.5 },
+  elite: { guard: 1.25 },
+};
+/** The blows one soldier of a kind deals, and whom it deals them harder, as the panel may set them. */
+export interface UnitStat {
+  attack: number;
+  defence: number;
+  versus: Counters;
+}
+export type UnitStats = Record<UnitKind, UnitStat>;
+/** the figures a fresh installation starts with */
+export const STANDARD_STATS = Object.fromEntries(
+  UNIT_KINDS.map((k) => [k, { attack: UNITS[k].attack, defence: UNITS[k].defence, versus: STANDARD_COUNTERS[k] }]),
+) as UnitStats;
+/**
+ * What an army deals, given who stands against it: every kind's blow is weighed by how much of the
+ * enemy, counted in strength, is of each sort it is strong against.
+ */
+function dealt(a: Army, stat: 'attack' | 'defence', foe: Army | undefined, stats: UnitStats): number {
+  const total = foe ? armyStrength(foe) : 0;
+  const shares = total > 0 ? UNIT_KINDS.filter((k) => foe![k] > 0).map((k) => [k, (foe![k] * UNITS[k].strength) / total] as const) : [];
+  return UNIT_KINDS.reduce((sum, k) => {
+    if (!a[k]) return sum;
+    const unit = stats[k];
+    const edge = shares.length ? shares.reduce((e, [other, share]) => e + share * (unit.versus[other] ?? 1), 0) : 1;
+    return sum + a[k] * unit[stat] * edge;
+  }, 0);
+}
+export const attackPower = (a: Army, foe?: Army, stats = STANDARD_STATS): number => dealt(a, 'attack', foe, stats);
+export const defencePower = (a: Army, foe?: Army, stats = STANDARD_STATS): number => dealt(a, 'defence', foe, stats);
+export const siegePower = (a: Army): number => UNIT_KINDS.reduce((sum, k) => sum + a[k] * UNITS[k].strength * UNITS[k].siege, 0);
+
+/** What one gift sends into the field. The panel may change the troops; names and prices are TikTok's. */
+export interface GiftRow {
+  gift: string;
+  coins: number;
+  troops: Partial<Army>;
+}
+/**
+ * The table a fresh installation starts with: 25 men a coin, and the dearer the gift the better the
+ * soldier. Cannons are the exception: a few hundred, each worth a whole company.
+ */
+export const UNIT_GIFTS: GiftRow[] = [
+  { gift: 'Rose', coins: 1, troops: { soldier: 25 } },
+  { gift: 'Finger Heart', coins: 5, troops: { soldier: 125 } },
+  { gift: 'Perfume', coins: 20, troops: { archer: 500 } },
+  { gift: 'Doughnut', coins: 30, troops: { spearman: 750 } },
+  { gift: 'Hand Hearts', coins: 100, troops: { mace: 2_500 } },
+  { gift: 'Corgi', coins: 299, troops: { cavalry: 7_500 } },
+  { gift: 'Money Gun', coins: 500, troops: { musketeer: 12_500 } },
+  { gift: 'Swan', coins: 699, troops: { chariot: 17_500 } },
+  { gift: 'Galaxy', coins: 1000, troops: { guard: 25_000 } },
+  { gift: 'Motorcycle', coins: 2988, troops: { cannon: 500 } },
+  { gift: 'Lion', coins: 29999, troops: { heavy: 750_000 } },
+  { gift: 'Universe', coins: 44999, troops: { elite: 1_125_000 } },
+];
+
+/** The kinds of soldier a viewer can tell apart on the field: the guide, the panel and the site group by them. */
+export const TROOP_GROUPS: { icon: string; name: string; units: UnitKind[] }[] = [
+  { icon: '⚔️', name: 'Asker', units: ['soldier', 'mace', 'guard', 'elite'] },
+  { icon: '🏹', name: 'Okçu', units: ['archer'] },
+  { icon: '🔱', name: 'Mızraklı', units: ['spearman'] },
+  { icon: '🐎', name: 'Süvari', units: ['cavalry', 'chariot', 'heavy'] },
+  { icon: '🔫', name: 'Tüfekli', units: ['musketeer'] },
+  { icon: '💣', name: 'Top', units: ['cannon'] },
+];
+export const inGroup = (troops: Partial<Army>, units: UnitKind[]): number => units.reduce((sum, k) => sum + (troops[k] ?? 0), 0);
+/** "1.000 süvari + 500 top" */
+export const troopsText = (troops: Partial<Army>): string =>
+  UNIT_KINDS.filter((k) => troops[k])
+    .map((k) => `${troops[k]!.toLocaleString('tr-TR')} ${UNITS[k].name.toLocaleLowerCase('tr-TR')}`)
+    .join(' + ') || 'asker yok';
+
+/** A castle on the land, earned with points and addressed by its code (K1, K2…). */
+export interface Castle {
+  code: string;
+  x: number;
+  z: number;
+  /** garrisons standing there, 1..10: a camp until ten, then a castle */
+  garrisons: number;
+  army: Army;
+  /** 0..1 */
+  walls: number;
+  /** the viewer whose principality this is */
+  bey?: Pick<LiveUser, 'nickname' | 'avatarUrl'>;
+  /** the state this castle pays tribute to, after losing a war against it */
+  tributeTo?: KingdomId;
+  /** the people left in a castle under tribute; with none it falls to that state */
+  folk?: number;
+}
+
+/** A viewer's standing in their state. Guests picked a state but have not joined its people yet. */
+export type Rank = 'king' | 'vizier' | 'serasker' | 'commander' | 'soldier' | 'people' | 'guest';
+export const RANK_NAMES: Record<Rank, string> = {
+  king: 'Hükümdar',
+  vizier: 'Vezir',
+  serasker: 'Serasker',
+  commander: 'Komutan',
+  soldier: 'Asker',
+  people: 'Halk',
+  guest: 'Misafir',
+};
+
+/** A seat at court, held by the biggest gift senders: ruler, two viziers, serasker, five commanders. */
+export interface Commander {
+  id: string;
+  nickname: string;
+  avatarUrl?: string;
+  coins: number;
+}
+
+/** A raid makes the loser pay tribute; a conquest annexes its land; relief marches to help an ally. */
+export type WarKind = 'raid' | 'conquest' | 'relief';
+
+export interface WarSnapshot {
+  id: number;
+  kind: WarKind;
+  /** set on an ally's army: the kingdom whose campaign it joined */
+  support?: KingdomId;
+  attacker: KingdomId;
+  target: KingdomId;
+  /** code of the castle being marched on; without it the army is bound for the capital */
+  castle?: string;
+  /** where the current march ends */
+  to: MapPoint;
+  /** the war camp of a big offensive; it stands until the war is over */
+  camp?: MapPoint;
+  /** "muster": gathering at the camp, `arrivesAt` is when everybody is there */
+  phase: 'muster' | 'march' | 'battle';
+  startedAt: number;
+  arrivesAt: number;
+  army: Army;
+  /** strength when the army set out, for the progress bar */
+  initial: number;
+  defenderStrength: number;
+  /** what the attackers deal, and what the defence deals back with the walls counted: the bigger wins */
+  attack: number;
+  defence: number;
+  /** how many times over the walls make each defender count */
+  bonus: number;
+  /** 0..1 */
+  walls: number;
+  /** map points the columns set out from */
+  from: [number, number][];
+  /** muster: when the assault starts by itself; battle: when the siege ends for the defender */
+  endsAt?: number;
+  /** reinforcements still on the road */
+  convoys: Convoy[];
+}
+
+export interface Convoy {
+  defending: boolean;
+  army: Army;
+  from: MapPoint[];
+  to: MapPoint;
+  startedAt: number;
+  arrivesAt: number;
+}
+
+export type MapPoint = [number, number];
+
+export function capitalPoint(id: KingdomId): MapPoint {
+  return [world.capitals[id].x, world.capitals[id].z];
+}
+
+/** March route between two map points. Traffic to and from Africa goes round by land. */
+export function landRoute(from: MapPoint, to: MapPoint): MapPoint[] {
+  const sinai = world.sinai as number[][];
+  // Africa is south-west of the Sinai; Anatolia lies just as far west, but far to the north
+  const west = (p: MapPoint) => p[0] < sinai[0][0] && p[1] > sinai[1][1] - 10;
+  if (west(from) === west(to)) return [from, to];
+  const bridge = sinai.map((p) => [p[0], p[1]] as MapPoint);
+  const [inside, outside] = west(from) ? [from, to] : [to, from];
+  // armies bound for the far north keep to the coast road instead of cutting across the sea
+  if (outside[1] < bridge[bridge.length - 1][1] - 8) bridge.push([world.cilicia[0], world.cilicia[1]]);
+  const path = [inside, ...bridge, outside];
+  return west(from) ? path : path.reverse();
+}
+
+export function routeLength(path: MapPoint[]): number {
+  return path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
+}
+
+export interface KingdomSnapshot {
+  id: KingdomId;
+  level: number;
+  /** points earned from viewers; they set the level and raise castles */
+  power: number;
+  /** points at which the next level begins (absent at the top) */
+  nextAt?: number;
+  /** strength of every soldier it has */
+  soldiers: number;
+  members: number;
+  activeMembers: number;
+  resources: Resources;
+  population: number;
+  technology: number;
+  trade: number;
+  defense: number;
+  seasonPoints: number;
+  boosted: boolean;
+  buildings: Building[];
+  /** soldiers quartered at the capital */
+  army: Army;
+  castles: Castle[];
+  king?: Commander;
+  viziers: Commander[];
+  serasker?: Commander;
+  /** commander i holds the i-th castle */
+  commanders: Commander[];
+  /** 0..1 */
+  walls: number;
+  /** who this state pays tribute to, after losing a war */
+  overlord?: KingdomId;
+  /** nobody has supported it for days: it has lost all protection */
+  abandoned: boolean;
+  /** points at which it declares independence, while it pays tribute */
+  freeAt?: number;
+  /** conquered: it starts over as a small principality under its conqueror */
+  annexed: boolean;
+  tributeUntil: number;
+  /** the ruler has asked allies for help until then */
+  helpUntil: number;
+  /** where the palace stands, once the old capital has been overrun */
+  seat?: MapPoint;
+  /** the palace has fallen and no new one stands yet: no town, no land of its own */
+  landless?: boolean;
+  /** the people behind the state: every act of support brings more */
+  folk: number;
+  /** the burning palace, until a new bey comes forward or the day runs out */
+  ruin?: { x: number; z: number; until: number };
+  /** the town the palace stands in now */
+  city: string;
+  /** cannot be attacked before this */
+  shieldUntil: number;
+  target?: { kingdom: KingdomId };
+}
+
+export interface PlayerSummary {
+  id: string;
+  nickname: string;
+  avatarUrl?: string;
+  kingdom?: KingdomId;
+  level: number;
+  xp: number;
+}
+
+export interface FeedItem {
+  id: number;
+  ts: number;
+  text: string;
+  kingdom?: KingdomId;
+}
+
+export type TournamentType = 'trade' | 'construction' | 'gathering' | 'technology';
+
+export interface Snapshot {
+  serverTime: number;
+  season: { number: number; day: number; days: number; dayEndsAt: number };
+  tournament: { type: TournamentType; title: string; endsAt: number; scores: Record<KingdomId, number> };
+  quest: { kingdom: KingdomId; progress: number; goal: number; endsAt: number } | null;
+  alliances: { a: KingdomId; b: KingdomId; endsAt: number }[];
+  env: { timeOfDay: number; weather: Weather };
+  kingdoms: KingdomSnapshot[];
+  wars: WarSnapshot[];
+  /** homelands taken over whole, drawn in their holder's colour */
+  lands: Claim[];
+  /** what each gift sends right now, as the panel set it */
+  gifts: GiftRow[];
+  /** how hard each kind of soldier strikes right now, as the panel set it */
+  units: UnitStats;
+  /** strongest kingdom; its music plays */
+  leader: KingdomId;
+  topPlayers: PlayerSummary[];
+  feed: FeedItem[];
+  totals: { players: number; likes: number };
+}
+
+/** Soldiers of a state who are on the road: marching, besieging, or coming to help a siege. */
+export function armyAway(snapshot: Pick<Snapshot, 'wars'>, id: KingdomId): number {
+  let count = 0;
+  for (const war of snapshot.wars) {
+    if (war.attacker === id) count += armyCount(war.army);
+    for (const convoy of war.convoys) if (id === (convoy.defending ? war.target : war.attacker)) count += armyCount(convoy.army);
+  }
+  return Math.round(count);
+}
+
+/** Everyone under a state's banner: at the palace, in its castles and on the road. */
+export const armyTotal = (snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot): number =>
+  Math.round([k.army, ...k.castles.map((c) => c.army)].reduce((sum, a) => sum + armyCount(a), 0)) + armyAway(snapshot, k.id);
+
+/** Every unit a state has, kind by kind: at home, in its castles and out on campaign. */
+export function armyByKind(snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot): Army {
+  const armies = [k.army, ...k.castles.map((c) => c.army)];
+  for (const war of snapshot.wars) {
+    if (war.attacker === k.id) armies.push(war.army);
+    for (const convoy of war.convoys) if (k.id === (convoy.defending ? war.target : war.attacker)) armies.push(convoy.army);
+  }
+  return armyOf(Object.fromEntries(UNIT_KINDS.map((unit) => [unit, Math.round(armies.reduce((sum, a) => sum + a[unit], 0))])));
+}
+
+/** One-off visual events. Ongoing state travels in the Snapshot. */
+export type Fx = { id: number; ts: number } & (
+  /** `minor`: everyday news, shown but not read aloud */
+  /** `live` marks commentary on a siege as it happens: stale in a few seconds */
+  | { kind: 'announce'; text: string; kingdom?: KingdomId; minor?: boolean; live?: boolean }
+  /** viewers who have just arrived, to be welcomed */
+  | { kind: 'greet'; names: string[]; count: number }
+  /** a viewer asked how the game is played */
+  | { kind: 'help'; user: LiveUser }
+  /** the host saying something aloud; `comment` marks its own remarks, not the game's news */
+  | { kind: 'speech'; text: string; audio?: string; comment: boolean }
+  | { kind: 'focus'; kingdom: KingdomId; priority: number }
+  | { kind: 'gift'; effect: GiftEffect; giftName: string; count: number; user: LiveUser; kingdom?: KingdomId }
+  | { kind: 'levelup'; kingdom: KingdomId; level: number }
+  | { kind: 'caravan'; from: KingdomId; to: KingdomId }
+  | { kind: 'card'; title: string; lines: string[]; user?: LiveUser; kingdom?: KingdomId }
+  | { kind: 'celebrate'; kingdom: KingdomId; title: string }
+  | { kind: 'throne'; kingdom: KingdomId; user: LiveUser; deposed?: LiveUser; title: string }
+  | { kind: 'recruit'; kingdom: KingdomId; code?: string; unit: UnitKind; count: number }
+  /** a new castle; with `bey`, a viewer has founded their principality there */
+  | { kind: 'castle'; kingdom: KingdomId; code: string; x: number; z: number; bey?: LiveUser; garrisons?: number }
+  | {
+      kind: 'war';
+      attacker: KingdomId;
+      target: KingdomId;
+      war: WarKind;
+      code?: string;
+      charge: boolean;
+      /** a war camp goes up, or (assault) the army storms out of it */
+      camp?: boolean;
+      assault?: boolean;
+      /** set on an ally's army: whose campaign or defence it joins */
+      joins?: KingdomId;
+      user?: LiveUser;
+    }
+  | { kind: 'battle'; attacker: KingdomId; defender: KingdomId; war: WarKind; code?: string; at: MapPoint; winner: KingdomId; conquered: boolean; levied?: boolean; city?: string }
+);
+
+export interface LogEntry {
+  ts: number;
+  level: 'info' | 'warn' | 'error';
+  source: string;
+  message: string;
+}
+
+export interface AdminState {
+  connection: ConnectionStatus;
+  simulator: { auto: boolean; rate: number };
+  speed: number;
+  logs: LogEntry[];
+  uptimeSec: number;
+  memoryMb: number;
+  clients: number;
+  /** the AI host reads aloud; off, its news is only written and the owner can speak */
+  aiVoice: boolean;
+}
+
+export const SERVER_PORT = 3001;

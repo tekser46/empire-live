@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empire Live oyun kuralları</title>
+<meta name="claude:search" content="Empire Live adlı canlı yayın strateji oyununun Türkçe kural kitabı. İzleyiciler için sohbet komutları, asker güçleri, hediye tablosu, savaş, kale, halk ve teslim kuralları ile gedik ve güç hesaplayıcıları içerir.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+/* one column of rule chapters under a sticky chapter bar; the game's own night blue and gold */
+:root {
+  --night: #0b1022; --panel: #141c36; --line: #2b355c; --gold: #e8bd5e; --text: #eee7d4; --muted: #a2abc8; --war: #e0675c;
+  --display: 'Cinzel', 'Palatino Linotype', Georgia, serif;
+  --body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--night); color: var(--text); font: 17px/1.55 var(--body); }
+main, header, nav ul { width: min(880px, 100%); margin: 0 auto; padding-inline: 18px; }
+header { padding-block: 40px 22px; }
+h1 { font: 800 clamp(30px, 8vw, 52px)/1.05 var(--display); color: var(--gold); margin: 0 0 10px; text-wrap: balance; }
+h2 { font: 800 clamp(22px, 5vw, 30px)/1.2 var(--display); color: var(--gold); margin: 0 0 14px; text-wrap: balance; }
+h3 { font: 600 19px/1.3 var(--display); margin: 26px 0 8px; }
+p { margin: 0 0 12px; max-width: 66ch; }
+nav { position: sticky; top: 0; z-index: 2; background: var(--night); border-block: 1px solid var(--line); }
+nav ul { list-style: none; display: flex; gap: 6px; overflow-x: auto; padding-block: 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+nav a { display: block; white-space: nowrap; color: var(--text); text-decoration: none; padding: 5px 12px; border: 1px solid var(--line); border-radius: 4px; }
+nav a:hover, nav a:focus-visible { border-color: var(--gold); color: var(--gold); }
+section { padding-block: 34px; border-bottom: 1px solid var(--line); }
+ol.steps { padding-left: 22px; margin: 0; }
+ol.steps li { margin-bottom: 8px; }
+ul.plain { padding-left: 20px; margin: 0 0 12px; }
+ul.plain li { margin-bottom: 6px; max-width: 66ch; }
+ul.commands { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+ul.commands li { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 12px; align-items: baseline; }
+small, em { color: var(--muted); }
+.cmd { font: 700 15px/1 var(--body); color: var(--night); background: var(--gold); border: 0; border-radius: 4px; padding: 8px 10px; cursor: pointer; text-align: left; justify-self: start; }
+.cmd:hover { filter: brightness(1.1); }
+.cmd:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.cmd.done { background: var(--text); }
+.scroll { overflow-x: auto; margin-bottom: 14px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.num { text-align: right; white-space: nowrap; }
+td em { font-style: normal; font-size: 14px; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 8px; }
+.tool { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 14px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.row label { min-width: 90px; color: var(--muted); }
+select, input[type=number] { font: 16px var(--body); color: var(--text); background: var(--night); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
+input[type=number] { width: 130px; }
+input[type=range] { flex: 1; min-width: 180px; accent-color: var(--gold); }
+output { display: block; font-weight: 600; }
+output.win { color: var(--gold); }
+output.lose { color: var(--war); }
+.wall { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin: 12px 0; }
+.wall i { aspect-ratio: 1.4; background: #8d8676; border-radius: 1px; }
+.wall i.hole { background: var(--war); opacity: .85; }
+footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color: var(--muted); }
+@media (max-width: 520px) { th, td { padding: 7px 5px; font-size: 15px; } th { white-space: normal; } ul.commands li { grid-template-columns: 1fr; gap: 3px; } .wall { grid-template-columns: repeat(10, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 lang="en">Empire Live</h1>
+  <p>Canlı yayında oynanan krallık kurma oyunu. Yorum yazarak devletini seçersin, beğeniyle halkını büyütürsün, hediyeyle ordu kurarsın. Komutu kopyalamak için üstüne dokun.</p>
+</header>
+<nav aria-label="Bölümler"><ul>
+  <li><a href="#katil">Katıl</a></li><li><a href="#komutlar">Komutlar</a></li><li><a href="#askerler">Askerler</a></li><li><a href="#hediyeler">Hediyeler</a></li>
+  <li><a href="#savas">Savaş</a></li><li><a href="#kale">Kale ve saray</a></li><li><a href="#halk">Halk</a></li><li><a href="#seviyeler">Seviyeler</a></li><li><a href="#diger">İttifak ve yarışlar</a></li>
+</ul></nav>
+<main>
+
+<section id="katil">
+  <h2>Oyuna katılmak</h2>
+  <ol class="steps">
+    <li><b>Ülkenin adını yorum yaz.</b> Devlet bir kez seçilir, sonra değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır.</li>
+    <li><b>Beğen.</b> Halk olursun. 3 beğeni 1 asker ve 1 puan (izleyici başına dakikada en çok 120 beğeni sayılır).</li>
+    <li><b>Hediye gönder.</b> 1 jetonluk Rose 25 asker. 1 jeton 10 puan.</li>
+    <li><b>Yayını paylaş.</b> 10 asker ve 1 top (10 dakikada bir).</li>
+    <li><b>500 jetonluk hediye</b> (biriktirerek de olur) adına bir garnizon kurar. 10 garnizon senin kalen olur.</li>
+  </ol>
+  <h3>Rütbeler</h3>
+  <p>Devletine en çok jeton gönderen <b>hükümdar</b>, sonraki ikisi <b>vezir</b>, dördüncü <b>serasker</b>, sonraki beşi <b>komutan</b> olur. Bunlar divandır. Tahtı almak için hükümdardan fazlasını göndermek gerekir.</p>
+  
+<div class="scroll"><table>
+<thead><tr><th>Devlet</th><th>Yorum olarak yaz</th><th>Payitaht</th><th>Senin beyliğin</th></tr></thead>
+<tbody><tr><td><i class="dot" style="background:#d4404b"></i>Türk</td><td><button type="button" class="cmd" data-copy="türk">türk</button></td><td>İstanbul</td><td><em>adın</em> Beyliği</td></tr><tr><td><i class="dot" style="background:#35b36b"></i>Kürdistan</td><td><button type="button" class="cmd" data-copy="kürdistan">kürdistan</button></td><td>Erbil</td><td><em>adın</em> Mîrliği</td></tr><tr><td><i class="dot" style="background:#e39433"></i>Irak</td><td><button type="button" class="cmd" data-copy="ırak">ırak</button></td><td>Bağdat</td><td><em>adın</em> Emirliği</td></tr><tr><td><i class="dot" style="background:#9157cc"></i>İran</td><td><button type="button" class="cmd" data-copy="iran">iran</button></td><td>İsfahan</td><td><em>adın</em> Hanlığı</td></tr><tr><td><i class="dot" style="background:#2f9fd6"></i>Rus</td><td><button type="button" class="cmd" data-copy="rus">rus</button></td><td>Moskova</td><td><em>adın</em> Knezliği</td></tr><tr><td><i class="dot" style="background:#e2557f"></i>Lehistan</td><td><button type="button" class="cmd" data-copy="lehistan">lehistan</button></td><td>Krakov</td><td><em>adın</em> Dükalığı</td></tr><tr><td><i class="dot" style="background:#6d7480"></i>Alman</td><td><button type="button" class="cmd" data-copy="alman">alman</button></td><td>Berlin</td><td><em>adın</em> Kontluğu</td></tr><tr><td><i class="dot" style="background:#3b4fd1"></i>Fransız</td><td><button type="button" class="cmd" data-copy="fransa">fransa</button></td><td>Paris</td><td><em>adın</em> Senyörlüğü</td></tr><tr><td><i class="dot" style="background:#14a39a"></i>İngiliz</td><td><button type="button" class="cmd" data-copy="ingiliz">ingiliz</button></td><td>Londra</td><td><em>adın</em> Lordluğu</td></tr><tr><td><i class="dot" style="background:#c9b13a"></i>Emevî</td><td><button type="button" class="cmd" data-copy="arap">arap</button></td><td>Şam</td><td><em>adın</em> Şeyhliği</td></tr></tbody>
+</table></div>
+</section>
+
+<section id="komutlar">
+  <h2>Komutlar</h2>
+  <h3>Herkes</h3>
+  <ul class="commands">
+    <li><button type="button" class="cmd" data-copy="türk">türk</button><span>Devletini seç (her devletin kendi adı yukarıdaki tabloda) <small>ör. kürdistan, iran, ırak</small></span></li>
+    <li><button type="button" class="cmd" data-copy="Ankara">Ankara</button><span>Askerin o kaleye gitsin <small>kendi devletinin kale adı; “!kale Ankara” da olur</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!beylik">!beylik</button><span>Beyliğinin durumu, kaç jeton kaldığı</span></li>
+    <li><button type="button" class="cmd" data-copy="!profil">!profil</button><span>Rütben, seviyen, katkıların</span></li>
+    <li><button type="button" class="cmd" data-copy="!sıralamam">!sıralamam</button><span>Oyuncular arasındaki sıran</span></li>
+    <li><button type="button" class="cmd" data-copy="!yardım">!yardım</button><span>Kısa anlatım <small>“nasıl oynanır?” yazarsan spiker anlatır</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!inşaat">!inşaat</button><span>Devletine bina yaptır <small>20 saniyede bir</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!ticaret">!ticaret</button><span>Kervan yola çıkar: 20 yiyecek karşılığı 40 altın</span></li>
+    <li><button type="button" class="cmd" data-copy="!savunma">!savunma</button><span>Surları güçlendir: 30 taş, 10 demir <small>kuşatmada divan yazarsa takviye yollar</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!ittifak irak">!ittifak irak</button><span>İttifak oyu ver. İki devletten 2’şer oy gelirse 10 dakikalık ittifak kurulur <small>oylar 3 dakika geçerli; hükümdarın oyu 2 sayılır</small></span></li>
+  </ul>
+  <h3>Divan (hükümdar, vezir, serasker, komutan)</h3>
+  <ul class="commands">
+    <li><button type="button" class="cmd" data-copy="savunma">savunma</button><span>Kuşatılan yere takviye yolla <small>“savun”, “takviye” ya da “!savun Ankara” da olur</small></span></li>
+    <li><button type="button" class="cmd" data-copy="saldır">saldır</button><span>Sefer yoldayken kalan orduyu da yollar <small>hükümdar ve vezirler</small></span></li>
+  </ul>
+  <h3>Yalnız hükümdar</h3>
+  <ul class="commands">
+    <li><button type="button" class="cmd" data-copy="!savaş irak">!savaş irak</button><span>Savaş aç: en yakın düşman kalesi haraca bağlanır <small>“!hedef irak” aynıdır</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!fetih irak">!fetih irak</button><span>Fetih harekâtı: kale topraklarına katılır <small>imparatorluk gerekir (6. seviye)</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!ordugah irak">!ordugah irak</button><span>Büyük taarruz: ordu hedefin yakınında toplanır</span></li>
+    <li><button type="button" class="cmd" data-copy="saldır">saldır</button><span>Ordugâhtaki orduyu surlara yürüt <small>60 saniye içinde yazılmazsa kendiliğinden yürür</small></span></li>
+    <li><button type="button" class="cmd" data-copy="geri çekil">geri çekil</button><span>Orduyu eve çağır <small>“!geri” de olur</small></span></li>
+    <li><button type="button" class="cmd" data-copy="teslim">teslim</button><span>Senden büyük devletin fethinde orduyu kurtar <small>tek kalen kaldıysa “teslim Ankara”</small></span></li>
+    <li><button type="button" class="cmd" data-copy="!destek">!destek</button><span>Müttefikinden yardım iste</span></li>
+    <li><button type="button" class="cmd" data-copy="!katıl">!katıl</button><span>Müttefikinin seferine ya da savunmasına katıl</span></li>
+  </ul>
+</section>
+
+<section id="askerler">
+  <h2>Asker güçleri</h2>
+  <p><b>Güç</b> askeri yok etmenin ne kadar zor olduğunu, <b>saldırı</b> kale basarken, <b>savunma</b> kale tutarken verdiği vuruşu gösterir.</p>
+  
+<div class="scroll"><table>
+<thead><tr><th>Birim</th><th class="num">Güç</th><th class="num">Saldırı</th><th class="num">Savunma</th><th class="num">Sur dövme</th></tr></thead>
+<tbody><tr><td>Asker</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr><tr><td>Okçu</td><td class="num">1,5</td><td class="num">1,2</td><td class="num">2,4</td><td class="num">0,5</td></tr><tr><td>Mızraklı</td><td class="num">1,5</td><td class="num">1,5</td><td class="num">1,5</td><td class="num">0,8</td></tr><tr><td>Gürzlü</td><td class="num">2</td><td class="num">2</td><td class="num">1,5</td><td class="num">1,5</td></tr><tr><td>Süvari <em>atlı</em></td><td class="num">2</td><td class="num">2</td><td class="num">2</td><td class="num">0,3</td></tr><tr><td>Tüfekli</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">0,6</td></tr><tr><td>Muhafız</td><td class="num">4</td><td class="num">4</td><td class="num">4</td><td class="num">1</td></tr><tr><td>Savaş arabası <em>atlı</em></td><td class="num">3,5</td><td class="num">3,5</td><td class="num">3,5</td><td class="num">0,3</td></tr><tr><td>Ağır süvari <em>atlı</em></td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">0,3</td></tr><tr><td>Top</td><td class="num">300</td><td class="num">300</td><td class="num">200</td><td class="num">gedik açar</td></tr><tr><td>Hassa askeri</td><td class="num">6</td><td class="num">6</td><td class="num">6</td><td class="num">1</td></tr></tbody>
+</table></div>
+  <h3>Kim kime karşı güçlü</h3>
+  <p>Çarpan, o birimin vuruşunu kat kat artırır. Yalnız karşıdaki ordunun o türden olan kısmına işler: karşınızda yarı yarıya süvari ve asker varsa, süvariye karşı ×3 vuran biriminiz ortalama ×2 vurur.</p>
+  
+<div class="scroll"><table>
+<thead><tr><th>Birim</th><th>Güçlü olduğu</th><th>Onu yenen</th></tr></thead>
+<tbody><tr><td>Asker</td><td>mızraklı <b>×1,5</b></td><td>savaş arabası <b>×1,5</b>, ağır süvari <b>×1,5</b></td></tr><tr><td>Okçu</td><td>mızraklı <b>×1,5</b>, gürzlü <b>×1,5</b></td><td>süvari <b>×2</b>, savaş arabası <b>×2</b>, ağır süvari <b>×1,5</b></td></tr><tr><td>Mızraklı</td><td>süvari <b>×2,7</b>, savaş arabası <b>×2,7</b>, ağır süvari <b>×2,7</b></td><td>asker <b>×1,5</b>, okçu <b>×1,5</b>, muhafız <b>×1,5</b>, top <b>×1,5</b></td></tr><tr><td>Gürzlü</td><td>muhafız <b>×1,5</b>, ağır süvari <b>×1,5</b>, hassa askeri <b>×1,5</b></td><td>okçu <b>×1,5</b></td></tr><tr><td>Süvari</td><td>okçu <b>×2</b>, top <b>×2</b></td><td>mızraklı <b>×2,7</b>, tüfekli <b>×2</b>, ağır süvari <b>×1,5</b></td></tr><tr><td>Tüfekli</td><td>süvari <b>×2</b>, savaş arabası <b>×2</b>, ağır süvari <b>×2</b></td><td>muhafız <b>×1,5</b>, top <b>×1,5</b></td></tr><tr><td>Muhafız</td><td>mızraklı <b>×1,5</b>, tüfekli <b>×1,5</b></td><td>gürzlü <b>×1,5</b>, hassa askeri <b>×1,3</b></td></tr><tr><td>Savaş arabası</td><td>asker <b>×1,5</b>, okçu <b>×2</b>, top <b>×1,5</b></td><td>mızraklı <b>×2,7</b>, tüfekli <b>×2</b></td></tr><tr><td>Ağır süvari</td><td>asker <b>×1,5</b>, okçu <b>×1,5</b>, süvari <b>×1,5</b>, top <b>×1,5</b></td><td>mızraklı <b>×2,7</b>, gürzlü <b>×1,5</b>, tüfekli <b>×2</b></td></tr><tr><td>Top</td><td>mızraklı <b>×1,5</b>, tüfekli <b>×1,5</b></td><td>süvari <b>×2</b>, savaş arabası <b>×1,5</b>, ağır süvari <b>×1,5</b></td></tr><tr><td>Hassa askeri</td><td>muhafız <b>×1,3</b></td><td>gürzlü <b>×1,5</b></td></tr></tbody>
+</table></div>
+  <h3>Savaş nasıl hesaplanır</h3>
+  <ol class="steps">
+    <li><b>Saldırı gücü:</b> her birim için sayı × saldırı × üstünlük çarpanı, hepsi toplanır.</li>
+    <li><b>Savunma gücü:</b> sayı × savunma × üstünlük çarpanı; sur ayaktayken toplam 2 ile çarpılır.</li>
+    <li>Gücü büyük olan taraf kazanır. İki taraf da aynı anda kayıp verir; zayıf taraf ne kadar ezikse güçlü taraf o kadar az asker yitirir.</li>
+    <li>Takviye, toplar ve surun yıkılması savaş sürerken hesabı yeniden değiştirir.</li>
+  </ol>
+  <h3>Kim kazanır?</h3>
+  <div class="tool">
+    <div class="row"><label for="atk">Saldıran</label><input type="number" id="atk-n" value="2000" min="0" step="100" aria-label="Saldıran sayısı"><select id="atk"><option value="soldier" selected>Asker</option><option value="archer">Okçu</option><option value="spearman">Mızraklı</option><option value="mace">Gürzlü</option><option value="cavalry">Süvari</option><option value="musketeer">Tüfekli</option><option value="guard">Muhafız</option><option value="chariot">Savaş arabası</option><option value="heavy">Ağır süvari</option><option value="cannon">Top</option><option value="elite">Hassa askeri</option></select></div>
+    <div class="row"><label for="def">Savunan</label><input type="number" id="def-n" value="1000" min="0" step="100" aria-label="Savunan sayısı"><select id="def"><option value="soldier" selected>Asker</option><option value="archer">Okçu</option><option value="spearman">Mızraklı</option><option value="mace">Gürzlü</option><option value="cavalry">Süvari</option><option value="musketeer">Tüfekli</option><option value="guard">Muhafız</option><option value="chariot">Savaş arabası</option><option value="heavy">Ağır süvari</option><option value="cannon">Top</option><option value="elite">Hassa askeri</option></select></div>
+    <div class="row"><label for="walls">Surlar</label><select id="walls"><option value="up">Ayakta (savunan 2 kat)</option><option value="down">Yıkılmış (bire bir)</option></select></div>
+    <output id="verdict">Saldırı gücü, sur hesaba katılmış savunma gücünü geçerse kale düşer.</output>
+    <small>Yaklaşık hesaptır: gelen takviye ve savaş sırasında surun yıkılması sonucu değiştirebilir.</small>
+  </div>
+</section>
+
+<section id="hediyeler">
+  <h2>Hangi hediye hangi asker</h2>
+  
+<div class="scroll"><table>
+<thead><tr><th>Hediye</th><th class="num">Jeton</th><th>Gelen asker</th><th class="num">Saldırı gücü</th><th class="num">Savunma gücü</th></tr></thead>
+<tbody><tr><td>Rose</td><td class="num">1</td><td>25 asker</td><td class="num">25</td><td class="num">25</td></tr><tr><td>Finger Heart</td><td class="num">5</td><td>125 asker</td><td class="num">125</td><td class="num">125</td></tr><tr><td>Perfume</td><td class="num">20</td><td>500 okçu</td><td class="num">600</td><td class="num">1.200</td></tr><tr><td>Doughnut</td><td class="num">30</td><td>750 mızraklı</td><td class="num">1.125</td><td class="num">1.125</td></tr><tr><td>Hand Hearts</td><td class="num">100</td><td>2.500 gürzlü</td><td class="num">5.000</td><td class="num">3.750</td></tr><tr><td>Corgi</td><td class="num">299</td><td>7.500 süvari</td><td class="num">15.000</td><td class="num">15.000</td></tr><tr><td>Money Gun</td><td class="num">500</td><td>12.500 tüfekli</td><td class="num">37.500</td><td class="num">37.500</td></tr><tr><td>Swan</td><td class="num">699</td><td>17.500 savaş arabası</td><td class="num">61.250</td><td class="num">61.250</td></tr><tr><td>Galaxy</td><td class="num">1.000</td><td>25.000 muhafız</td><td class="num">100.000</td><td class="num">100.000</td></tr><tr><td>Motorcycle</td><td class="num">2.988</td><td>500 top</td><td class="num">150.000</td><td class="num">100.000</td></tr><tr><td>Lion</td><td class="num">29.999</td><td>750.000 ağır süvari</td><td class="num">3.750.000</td><td class="num">3.750.000</td></tr><tr><td>Universe</td><td class="num">44.999</td><td>1.125.000 hassa askeri</td><td class="num">6.750.000</td><td class="num">6.750.000</td></tr></tbody>
+</table></div>
+  <p>Listede olmayan hediye, fiyatının altındaki en yakın hediyeye oranla sayılır. Hiçbir hediye 500’den çok top getirmez; fazlası muhafız olarak gelir. <b>Universe</b> gelince evdeki ordu da hedefe hücuma katılır.</p>
+</section>
+
+<section id="savas">
+  <h2>Savaş ve kuşatma</h2>
+  <p>Savaş açmak için iki tarafın da en az <b>devlet</b> (3. seviye) olması gerekir. Beylikler korunur. Sefere çıkan devlet kendi korumasını kaybeder.</p>
+  
+<div class="scroll"><table>
+<thead><tr><th>Sefer</th><th>Yola çıkan</th><th>Kale düşerse</th></tr></thead>
+<tbody><tr><td><b>Savaş</b> (!savaş)</td><td>her garnizonun %50 kadarı</td><td>sahibinde kalır, haraca bağlanır</td></tr><tr><td><b>Büyük taarruz</b> (!ordugah)</td><td>%80 kadarı ordugâhta toplanır</td><td>savaş ya da fetih, emre göre</td></tr><tr><td><b>Fetih</b> (!fetih)</td><td>bütün ordu</td><td>saldıranın olur (bir seferde tek kale)</td></tr></tbody>
+</table></div>
+  <h3>Kuşatma nasıl işler</h3>
+  <ol class="steps">
+    <li>Ordu yürür; denizi kadırgayla geçer.</li>
+    <li>Surlara varınca 6 saniye kimse vurmaz: askerler iner ve kaleyi kuşatır.</li>
+    <li>Toplar ateş açar. Sur ayaktayken savunan her asker 2 kat sayılır.</li>
+    <li>Sur yıkılınca çarpışma bire bire döner.</li>
+    <li>Saldıran tükenirse ya da 180 saniyede kale düşmezse savunan kazanır.</li>
+  </ol>
+  <p>Sefer açılır açılmaz öteki garnizonların %25 kadarı (fetihte %50) kaleye yardıma yürür.</p>
+  <h3>Toplar ve gedik</h3>
+  <p>Her <b>10 top</b>, 5 saniyelik atışta <b>1 gedik</b> açar. <b>100 gedikte</b> sur yıkılır. Askerler de suru döver ama tek başlarına en hızlı 60 saniyede yıkar.</p>
+  <div class="tool">
+    <div class="row"><label for="guns">Top sayısı</label><input type="range" id="guns" min="0" max="2000" step="10" value="200"><b id="guns-n">200</b></div>
+    <div class="wall" id="wall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <output id="breach">Her atışta 20 gedik: sur yaklaşık 25 saniyede yıkılır.</output>
+  </div>
+  <h3>Teslim</h3>
+  <p>Senden <b>büyük</b> (puanı yüksek) bir devlet fetih harekâtı yaparsa hükümdar <b>teslim</b> yazabilir.</p>
+  <ul class="plain">
+    <li>Başka kalen varsa askerler oraya çekilir, kimse ölmez; boşalan kale saldıranın olur.</li>
+    <li>Tek kalense adını yazarak onaylarsın (teslim Ankara): kale sende kalır, haraca bağlanır.</li>
+    <li>Hiç kalen yoksa devlet haraçgüzar olur, saray yıkılmaz.</li>
+  </ul>
+</section>
+
+<section id="kale">
+  <h2>Garnizon, kale ve saray</h2>
+  <ul class="plain">
+    <li>Her <b>5.000 puan</b> bir garnizon. 10 garnizon bir kale. Devlet başına en çok 30 yer; savaşta alınanlar bunun üstüne eklenir.</li>
+    <li>Kaleler tarihî şehir adlarıyla anılır.</li>
+    <li>Kuşatılan devlet, sonuç ne olursa olsun 1 gün yeniden saldırıya uğramaz.</li>
+    <li>3 gün hiç destek gelmeyen devlet bütün korumalarını kaybeder.</li>
+  </ul>
+  <h3>Haraca bağlanan kale</h3>
+  <ul class="plain">
+    <li>O devlete gelen her hediyeden bir kale payı kazanana gider (toplamda en çok %50).</li>
+    <li>Kalede <b>100 kişi</b> kalır; her <b>5 dakikada 5 kişi</b> gider. O devlete gelen beğeni ve destek kaleyi yeniden doldurur.</li>
+    <li>Halk <b>sıfır olursa kale düşer</b> ve saldıran devlete geçer.</li>
+    <li>Devlet 50.000 puan daha toplarsa ya da savaşı geri kazanırsa kale haraçtan kurtulur.</li>
+  </ul>
+  <h3>Saray düşerse</h3>
+  <ul class="plain">
+    <li>Kaleleri biten devletin sarayı fetihle düşerse sarayın yeri 1 gün yanar.</li>
+    <li>Bu sürede 500 jetonluk hediye veren yeni bey olur ve saray yerinde kurulur.</li>
+    <li>Bey çıkmazsa toprak kazanan devletin rengine girer; yeni beylik sınırda boş bir yerde kurulur.</li>
+    <li>Yeni beylik 3 gün dokunulmazdır.</li>
+    <li>Savaşta (!savaş) kalesiz saray yenilirse devlet 10 dakika boyunca her hediyenin %20 kadarını verir.</li>
+  </ul>
+</section>
+
+<section id="halk">
+  <h2>Halk</h2>
+  <ul class="plain">
+    <li>Devlet 200 kişiyle başlar. Beğeni +1, katılma +20, paylaşım +20, hediye +10.</li>
+    <li>Halk kendiliğinden azalmaz. Yalnız haraçtaki kalenin halkı erir; devlet 50 kişinin altına inmez.</li>
+    <li>Halk <b>5.000</b> kişiyi geçince her yeni <b>3 kişiden 1 asker</b> yetişir.</li>
+  </ul>
+</section>
+
+<section id="seviyeler">
+  <h2>Puan ve seviyeler</h2>
+  <p>Puanı yalnız izleyici desteği kazandırır; askerler ölse de eksilmez. Seviye puan geldiği anda atlanır.</p>
+  <div class="row"><label for="kingdom">Devlet</label><select id="kingdom"><option value="turk">Türk</option><option value="kurdistan">Kürdistan</option><option value="irak">Irak</option><option value="iran">İran</option><option value="rus">Rus</option><option value="lehistan">Lehistan</option><option value="alman">Alman</option><option value="fransa">Fransız</option><option value="ingiliz">İngiliz</option><option value="arap">Emevî</option></select></div>
+  <div class="scroll"><table><thead><tr><th>Seviye ve puan</th><th>Unvan</th><th>Açılan güç</th></tr></thead><tbody id="levels">
+  <tr><td><b>1.</b> 0</td><td><b data-title>Türk Beyliği</b><br><small data-place>Oba · Bey</small></td><td>Büyür; saldıramaz, saldırılamaz</td></tr><tr><td><b>2.</b> 25.000</td><td><b data-title>Türk Beyliği</b><br><small data-place>Köy · Bey</small></td><td></td></tr><tr><td><b>3.</b> 100.000</td><td><b data-title>Türk Devleti</b><br><small data-place>Kasaba · Han</small></td><td>Savaş açar (!savaş)</td></tr><tr><td><b>4.</b> 300.000</td><td><b data-title>Türk Devleti</b><br><small data-place>Şehir · Han</small></td><td></td></tr><tr><td><b>5.</b> 1.000.000</td><td><b data-title>Türk Sultanlığı</b><br><small data-place>Ulu Şehir · Sultan</small></td><td>Toprağı haritada boyanır; müttefik seferine katılınır</td></tr><tr><td><b>6.</b> 2.000.000</td><td><b data-title>Türk İmparatorluğu</b><br><small data-place>Payitaht · İmparator</small></td><td>Fetih (!fetih); payitahtta saray</td></tr><tr><td><b>7.</b> 3.000.000</td><td><b data-title>Büyük Türk Medeniyeti</b><br><small data-place>Dersaadet · Cihan Hakanı</small></td><td></td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="diger">
+  <h2>İttifak ve yarışlar</h2>
+  <ul class="plain">
+    <li><b>Müttefik yardımı:</b> hükümdar <b>!destek</b> yazar, müttefikin hükümdarı <b>!katıl</b> ile gelir. Savunmaya her seviyede koşulur; saldırıya katılmak için seferi açan devletin en az sultanlık (5. seviye) olması gerekir.</li>
+    <li><b>Toparlanma görevi:</b> geride kalan devlet için görev açılır; 4 dakikada 5 izleyici !inşaat, !ticaret ya da !savunma yazarsa devlet ödül ve hız kazanır.</li>
+    <li><b>Yarışlar:</b> her 15 dakikada ticaret, inşaat, kaynak ya da teknoloji yarışı. Birinci 3, ikinci 1 puan alır.</li>
+    <li><b>Sezon:</b> 7 gün sürer.</li>
+  </ul>
+</section>
+</main>
+<footer>Empire Live’daki devletler kurgusal bir oyun evrenine aittir. Kurallar oyunun güncel sürümünden üretilmiştir.</footer>
+<script>
+const DATA = {"units":{"soldier":{"name":"Asker","attack":1,"defence":1,"versus":{"spearman":1.5}},"archer":{"name":"Okçu","attack":1.2,"defence":2.4,"versus":{"spearman":1.5,"mace":1.5}},"spearman":{"name":"Mızraklı","attack":1.5,"defence":1.5,"versus":{"cavalry":2.6666666666666665,"chariot":2.6666666666666665,"heavy":2.6666666666666665}},"mace":{"name":"Gürzlü","attack":2,"defence":1.5,"versus":{"guard":1.5,"heavy":1.5,"elite":1.5}},"cavalry":{"name":"Süvari","attack":2,"defence":2,"versus":{"archer":2,"cannon":2}},"musketeer":{"name":"Tüfekli","attack":3,"defence":3,"versus":{"cavalry":2,"chariot":2,"heavy":2}},"guard":{"name":"Muhafız","attack":4,"defence":4,"versus":{"spearman":1.5,"musketeer":1.5}},"chariot":{"name":"Savaş arabası","attack":3.5,"defence":3.5,"versus":{"soldier":1.5,"archer":2,"cannon":1.5}},"heavy":{"name":"Ağır süvari","attack":5,"defence":5,"versus":{"soldier":1.5,"archer":1.5,"cavalry":1.5,"cannon":1.5}},"cannon":{"name":"Top","attack":300,"defence":200,"versus":{"spearman":1.5,"musketeer":1.5}},"elite":{"name":"Hassa askeri","attack":6,"defence":6,"versus":{"guard":1.25}}},"wall":2,"perBreach":10,"breaches":100,"volley":5,"levels":[{"level":1,"points":0,"rank":0,"unlock":"Büyür; saldıramaz, saldırılamaz"},{"level":2,"points":25000,"rank":0,"unlock":""},{"level":3,"points":100000,"rank":1,"unlock":"Savaş açar (!savaş)"},{"level":4,"points":300000,"rank":1,"unlock":""},{"level":5,"points":1000000,"rank":2,"unlock":"Toprağı haritada boyanır; müttefik seferine katılınır"},{"level":6,"points":2000000,"rank":3,"unlock":"Fetih (!fetih); payitahtta saray"},{"level":7,"points":3000000,"rank":4,"unlock":""}],"kingdoms":{"turk":{"short":"Türk","titles":["Türk Beyliği","Türk Devleti","Türk Sultanlığı","Türk İmparatorluğu","Büyük Türk Medeniyeti"],"rulers":["Bey","Han","Sultan","İmparator","Cihan Hakanı"],"stages":["Oba","Köy","Kasaba","Şehir","Ulu Şehir","Payitaht","Dersaadet"]},"kurdistan":{"short":"Kürdistan","titles":["Kürt Mirliği","Kürdistan Devleti","Kürdistan Sultanlığı","Kürdistan İmparatorluğu","Büyük Kürt Medeniyeti"],"rulers":["Mîr","Melik","Sultan","İmparator","Mîrê Mîran"],"stages":["Zozan","Gund","Bajarok","Bajar","Bajarê Mezin","Paytext","Şaristan"]},"irak":{"short":"Irak","titles":["Irak Atabegliği","Irak Devleti","Irak Sultanlığı","Irak İmparatorluğu","Büyük Irak Medeniyeti"],"rulers":["Atabeg","Melik","Sultan","İmparator","Sultanü’l-Âlem"],"stages":["Hayme","Karye","Belde","Medîne","Kûre","Dârülhilâfe","Medînetü’s-Selâm"]},"iran":{"short":"İran","titles":["İran Atabeyliği","İran Devleti","İran Şahlığı","İran İmparatorluğu","Büyük İran Medeniyeti"],"rulers":["Atabey","Melik","Şah","Şahanşah","Şah-ı Cihan"],"stages":["Urdugâh","Deh","Şehrek","Şehr","Şehristan","Dârüssaltana","Îrânşehr"]},"rus":{"short":"Rus","titles":["Rus Knezliği","Rus Devleti","Rus Çarlığı","Rus İmparatorluğu","Büyük Rus Medeniyeti"],"rulers":["Knez","Büyük Knez","Çar","İmparator","Çarlar Çarı"],"stages":["Stan","Derevnya","Selo","Posad","Gorod","Stolitsa","Belokamennaya"]},"lehistan":{"short":"Lehistan","titles":["Leh Dükalığı","Lehistan Krallığı","Lehistan-Litvanya Birliği","Lehistan İmparatorluğu","Büyük Leh Medeniyeti"],"rulers":["Dük","Kral","Büyük Kral","İmparator","Krallar Kralı"],"stages":["Oboz","Wies","Osada","Miasteczko","Miasto","Stolica","Grod Kraka"]},"alman":{"short":"Alman","titles":["Alman Kontluğu","Alman Dükalığı","Alman Krallığı","Alman İmparatorluğu","Büyük Alman Medeniyeti"],"rulers":["Kont","Dük","Kral","Kayzer","Cihan Kayzeri"],"stages":["Lager","Weiler","Dorf","Markt","Stadt","Residenz","Kaiserstadt"]},"fransa":{"short":"Fransız","titles":["Frank Kontluğu","Fransa Dükalığı","Fransa Krallığı","Fransa İmparatorluğu","Büyük Fransız Medeniyeti"],"rulers":["Kont","Dük","Kral","İmparator","Güneş Kral"],"stages":["Camp","Hameau","Village","Bourg","Ville","Ville Royale","Ville Lumiere"]},"ingiliz":{"short":"İngiliz","titles":["İngiliz Kontluğu","İngiltere Krallığı","Britanya Krallığı","Britanya İmparatorluğu","Büyük İngiliz Medeniyeti"],"rulers":["Lord","Kral","Yüce Kral","İmparator","Denizlerin Hâkimi"],"stages":["Steading","Hamlet","Thorpe","Burh","Borough","City","Royal City"]},"arap":{"short":"Emevî","titles":["Emevî Emirliği","Emevî Devleti","Emevî Sultanlığı","Emevî İmparatorluğu","Büyük Arap Medeniyeti"],"rulers":["Emir","Melik","Sultan","İmparator","Sultanlar Sultanı"],"stages":["Menzil","Vâha","Sûk","Rabad","Kasr","Hâdıra","Şâm-ı Şerif"]}}};
+const num = (v) => Math.round(v).toLocaleString('tr-TR');
+const $ = (id) => document.getElementById(id);
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('.cmd');
+  if (!button) return;
+  const select = () => getSelection().selectAllChildren(button);
+  if (!navigator.clipboard) return select();
+  navigator.clipboard.writeText(button.dataset.copy).then(() => {
+    button.classList.add('done');
+    button.textContent = 'Kopyalandı';
+    setTimeout(() => { button.classList.remove('done'); button.textContent = button.dataset.copy; }, 1200);
+  }, select);
+});
+
+// what one soldier of a kind deals against a single kind of enemy
+const edge = (kind, foe) => DATA.units[kind].versus[foe] || 1;
+const deals = (kind, stat, foe) => DATA.units[kind][stat] * edge(kind, foe);
+function fight() {
+  const a = $('atk').value, d = $('def').value;
+  const an = Math.max(0, +$('atk-n').value || 0), dn = Math.max(0, +$('def-n').value || 0);
+  const wall = $('walls').value === 'up' ? DATA.wall : 1;
+  const attack = an * deals(a, 'attack', d);
+  const defence = dn * deals(d, 'defence', a) * wall;
+  const need = Math.floor(defence / deals(a, 'attack', d)) + 1;
+  const out = $('verdict');
+  const win = attack > defence;
+  const note = [[a, d], [d, a]]
+    .filter(([x, y]) => edge(x, y) !== 1)
+    .map(([x, y]) => ' ' + DATA.units[x].name + ', ' + DATA.units[y].name.toLocaleLowerCase('tr-TR') + ' karşısında ×' + edge(x, y).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' vuruyor.')
+    .join('');
+  out.className = win ? 'win' : 'lose';
+  out.textContent = (win ? 'Saldıran kazanır. ' : 'Savunan tutar. ') + 'Saldırı ' + num(attack) + ', savunma ' + num(defence) +
+    '. Kırmak için en az ' + num(need) + ' ' + DATA.units[a].name.toLocaleLowerCase('tr-TR') + ' gerekir.' + note;
+}
+for (const id of ['atk', 'atk-n', 'def', 'def-n', 'walls']) $(id).addEventListener('input', fight);
+
+function breach() {
+  const guns = +$('guns').value;
+  const gaps = Math.floor(guns / DATA.perBreach);
+  $('guns-n').textContent = num(guns);
+  [...$('wall').children].forEach((block, i) => block.classList.toggle('hole', i < gaps));
+  $('breach').textContent = gaps
+    ? 'Her atışta ' + num(gaps) + ' gedik: sur yaklaşık ' + num(Math.ceil((DATA.breaches * DATA.volley) / gaps)) + ' saniyede yıkılır.'
+    : 'Gedik açmaya yetmez: en az ' + DATA.perBreach + ' top gerekir.';
+}
+$('guns').addEventListener('input', breach);
+
+$('kingdom').addEventListener('change', () => {
+  const k = DATA.kingdoms[$('kingdom').value];
+  [...$('levels').rows].forEach((row, i) => {
+    const rank = DATA.levels[i].rank;
+    row.querySelector('[data-title]').textContent = k.titles[rank];
+    row.querySelector('[data-place]').textContent = k.stages[i] + ' · ' + k.rulers[rank];
+  });
+});
+
+fight();
+breach();
+</script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+/** Garrison camps (a watchtower among tents) and, once ten garrisons stand, castles with market and caravanserai. */
+import { Html, useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { KINGDOMS, KINGDOM_IDS, armyCount, beylikName, isCastle, type Castle, type KingdomId, type Snapshot } from '@empire/shared';
+import { useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { Avatar } from '../hud/Avatar';
+import { live } from '../store';
+import { heightAt, seatOf, type TerrainData } from '../world';
+import { flagGeometry, flagMaterial } from './flags';
+import { DRACO } from './Landscape';
+import { InstancedModel, compose, partsOf, type Part } from './materials';
+
+const CAPACITY = 240;
+/** castle sites are 4.4 apart, so a post is drawn a little smaller than modelled */
+const SIZE = 0.85;
+/** where the ten garrison tents stand, as turns from the gate: before it and behind, clear of the market and the inn */
+const TENTS = [Math.PI, Math.PI - 0.4, Math.PI + 0.4, Math.PI - 0.8, Math.PI + 0.8, Math.PI - 1.2, 0.5, -0.5, 0.95, -0.95];
+const RISE_SECONDS = 1.8;
+/** the watchtower of a camp, smaller than a town's */
+const TOWER = 0.55;
+/** labels would bury the map from high up: only castles this near the camera carry one */
+const LABEL_DISTANCE = 105;
+const LABELS = 12;
+/** principalities named at once; with more of them they take turns */
+const LORDS = 6;
+const TURN_SECONDS = 8;
+/** room a name plate takes, in halves of the screen */
+const PLATE_WIDTH = 0.34;
+const PLATE_HEIGHT = 0.05;
+
+export function castleAt(snapshot: Snapshot | null, kingdom: KingdomId, code: string): Castle | undefined {
+  return snapshot?.kingdoms.find((k) => k.id === kingdom)?.castles.find((c) => c.code === code);
+}
+
+/** The way a castle's gate faces: towards its capital. */
+export function castleFacing(kingdom: KingdomId, castle: { x: number; z: number }): number {
+  const [x, z] = seatOf(kingdom);
+  return Math.atan2(x - castle.x, z - castle.z);
+}
+
+/** A model's meshes ready for instancing, moved to the origin wherever it stood in the file. */
+export function bake(node: THREE.Object3D): Part[] {
+  node.updateWorldMatrix(true, true);
+  const at = node.getWorldPosition(new THREE.Vector3());
+  const home = new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z);
+  const meshes: THREE.Mesh[] = [];
+  node.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh) meshes.push(child as THREE.Mesh);
+  });
+  // partsOf walks the model in the same order
+  return partsOf(node).map((part, i) => ({
+    geometry: part.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(home, meshes[i].matrixWorld)),
+    material: part.material,
+  }));
+}
+
+interface Tag {
+  key: string;
+  kingdom: KingdomId;
+  code: string;
+  soldiers: number;
+  garrisons: number;
+  besieged: boolean;
+  bey?: Castle['bey'];
+  tributeTo?: KingdomId;
+  folk?: number;
+  at: [number, number, number];
+}
+
+export function Castles({ data }: { data: TerrainData }) {
+  const { scene } = useGLTF('/buildings/buildings.glb', DRACO);
+  const models = useMemo(() => {
+    const make = (name: string, capacity = CAPACITY) => new InstancedModel(bake(scene.getObjectByName(name)!), capacity);
+    const flags = {} as Record<KingdomId, THREE.InstancedMesh>;
+    for (const id of KINGDOM_IDS) {
+      const mesh = new THREE.InstancedMesh(flagGeometry, flagMaterial(id), CAPACITY);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.count = 0;
+      flags[id] = mesh;
+    }
+    // every state builds in its own style; the flag hangs where that castle's marker says
+    const castles = {} as Record<KingdomId, InstancedModel>;
+    const poles = {} as Record<KingdomId, THREE.Vector3>;
+    for (const id of KINGDOM_IDS) {
+      const node = scene.getObjectByName(`castle_${id}`)!;
+      castles[id] = make(`castle_${id}`);
+      poles[id] = node.children.find((child) => child.name.startsWith('flag'))!.position.clone();
+    }
+    return {
+      castles,
+      poles,
+      bazaar: make('bazaar'),
+      caravanserai: make('caravanserai'),
+      tent: make('tent', CAPACITY * 10),
+      tower: make('tower'),
+      flags,
+    };
+  }, [scene]);
+  const matrix = useMemo(() => new THREE.Matrix4(), []);
+  /** tents are dyed lightly in their state's colour */
+  const cloth = useMemo(
+    () => Object.fromEntries(KINGDOM_IDS.map((id) => [id, new THREE.Color(KINGDOMS[id].color).lerp(new THREE.Color('#ffffff'), 0.45)])) as Record<KingdomId, THREE.Color>,
+    [],
+  );
+  /** when each castle was first seen: new ones rise out of the ground */
+  const born = useRef<Map<string, number> | null>(null);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const next = useRef(0);
+
+  useFrame(({ camera }, delta) => {
+    const snapshot = live.snapshot;
+    if (!snapshot) return;
+    const now = performance.now() / 1000;
+    const first = born.current === null;
+    born.current ??= new Map();
+    const all = [...Object.values(models.castles), models.bazaar, models.caravanserai, models.tent, models.tower];
+    for (const model of all) model.begin();
+    const counts: Partial<Record<KingdomId, number>> = {};
+
+    for (const kingdom of snapshot.kingdoms) {
+      for (const castle of kingdom.castles) {
+        // the palace has moved in here: it is drawn in the castle's place
+        if (kingdom.seat && Math.hypot(castle.x - kingdom.seat[0], castle.z - kingdom.seat[1]) < 1) continue;
+        const done = isCastle(castle.garrisons);
+        // a camp that becomes a castle rises again, in stone
+        const place = `${castle.x},${castle.z},${done}`;
+        let since = born.current.get(place);
+        if (since === undefined) {
+          since = first ? now - RISE_SECONDS : now;
+          born.current.set(place, since);
+        }
+        const rise = 1 - Math.pow(1 - Math.min(1, (now - since) / RISE_SECONDS), 3);
+        const facing = castleFacing(kingdom.id, castle);
+        const put = (model: InstancedModel, angle: number, away: number, turn: number, size: number, tint?: THREE.Color) => {
+          const x = castle.x + Math.sin(angle) * away;
+          const z = castle.z + Math.cos(angle) * away;
+          const y = heightAt(data, x, z);
+          if (y > 0.02) model.push(compose(matrix, x, y, z, turn, size, Math.max(0.02, size * rise), size), tint);
+        };
+        const y = heightAt(data, castle.x, castle.z);
+        if (done) {
+          models.castles[kingdom.id].push(compose(matrix, castle.x, y, castle.z, facing, SIZE, Math.max(0.02, SIZE * rise), SIZE));
+          put(models.bazaar, facing - Math.PI / 2, 2.35 * SIZE, facing, SIZE);
+          put(models.caravanserai, facing + Math.PI / 2, 2.45 * SIZE, facing, SIZE);
+        } else {
+          models.tower.push(compose(matrix, castle.x, y, castle.z, facing, TOWER, Math.max(0.02, TOWER * rise), TOWER));
+        }
+        // one tent for every garrison: close around a camp's tower, outside a castle's walls
+        for (let g = 0; g < castle.garrisons; g++) {
+          if (done) put(models.tent, facing + TENTS[g], (2.1 + (g % 2) * 0.35) * SIZE, facing, SIZE, cloth[kingdom.id]);
+          else put(models.tent, facing + Math.PI + (g * Math.PI) / 5, (1.15 + (g % 2) * 0.25) * SIZE, facing, SIZE, cloth[kingdom.id]);
+        }
+        // a camp flies over its tower; a castle from the pole of its own design, which turns with it
+        const pole = models.poles[kingdom.id];
+        const px = done ? castle.x + (pole.x * Math.cos(facing) + pole.z * Math.sin(facing)) * SIZE : castle.x;
+        const pz = done ? castle.z + (pole.z * Math.cos(facing) - pole.x * Math.sin(facing)) * SIZE : castle.z;
+        const top = done ? pole.y : 2.0;
+        const hoist = (id: KingdomId, height: number, size: number) => {
+          const slot = counts[id] ?? 0;
+          if (slot >= CAPACITY) return;
+          models.flags[id].setMatrixAt(slot, compose(matrix, px, y + height * SIZE * rise, pz, 0, size));
+          counts[id] = slot + 1;
+        };
+        hoist(kingdom.id, top, done ? 0.62 : 0.5);
+        // a castle under tribute flies its collector's flag over its own
+        if (castle.tributeTo) hoist(castle.tributeTo, top + (done ? 0.75 : 0.7), done ? 0.5 : 0.42);
+      }
+    }
+    for (const model of all) model.end();
+    for (const id of KINGDOM_IDS) {
+      models.flags[id].count = counts[id] ?? 0;
+      models.flags[id].instanceMatrix.needsUpdate = true;
+    }
+
+    // name plates: the castles under attack, viewers' principalities, and the ones the camera is close to
+    next.current -= delta;
+    if (next.current > 0) return;
+    next.current = 0.5;
+    const seen: (Tag & { distance: number; screen: THREE.Vector3 })[] = [];
+    const lords = snapshot.kingdoms.flatMap((k) => k.castles.filter((c) => c.bey).map((c) => `${k.id}:${c.code}`));
+    const turn = Math.floor(now / TURN_SECONDS) * LORDS;
+    const named = new Set(Array.from({ length: Math.min(LORDS, lords.length) }, (_, i) => lords[(turn + i) % lords.length]));
+    for (const kingdom of snapshot.kingdoms) {
+      for (const castle of kingdom.castles) {
+        const y = heightAt(data, castle.x, castle.z);
+        const distance = camera.position.distanceTo(new THREE.Vector3(castle.x, y, castle.z));
+        const besieged = snapshot.wars.some((w) => w.target === kingdom.id && w.castle === castle.code);
+        const lord = named.has(`${kingdom.id}:${castle.code}`);
+        if (!besieged && !lord && distance > LABEL_DISTANCE) continue;
+        seen.push({
+          key: `${kingdom.id}:${castle.code}`,
+          kingdom: kingdom.id,
+          code: castle.code,
+          soldiers: armyCount(castle.army),
+          garrisons: castle.garrisons,
+          besieged,
+          bey: castle.bey,
+          tributeTo: castle.tributeTo,
+          folk: castle.folk,
+          at: [castle.x, y, castle.z],
+          distance: besieged ? 0 : lord ? 1 : distance,
+          screen: new THREE.Vector3(castle.x, y + 0.2, castle.z + 1.9).project(camera),
+        });
+      }
+    }
+    // plates that would lie on one another wait for their turn: a siege's plate comes first
+    const nearest: typeof seen = [];
+    for (const tag of seen.sort((a, b) => a.distance - b.distance)) {
+      if (nearest.length >= LABELS + LORDS) break;
+      if (!nearest.some((other) => Math.abs(other.screen.x - tag.screen.x) < PLATE_WIDTH && Math.abs(other.screen.y - tag.screen.y) < PLATE_HEIGHT))
+        nearest.push(tag);
+    }
+    setTags((old) => {
+      const text = (list: Tag[]) => list.map((t) => `${t.key}:${t.garrisons}:${t.soldiers}:${t.besieged}:${t.bey?.nickname}:${t.tributeTo}:${t.folk}:${t.at[0]}`).sort().join();
+      return text(old) === text(nearest) ? old : nearest;
+    });
+  });
+
+  return (
+    <>
+      {[...Object.values(models.castles), models.bazaar, models.caravanserai, models.tent, models.tower].map((model) => (
+        <primitive key={model.group.uuid} object={model.group} />
+      ))}
+      {KINGDOM_IDS.map((id) => (
+        <primitive key={id} object={models.flags[id]} />
+      ))}
+      {tags.map((tag) => (
+        <Html key={tag.key} position={[tag.at[0], tag.at[1] + 0.2, tag.at[2] + 1.9]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+          <div className={tag.bey ? 'fortlabel lord' : 'fortlabel'} style={{ borderColor: KINGDOMS[tag.kingdom].color }}>
+            {tag.bey && <Avatar user={tag.bey} size={30} color={KINGDOMS[tag.kingdom].color} />}
+            <span>
+              {tag.bey && <strong>{beylikName(tag.bey.nickname, tag.kingdom)}</strong>}
+              {tag.besieged && '⚔ '}
+              <b>{tag.code} {isCastle(tag.garrisons) ? 'Kalesi' : 'Garnizonu'}</b> {!isCastle(tag.garrisons) && `${tag.garrisons}/10 · `}
+              {tag.soldiers.toLocaleString('tr-TR')}
+              {tag.tributeTo && <i> · 💰 {KINGDOMS[tag.tributeTo].short} · 👥 {tag.folk}</i>}
+            </span>
+          </div>
+        </Html>
+      ))}
+    </>
+  );
+}

@@ -1,0 +1,53 @@
+/**
+ * Only recognised commands ever reach the screen, so chat text is never echoed.
+ * What viewers can put on screen is their display name; that is what we filter here.
+ */
+
+const FOLD: Record<string, string> = {
+  'ı': 'i', 'İ': 'i', 'ş': 's', 'Ş': 's', 'ç': 'c', 'Ç': 'c',
+  'ğ': 'g', 'Ğ': 'g', 'ü': 'u', 'Ü': 'u', 'ö': 'o', 'Ö': 'o', â: 'a', Â: 'a', î: 'i', Î: 'i', û: 'u', Û: 'u' };
+
+/** Lower-case and strip Turkish diacritics so "!Mısır" and "!misir" match. */
+export function fold(text: string): string {
+  return text.replace(/[ıİşŞçÇğĞüÜöÖâÂîÎûÛ]/g, (c) => FOLD[c] ?? c).toLowerCase();
+}
+
+// Starter list (Turkish / English). Extend through the moderation panel later.
+const BLOCKED = [
+  'amk', 'aq', 'orospu', 'pic', 'siktir', 'sikerim', 'yarrak', 'gavat', 'ibne', 'kahpe',
+  'fuck', 'shit', 'bitch', 'nigger', 'faggot', 'retard', 'nazi', 'hitler', 'isis', 'daes',
+];
+
+const URL_LIKE = /(https?:|www\.|\.com\b|\.net\b|t\.me\/)/i;
+
+export function isOffensive(text: string): boolean {
+  const folded = fold(text);
+  const words = folded.split(/[^a-z0-9]+/).filter(Boolean);
+  const squashed = words.join('');
+  return BLOCKED.some((bad) => (bad.length <= 4 ? words.includes(bad) : squashed.includes(bad)));
+}
+
+export function safeName(nickname: string): string {
+  const clean = nickname.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g, '').trim().slice(0, 24);
+  if (!clean || isOffensive(clean) || URL_LIKE.test(clean)) return 'Gizli Yurttaş';
+  return clean;
+}
+
+/** Sliding-window spam guard. */
+export class RateLimiter {
+  private hits = new Map<string, number[]>();
+
+  constructor(private readonly max: number, private readonly windowMs: number) {}
+
+  allow(key: string, now: number): boolean {
+    const recent = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
+    if (recent.length >= this.max) {
+      this.hits.set(key, recent);
+      return false;
+    }
+    recent.push(now);
+    this.hits.set(key, recent);
+    if (this.hits.size > 5000) this.hits.delete(this.hits.keys().next().value!);
+    return true;
+  }
+}

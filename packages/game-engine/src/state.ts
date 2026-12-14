@@ -1,0 +1,100 @@
+/** Shapes of the persisted game state. */
+import type { Army, Building, KingdomId, Rank, Resources, TournamentType } from '@empire/shared';
+import type { Target, WarState } from './war';
+
+export interface Player {
+  id: string;
+  uniqueId: string;
+  nickname: string;
+  avatarUrl?: string;
+  kingdom?: KingdomId;
+  /** named their state themselves: the choice is made once and for good */
+  chosen: boolean;
+  xp: number;
+  builds: number;
+  trades: number;
+  defenses: number;
+  likes: number;
+  gifts: number;
+  /** joined the people of the chosen kingdom (a like, share or gift does it) */
+  citizen: boolean;
+  /** coins ever gifted for the current kingdom: decides the court, kept between broadcasts */
+  coins: number;
+  /** when the current total was reached; breaks ties in favour of whoever got there first */
+  coinsAt: number;
+  /** coins gifted towards a principality of their own, while they have none */
+  beylikCoins: number;
+  /** chosen castle code */
+  castle?: string;
+  followed: boolean;
+  achievements: string[];
+  firstSeen: number;
+  lastSeen: number;
+}
+
+export interface Kingdom {
+  id: KingdomId;
+  resources: Resources;
+  population: number;
+  technology: number;
+  trade: number;
+  defense: number;
+  level: number;
+  /** viewers' support in points: levels, castles and the ranking follow from it */
+  points: number;
+  /** garrisons the points have already raised */
+  granted: { garrisons: number };
+  /** when its own viewers last liked, shared or gifted */
+  supportedAt: number;
+  /** its loss of protection has been announced */
+  forsaken?: boolean;
+  buildings: Building[];
+  seasonPoints: number;
+  dayPoints: number;
+  quests: number;
+  gathered: number;
+  built: number;
+  boostUntil: number;
+  nextAutoBuild: number;
+  army: Army;
+  wallDamage: number;
+  target?: Target;
+  /** who this state pays tribute to */
+  overlord?: KingdomId;
+  /** points at which a beaten state declares its independence */
+  freeAt?: number;
+  /** fallen: it pays its conqueror until it grows back or breaks free */
+  annexed: boolean;
+  tributeUntil: number;
+  shieldUntil: number;
+  /** an open call for allies */
+  helpUntil: number;
+  /** where the palace stands, once the old capital has been overrun */
+  seat?: [number, number];
+  /** the palace has fallen and no new beylik has been founded */
+  landless?: boolean;
+  /** the people behind the state; unset until anyone has stood by it */
+  folk?: number;
+  /** soldiers already raised from the people, so that none is raised twice */
+  conscripts?: number;
+  /** the burning palace: who burnt it, when its land passes to them, and how wide it was */
+  ruin?: { x: number; z: number; by: KingdomId; until: number; radius: number };
+}
+
+export interface CourtSeat {
+  id: string;
+  rank: Rank;
+  since: number;
+}
+
+export interface EngineState extends WarState {
+  courts: Partial<Record<KingdomId, CourtSeat[]>>;
+  version: number;
+  kingdoms: Kingdom[];
+  players: Player[];
+  season: { number: number; startedAt: number; dayStartedAt: number; day: number };
+  tournament: { type: TournamentType; endsAt: number; base: Record<KingdomId, number> };
+  alliances: { a: KingdomId; b: KingdomId; endsAt: number }[];
+  totalLikes: number;
+  nextId: number;
+}

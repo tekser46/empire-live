@@ -1,0 +1,21 @@
+{
+  "name": "empire-live",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "kurallar": "tsx scripts/kurallar-sitesi.ts",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @empire/server start",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "assets": "node scripts/build-assets.mjs",
+    "tiktok:test": "pnpm --filter @empire/tiktok-connector live-test",
+    "db:up": "docker compose up -d"
+  },
+  "devDependencies": {
+    "@types/node": "22",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

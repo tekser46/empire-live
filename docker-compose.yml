@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: empire-live-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-empire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-empire_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-empire_live}
+    ports:
+      - "5432:5432"
+    volumes:
+      - empire_pg:/var/lib/postgresql/data
+
+volumes:
+  empire_pg:
