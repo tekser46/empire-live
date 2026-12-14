@@ -1,5 +1,5 @@
-/** The players: finding them, putting one out, and the words kept off the screen. */
-import { KINGDOMS, RANK_NAMES, type AdminState, type RosterRow } from '@empire/shared';
+/** The players: who wrote what they should not, finding them, putting one out, and the words kept off the screen. */
+import { FLAG_NAMES, KINGDOMS, RANK_NAMES, type AdminState, type RosterRow } from '@empire/shared';
 import { useEffect, useState } from 'react';
 import type { Send } from './balance';
 
@@ -68,6 +68,70 @@ export function Players({ ask, send, active }: { ask: Ask; send: Send; active: b
   );
 }
 
+export function Flagged({ admin, send }: { admin: AdminState; send: Send }) {
+  return (
+    <section>
+      <h2>
+        Uygunsuz yazanlar <small>{admin.flagged.length}</small>
+      </h2>
+      {admin.flagged.length ? (
+        <>
+          <div className="scroll flaggedlist">
+            <table>
+              <thead>
+                <tr>
+                  <th>İzleyici</th>
+                  <th>Ne</th>
+                  <th>Son yazdığı</th>
+                  <th>Kez</th>
+                  <th>Ne zaman</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {admin.flagged.map((f) => (
+                  <tr key={f.userId}>
+                    <td>{f.nickname}</td>
+                    <td>
+                      <span className={`kind ${f.kind}`}>{FLAG_NAMES[f.kind]}</span>
+                    </td>
+                    <td>
+                      <code>{f.text}</code>
+                    </td>
+                    <td>{f.count}</td>
+                    <td>{new Date(f.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</td>
+                    <td className="act">
+                      <button
+                        type="button"
+                        className="small"
+                        onClick={() => confirm(`“${f.nickname}” oyundan engellensin mi?`) && send('admin:block', { id: f.userId, nickname: f.nickname })}
+                      >
+                        Engelle
+                      </button>
+                      <button type="button" className="small ghost" onClick={() => send('admin:flagDrop', { id: f.userId })}>
+                        Geç
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button type="button" className="ghost" onClick={() => confirm('Uyarı listesi temizlensin mi?') && send('admin:flagDrop')}>
+            Listeyi temizle
+          </button>
+        </>
+      ) : (
+        <p className="note">Şimdilik kimse yok.</p>
+      )}
+      <p className="note">
+        Yorumlarda küfür, hakaret, siyaset ya da nefret sözü, bağlantı ve aşağıdaki kendi sözcükleriniz aranır. Sistem kimseyi kendiliğinden engellemez; yanlış
+        yakalayabilir, karar sizindir. TikTok yayınından da çıkarmak için TikTok’ta adına dokunun.
+      </p>
+    </section>
+  );
+}
+
 export function Words({ admin, send }: { admin: AdminState; send: Send }) {
   const [text, setText] = useState(admin.words.join('\n'));
   const [saved, setSaved] = useState(false);
@@ -90,8 +154,8 @@ export function Words({ admin, send }: { admin: AdminState; send: Send }) {
         {saved && <span className="status connected">Kaydedildi</span>}
       </div>
       <p className="note">
-        Adında bu sözcüklerden biri geçen izleyici ekranda “Gizli Yurttaş” görünür. Yaygın küfür ve nefret sözcükleri zaten gizlenir; buraya kendi ekleriniz
-        yazılır. Dört harfe kadar olanlar yalnız tek başına geçerse sayılır.
+        Adında bu sözcüklerden biri geçen izleyici ekranda “Gizli Yurttaş” görünür; yorumunda geçen de “Uygunsuz yazanlar” listesine düşer. Yaygın küfür ve
+        nefret sözcükleri zaten tanınır; buraya kendi ekleriniz yazılır. Kısa sözcükler yalnız tek başına geçerse sayılır.
       </p>
     </section>
   );

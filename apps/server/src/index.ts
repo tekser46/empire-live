@@ -4,12 +4,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, isOffensive, leadsAway, type EngineState } from '@empire/game-engine';
-import { CALLS, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type LiveEvent, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { CALLS, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type LiveEvent, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
 import { createBackups } from './backups';
 import { createFeed } from './feed';
+import { createFlags } from './flags';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
@@ -119,12 +120,14 @@ const view = (): Snapshot => ({ ...engine.snapshot(), screen: screen(), supporte
 /** is a synthetic voice on the broadcast? the screen then says so, as TikTok asks of AI content */
 const speaking = () => Boolean(aiHost) && settings.aiVoice && (openAiKey !== '' || process.env.TTS !== '0');
 const feed = createFeed();
+const flagStore = new JsonFileStore<FlaggedViewer[]>(join(dirname(stateFile), 'uyarilar.json'));
+const flags = createFlags(await flagStore.load().catch(() => undefined));
 
 /** an event goes to the game first, which decides who is let in, and is then counted */
 function receive(event: LiveEvent): void {
   engine.handle(event);
   session.add(event);
-  if (!engine.banned().some((b) => b.id === event.user.userId)) feed.add(event);
+  if (!engine.banned().some((b) => b.id === event.user.userId)) feed.add(event, flags.add(event, settings.words));
 }
 
 let speed = 1;
@@ -143,6 +146,7 @@ async function save(): Promise<void> {
   try {
     await store.save(engine.serialize());
     await sessionStore.save(session.data());
+    await flagStore.save(flags.list());
   } catch (error) {
     log('error', 'kayıt', (error as Error).message);
   }
@@ -243,6 +247,7 @@ function adminState(): AdminState {
     ending: finale !== undefined,
     feed: feed.list(),
     words: settings.words ?? [],
+    flagged: flags.list(),
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
 }
@@ -315,7 +320,13 @@ io.on('connection', (socket: Socket) => {
     const id = String(p.id ?? '');
     engine.block(id, p.nickname === undefined ? undefined : String(p.nickname));
     feed.drop(id);
+    flags.drop(id);
     log('info', 'oyun', 'Bir izleyici panelden engellendi');
+  });
+  command('admin:flagDrop', (p) => {
+    // without a name the whole list is cleared
+    if (p.id === undefined) flags.clear();
+    else flags.drop(String(p.id));
   });
   command('admin:words', async (p) => {
     if (!Array.isArray(p.words)) throw new Error('Sözcük listesi okunamadı');

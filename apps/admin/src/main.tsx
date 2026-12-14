@@ -7,7 +7,7 @@ import { PriceEditor, UnitEditor, type Send } from './balance';
 import { Checklist } from './checklist';
 import { Announcer, LiveFeed } from './live';
 import { ScreenPanel, StreamPanel } from './stream';
-import { Players, Words, type Ask } from './viewers';
+import { Flagged, Players, Words, type Ask } from './viewers';
 import './admin.css';
 
 /** the password is kept only while this tab is open */
@@ -135,6 +135,8 @@ function App() {
         {(Object.keys(TABS) as Tab[]).map((id) => (
           <button type="button" key={id} className={tab === id ? 'on' : 'ghost'} onClick={() => open(id)}>
             {TABS[id]}
+            {/* seen from any tab: somebody wrote what they should not */}
+            {id === 'viewers' && Boolean(admin?.flagged?.length) && <b className="badge">{admin!.flagged.length}</b>}
           </button>
         ))}
       </nav>
@@ -379,6 +381,7 @@ function App() {
         </div>
 
         <div className="tab" hidden={tab !== 'viewers'}>
+        {admin?.flagged && <Flagged admin={admin} send={send} />}
         <Players ask={ask} send={send} active={online && tab === 'viewers'} />
         {admin?.words && <Words admin={admin} send={send} />}
         <section>

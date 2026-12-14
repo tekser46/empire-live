@@ -3,6 +3,8 @@
  * What viewers can put on screen is their display name; that is what we filter here.
  */
 
+import type { FlagKind } from '@empire/shared';
+
 const FOLD: Record<string, string> = {
   'ı': 'i', 'İ': 'i', 'ş': 's', 'Ş': 's', 'ç': 'c', 'Ç': 'c',
   'ğ': 'g', 'Ğ': 'g', 'ü': 'u', 'Ü': 'u', 'ö': 'o', 'Ö': 'o', â: 'a', Â: 'a', î: 'i', Î: 'i', û: 'u', Û: 'u' };
@@ -19,6 +21,52 @@ const BLOCKED = [
 ];
 
 const URL_LIKE = /(https?:|www\.|\.com\b|\.net\b|t\.me\/)/i;
+
+/*
+ * What is looked for in comments, to be shown to the operator. Nobody is put out by these lists, so they
+ * may be wider than the one that hides names; still, ordinary Turkish must pass ("sık sık", "amin").
+ * Words are compared without Turkish diacritics: those of five letters or more also with their endings.
+ */
+const INSULTS = [
+  'amk', 'amq', 'aq', 'mk', 'amcik', 'aminakoy', 'orospu', 'orosbu', 'orspu', 'pic', 'picler', 'siktir', 'sikerim', 'sikeyim', 'sikik',
+  'yarrak', 'yarak', 'dalyarak', 'gavat', 'ibne', 'ibneler', 'kahpe', 'pezevenk', 'pust', 'gotveren', 'serefsiz', 'haysiyetsiz', 'namussuz',
+  'gerizekali', 'salak', 'aptal', 'ahmak', 'fuck', 'fucker', 'fucking', 'shit', 'bitch', 'asshole', 'nigger', 'faggot', 'retard',
+];
+const POLITICS = ['pkk', 'ypg', 'feto', 'isid', 'isis', 'daes', 'nazi', 'hitler', 'teror', 'terorist', 'kahrolsun', 'gebersin', 'geberin', 'soykirim', 'bolucu'];
+/** only as written with their own letters: without them they are everyday words */
+const AS_WRITTEN = new Set(['göt', 'götü', 'götün', 'götüne', 'piç', 'taşak', 'amın', 'amına', 'amınakoyim', 'sikim', 'siktim']);
+const ADVERT = /(https?:\/\/|www\.|\b[\w-]+\.(com|net|org|io|gg|me|ly|xyz)\b|t\.me\/|instagram|whatsapp|telegram|discord)/i;
+
+/** The words of a text, letters spelled out one by one ("s i k") put back together. */
+function wordsOf(text: string): string[] {
+  const words: string[] = [];
+  let spelled = '';
+  for (const part of [...text.split(/[^\p{L}\p{N}]+/u), '']) {
+    if (part.length === 1) {
+      spelled += part;
+      continue;
+    }
+    if (spelled) words.push(spelled);
+    spelled = '';
+    if (part) words.push(part);
+  }
+  return words;
+}
+
+const holds = (words: string[], list: readonly string[]) => words.some((w) => list.some((bad) => w === bad || (bad.length >= 5 && w.startsWith(bad))));
+
+/** What is wrong with a comment, if anything. `own`: the operator's words. */
+export function foulness(text: string, own: readonly string[] = []): FlagKind | undefined {
+  // "siiiktir" reads the same as "siktir"
+  const once = text.replace(/(\p{L})\1{2,}/gu, '$1');
+  const words = wordsOf(fold(once));
+  const mine = own.map((w) => fold(w).replace(/[^a-z0-9]+/g, '')).filter(Boolean);
+  if (words.some((w) => mine.some((bad) => w === bad || (bad.length >= 4 && w.startsWith(bad))))) return 'own';
+  if (holds(words, INSULTS) || wordsOf(once.toLocaleLowerCase('tr-TR')).some((w) => AS_WRITTEN.has(w))) return 'insult';
+  if (holds(words, POLITICS)) return 'politics';
+  if (ADVERT.test(fold(text))) return 'link';
+  return undefined;
+}
 
 /** Short words must stand alone; longer ones are found inside others too. `extra`: the operator's own. */
 export function isOffensive(text: string, extra: readonly string[] = []): boolean {

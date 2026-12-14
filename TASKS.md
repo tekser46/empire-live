@@ -215,3 +215,8 @@
 - [x] Panel sekmeli; canlı akış, duyuru, kontrol listesi, oyuncu engelleme, yasaklı sözcük, yedek al/geri yükle
 - [x] Testler: motor 134, sunucu 18, bağlayıcı 6, ekran 9; panel deneme sunucusunda elle denendi
 - [x] Karar (kullanıcı): devlet adları değişmeyecek; TikTok çatışma/ayrışma kuralı riski biliniyor
+
+## 2026-12-14 — Uygunsuz yazanların tespiti
+- [x] Yorumlarda küfür/hakaret, siyaset/nefret, bağlantı/reklam ve ek sözcükler tanınıyor
+- [x] Panel: “Uygunsuz yazanlar” listesi (Engelle / Geç / temizle), sekmede sayı, canlı akışta işaret
+- [x] Testler: motor 135, sunucu 19; panel deneme sunucusunda denendi

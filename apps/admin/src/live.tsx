@@ -1,5 +1,5 @@
 /** What the streamer watches while on air: what viewers do, and a line of their own for the screen. */
-import type { AdminState } from '@empire/shared';
+import { FLAG_NAMES, type AdminState } from '@empire/shared';
 import { useState } from 'react';
 import type { Send } from './balance';
 
@@ -16,11 +16,14 @@ export function LiveFeed({ admin, send }: { admin: AdminState; send: Send }) {
       <div className="feed">
         {admin.feed.length ? (
           admin.feed.map((e) => (
-            <div key={e.id} className={e.type}>
+            <div key={e.id} className={e.flag ? 'flagged' : e.type}>
               <time>{new Date(e.ts).toLocaleTimeString('tr-TR')}</time>
               <span>{ICONS[e.type]}</span>
               <b>{e.nickname}</b>
-              <span className="text">{e.text}</span>
+              <span className="text">
+                {e.text}
+                {e.flag && <em className="flag">⚠ {FLAG_NAMES[e.flag]}</em>}
+              </span>
               <button
                 type="button"
                 className="small ghost"

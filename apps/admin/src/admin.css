@@ -68,6 +68,15 @@ th { color: #8c95ad; font-weight: 500; }
 .feed .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .feed .gift { background: rgba(107, 63, 143, 0.28); }
 .feed .like, .feed .share { color: #9aa3bb; }
+.feed .flagged { background: rgba(141, 47, 58, 0.35); color: inherit; }
+.flag { display: inline-block; margin-left: 8px; color: #ff9aa2; font-style: normal; font-size: 12px; white-space: nowrap; }
+.badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 10px; background: #c0414f; font-size: 12px; }
+.flaggedlist { max-height: 360px; overflow: auto; }
+.kind { padding: 2px 7px; border-radius: 10px; font-size: 12px; white-space: nowrap; background: #2b3450; }
+.kind.insult { background: #7a2730; }
+.kind.politics { background: #6b4a12; }
+td.act { white-space: nowrap; text-align: right; }
+td.act button + button { margin-left: 4px; }
 .warning { color: #f2c14e; margin-bottom: 6px; }
 .checks { list-style: none; }
 .checks label { align-items: flex-start; color: inherit; padding: 3px 0; }

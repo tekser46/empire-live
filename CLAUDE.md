@@ -44,6 +44,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Panel sekmeli: canlı akış (yorum, hediye; oradan engelleme), ekrana duyuru, yayın öncesi kontrol listesi,
   oyuncu arama/engelleme, ek yasaklı sözcükler, yedek alma ve geri yükleme (`apps/server/src/backups.ts`;
   açılışta ve saatte bir otomatik, son 24)
+- Uygunsuz yazanlar: yorumdaki küfür, siyaset/nefret sözü, reklam ve ek sözcükler (`moderation.ts` `foulness`)
+  panelde listelenir (`apps/server/src/flags.ts`, `data/uyarilar.json`); kendiliğinden engellemez. Listeyi
+  genişletirken gündelik Türkçeyi yakalamadığını testle (`panel.test.ts`) denetle
 - Kara birlikleri suya basmaz (`apps/game/src/scene/routes.ts` `footRoad`, `ashore`): yol koyları dolanır,
   dar boğazdan ya da başka yol yoksa denizden geçer (açık denizde yalnız gemiler çizilir)
 - **Kıyı çizgisine dokunulmaz** (deniz, boğazlar, Marmara, adalar). Suya denk gelen yapı taşınır:

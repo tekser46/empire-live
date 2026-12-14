@@ -1,5 +1,5 @@
 /** What viewers have just done, for the panel: so the streamer can answer them, and put one out. */
-import type { FeedEntry, LiveEvent } from '@empire/shared';
+import type { FeedEntry, FlagKind, LiveEvent } from '@empire/shared';
 
 const KEPT = 80;
 /** one viewer's likes within this time are shown as one line */
@@ -10,7 +10,7 @@ export function createFeed(now: () => number = Date.now) {
   let next = 0;
 
   return {
-    add(event: LiveEvent): void {
+    add(event: LiveEvent, flag?: FlagKind): void {
       // arrivals are too many to be worth a line each
       if (event.type === 'join') return;
       const userId = event.user.userId;
@@ -26,7 +26,7 @@ export function createFeed(now: () => number = Date.now) {
       } else if (event.type === 'comment') text = String(event.text).slice(0, 120);
       else if (event.type === 'gift') text = `${event.count}× ${event.giftName} · ${(event.coins * event.count).toLocaleString('tr-TR')} jeton`;
       else text = event.type === 'follow' ? 'takip etti' : 'yayını paylaştı';
-      entries.unshift({ id: ++next, ts: t, userId, nickname, type: event.type, text, likes });
+      entries.unshift({ id: ++next, ts: t, userId, nickname, type: event.type, text, likes, flag });
       entries.length = Math.min(entries.length, KEPT);
     },
     /** the lines of one who has been put out */

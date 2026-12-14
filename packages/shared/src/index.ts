@@ -833,6 +833,29 @@ export interface AdminState {
   feed: FeedEntry[];
   /** words the operator keeps off the screen, on top of the built-in list */
   words: string[];
+  /** viewers who have written what they should not, latest first */
+  flagged: FlaggedViewer[];
+}
+
+/** Why the panel is told about what somebody wrote. */
+export type FlagKind = 'insult' | 'politics' | 'link' | 'own';
+export const FLAG_NAMES: Record<FlagKind, string> = {
+  insult: 'Küfür / hakaret',
+  politics: 'Siyaset / nefret',
+  link: 'Bağlantı / reklam',
+  own: 'Sizin listeniz',
+};
+
+/** A viewer who wrote something that should not be on the broadcast. */
+export interface FlaggedViewer {
+  userId: string;
+  nickname: string;
+  kind: FlagKind;
+  /** what they wrote last, or the name itself */
+  text: string;
+  /** how many times */
+  count: number;
+  at: number;
 }
 
 /** One thing a viewer did, as the panel lists it. */
@@ -844,6 +867,7 @@ export interface FeedEntry {
   type: LiveEventType;
   /** the comment, the gift, the number of likes */
   text: string;
+  flag?: FlagKind;
 }
 
 /** A player as the panel's search finds them. */

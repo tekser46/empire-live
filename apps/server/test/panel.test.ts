@@ -8,6 +8,7 @@ import { GameEngine } from '@empire/game-engine';
 import type { LiveEvent } from '@empire/shared';
 import { createBackups } from '../src/backups';
 import { createFeed } from '../src/feed';
+import { createFlags } from '../src/flags';
 import { startHost } from '../src/host';
 
 const event = (id: string, body: Record<string, unknown>) => ({ id: 'x', ts: 0, user: { userId: id, uniqueId: id, nickname: id }, ...body }) as LiveEvent;
@@ -81,4 +82,25 @@ test('asked to ask rarely, the host asks viewers for nothing in its first ten mi
   assert.ok(tasks.every((task) => task.endsWith('hediye isteme.')), tasks.join('\n'));
   await pass(4);
   assert.equal(tasks.filter((task) => !task.endsWith('hediye isteme.')).length, 1, 'then one, and no more for a while');
+});
+
+test('who wrote what they should not is kept, counted, and taken off when dealt with', () => {
+  let time = 1_000;
+  const flags = createFlags(undefined, () => time++);
+  assert.equal(flags.add(event('a', { type: 'comment', text: '!turk' })), undefined);
+  assert.equal(flags.add(event('a', { type: 'comment', text: 'siktir' })), 'insult');
+  assert.equal(flags.add(event('b', { type: 'comment', text: 'www.ornek.com' })), 'link');
+  flags.add(event('a', { type: 'comment', text: 'salak' }));
+  assert.deepEqual(flags.list().map((f) => [f.userId, f.count, f.text]), [['a', 2, 'salak'], ['b', 1, 'www.ornek.com']]);
+  // a bad name is one mark, however much its owner does
+  const rude = { id: 'x', ts: 0, user: { userId: 'c', uniqueId: 'c', nickname: 'orospu' }, type: 'like', count: 1 } as LiveEvent;
+  flags.add(rude);
+  flags.add(rude);
+  assert.equal(flags.list().find((f) => f.userId === 'c')!.count, 1);
+  assert.equal(flags.add(event('d', { type: 'comment', text: 'patates' }), ['patates']), 'own');
+  const again = createFlags(JSON.parse(JSON.stringify(flags.list())));
+  again.drop('a');
+  assert.deepEqual(again.list().map((f) => f.userId), ['d', 'c', 'b']);
+  again.clear();
+  assert.deepEqual(again.list(), []);
 });

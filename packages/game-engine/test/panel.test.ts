@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fx, LiveEvent } from '@empire/shared';
-import { GameEngine, leadsAway } from '../src/index';
+import { GameEngine, foulness, leadsAway } from '../src/index';
 
 function setup(blockedWords?: string[]) {
   const engine = new GameEngine({ now: () => 1_000_000, random: () => 0.5, blockedWords });
@@ -70,4 +70,28 @@ test('a notice goes to the screen, read out only when asked; addresses are spott
   assert.deepEqual(notices, [['📣 Saat onda savaş', true], ['📣 Hazır olun', false]]);
   for (const text of ['www.ornek.com', 'site: ornek.io', 'instagram adresim', '@kanalim', 'QR kodu okut']) assert.ok(leadsAway(text), text);
   for (const text of ['Saat 22.00’de büyük savaş!', 'Herkese iyi yayınlar']) assert.ok(!leadsAway(text), text);
+});
+
+test('insults, politics and adverts in comments are spotted; ordinary talk is not', () => {
+  const kinds: [string, string][] = [
+    ['amk ya', 'insult'],
+    ['SİKTİR git', 'insult'],
+    ['siiiktir', 'insult'],
+    ['s i k t i r', 'insult'],
+    ['orospular', 'insult'],
+    ['ne salaksın sen', 'insult'],
+    ['piç', 'insult'],
+    ['göt herif', 'insult'],
+    ['pkk lılar buraya', 'politics'],
+    ['teröristler', 'politics'],
+    ['beni takip et www.ornek.com', 'link'],
+    ['instagram adresim', 'link'],
+  ];
+  for (const [text, kind] of kinds) assert.equal(foulness(text), kind, text);
+  const fine = [
+    'sık sık savaşalım', 'eksik erimiş', 'amin inşallah', 'Amina selam', 'götür beni', 'mal ticareti yapalım', 'canım sıkıldı', 'sıkıştık kaldık',
+    '!savaş irak', '!kurdistan', '!turk', 'i got it', 'picture perfect', 'Nazlı nasılsın', 'katliam yaptık surlarda', '@ayse selam', 'saat 22.00 de',
+  ];
+  for (const text of fine) assert.equal(foulness(text), undefined, text);
+  assert.equal(foulness('patatesler geldi', ['patates']), 'own');
 });
