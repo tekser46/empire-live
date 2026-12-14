@@ -46,8 +46,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   oyuncu kartı (`apps/server/src/insights.ts`, `engine.profile`). Diğerlerinde yayın öncesi kontrol listesi,
   oyuncu arama/engelleme, ek yasaklı sözcükler, yedek alma ve geri yükleme (`apps/server/src/backups.ts`;
   açılışta ve saatte bir otomatik, son 24)
-- **Büyük hediye kutlaması** (varsayılan 200 jeton ve üstü): ekranı kaplayan isim, stadyum uğultusu ve ücretli sesin
-  spiker gibi bağırması (`apps/server/src/shout.ts`, `apps/game/src/hud/Shout.tsx`); panelde eşik, aç/kapa, dene.
+- **Büyük hediye kutlaması** (varsayılan 200 jeton ve üstü): ekranı kaplayan isim, tezahürat ve ücretli sesin
+  spiker gibi bağırması (kullanıcı “gol” gibi futbol nidası istemiyor) (`apps/server/src/shout.ts`, `apps/game/src/hud/Shout.tsx`); panelde eşik, aç/kapa, dene.
   Ücretli ses spiker kapalıyken de bunun için kullanılır
 - Panelde **Kazanç** sekmesi: tahmini izleyici ödemesi, TikTok+mağaza payı, size kalan; oranlar düzenlenir
   (14 Aralık 2026: 1 jeton ≈ 0,88 TL uygulama / 0,67 TL web, 0,005 $ yayıncıya, 51,2 TL/$; TikTok oran açıklamaz).

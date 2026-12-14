@@ -1,6 +1,6 @@
 /**
- * A big gift is celebrated: the giver's name fills the screen and the synthetic voice shouts it like a
- * football commentator. One at a time, so that no two voices run over each other.
+ * A big gift is celebrated: the giver's name fills the screen and the synthetic voice shouts it like an
+ * excited commentator, in the game's own words (no football cries). One at a time, so that no two voices run over each other.
  */
 import { foulness } from '@empire/game-engine';
 import { KINGDOMS, type Fx, type KingdomId, type ShoutSettings } from '@empire/shared';
@@ -29,9 +29,9 @@ export interface ShouterOptions {
 
 /** thanks, shouted: none of them asks for more */
 const CRIES: ((name: string, state: string) => string)[] = [
-  (name) => `Goool! ${name}! ${name}! Tribünler ayakta!`,
+  (name) => `Vay vay vay! ${name}! ${name}! Saray ayağa kalktı!`,
   (name) => `Aman aman aman! ${name}! Bu nasıl bir destek böyle!`,
-  (name, state) => `Ve ${name} sahneye çıkıyor! ${state} coşuyor!`,
+  (name, state) => `Ve ${name} meydana çıkıyor! ${state} coşuyor!`,
   (name) => `İnanılmaz! ${name}! Meydan inliyor!`,
 ];
 const SHOWN_MS = 6000;

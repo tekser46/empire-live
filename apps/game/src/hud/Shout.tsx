@@ -61,7 +61,7 @@ export function Shout() {
         <b>
           🪙 {cheer.coins.toLocaleString('tr-TR')} jeton · {cheer.gift}
         </b>
-        {cheer.kingdom && <span>{KINGDOMS[cheer.kingdom].short} tribünü ayakta!</span>}
+        {cheer.kingdom && <span>{KINGDOMS[cheer.kingdom].short} halkı ayakta!</span>}
         {cheer.audio && <em>🤖 yapay zekâ sesi</em>}
       </div>
     </div>

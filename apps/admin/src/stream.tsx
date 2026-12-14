@@ -97,7 +97,7 @@ export function ShoutPanel({ admin, send }: { admin: AdminState; send: Send }) {
         </button>
       </form>
       <p className="note">
-        Bu tutarda ya da üstünde hediye gelince isim ekranı kaplar, stadyum uğultusu çalar ve yapay zekâ ismi bağırır. Ses ücretli OpenAI sesidir (“Dene” de
+        Bu tutarda ya da üstünde hediye gelince isim ekranı kaplar, kalabalık tezahürat eder ve yapay zekâ ismi bağırır. Ses ücretli OpenAI sesidir (“Dene” de
         ücretlidir), günlük karakter sınırına sayılır ve spiker sesi kapalıyken de çalışır. Sesi duymak için oyun ekranı açık olmalı ya da sağdaki önizlemede ses açılmalı. Yayında “şu kadar gönder, adın bağırılsın” demeyin: TikTok bunu
         hediye yemi sayar.
       </p>
