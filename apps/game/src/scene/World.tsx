@@ -8,6 +8,7 @@ import { CameraDirector } from './CameraDirector';
 import { Castles } from './Castles';
 import { Effects } from './Effects';
 import { Kingdoms } from './Kingdoms';
+import { Quays } from './Quays';
 import { Landscape } from './Landscape';
 import { Life } from './Life';
 import { PointScale } from './particles';
@@ -20,6 +21,7 @@ export function World() {
       <CameraDirector />
       <Atmosphere />
       <Landscape data={data} />
+      <Quays data={data} />
       <Kingdoms data={data} />
       <Castles data={data} />
       <Life data={data} />

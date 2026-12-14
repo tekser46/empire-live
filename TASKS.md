@@ -184,3 +184,8 @@
 - [x] Testler: motor 129, sunucu 15, ekran 2, bağlantı 6; deneme sunucusunda Rus kilisesi ve savaş filosu görüldü
 - [ ] Diğer dokuz yapı oyun içinde yakından tek tek bakılmadı (Blender önizlemeleri kontrol edildi)
 
+## 2026-12-14 — suda duran yapılar
+- [x] Denize, göle ya da nehre taşan payitaht, kale, pazar, han ve çadırların altına taş rıhtım
+- [x] Kuşatmada askerler taşın üstünde durur
+- [x] Testler: ekran 5; oyunda İstanbul, Londra, Emevî ve Irak payitahtları ile üç kale yakından görüldü
+- [ ] Taş üstünde canlı bir kuşatma izlenmedi

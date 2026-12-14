@@ -18,6 +18,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { live, onFx, serverNow, useSnapshot } from '../store';
+import { standAt } from '../quay';
 import { heightAt, seatOf, type TerrainData } from '../world';
 import { bake, castleAt, castleFacing } from './Castles';
 import { flagGeometry, flagMaterial } from './flags';
@@ -382,7 +383,7 @@ function Armies({ data }: { data: TerrainData }) {
     let rubbleCount = 0;
     let flameCount = 0;
 
-    const ground = (x: number, z: number) => Math.max(heightAt(data, x, z), 0.12);
+    const ground = (x: number, z: number) => Math.max(standAt(data, x, z), 0.12);
 
     const figure = (x: number, y: number, z: number, heading: number, style: Style, owner: KingdomId, size = 1) => {
       const scale = style.scale * size;
@@ -838,7 +839,7 @@ function Route({ data, id }: { data: TerrainData; id: number }) {
         // three cross-sections a stroke, so that it follows the ground and the bends
         for (const s of [start, (start + stop) / 2, stop]) {
           const at = along(path, s);
-          const y = Math.max(heightAt(data, at.x, at.z), 0.12) + 0.3;
+          const y = Math.max(standAt(data, at.x, at.z), 0.12) + 0.3;
           for (const side of [-DASH_HALF, DASH_HALF]) points.push(at.x + Math.cos(at.heading) * side, y, at.z - Math.sin(at.heading) * side);
         }
         for (const a of [first, first + 2]) index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -873,7 +874,7 @@ function Campaign({ data, id }: { data: TerrainData; id: number }) {
     if (!w || !marker.current) return;
     const path = warRoutes(w)[0];
     const at = along(path, w.phase === 'march' ? travel(path, w) + 0.6 : path.total - standoff(w) - 1.4);
-    marker.current.position.set(at.x, Math.max(heightAt(data, at.x, at.z), 0.12), at.z);
+    marker.current.position.set(at.x, Math.max(standAt(data, at.x, at.z), 0.12), at.z);
   });
 
   const smoke = useMemo(() => {
