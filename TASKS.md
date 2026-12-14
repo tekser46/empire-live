@@ -249,3 +249,12 @@
 - [x] Devletlere özgü müzik: 10 parça indirildi (onaylı), öndeki devletinki çalıyor, atıflar eklendi
 - [x] Kutlamada futbol nidası ve “yapay zekâ sesi” yazısı kaldırıldı
 - [ ] Parçalar kulakla dinlenmedi: ses düzeyleri ölçümle eşitlendi
+
+## 2026-12-14 — Yayın öncesi kontrol (TikTok LIVE Studio kurulu)
+- [ ] Oyunu LIVE Studio sahnesine ekle (Bağlantı kaynağı `http://localhost:3001/`, olmazsa pencere yakalama);
+  ses geliyor mu bak; takipçi hedefi çubuğunu haritanın ortasından çek
+- [ ] Gerçek yayında olay akışını doğrula (panel → kullanıcı adı → Bağlan)
+- [ ] İlk yayından önce deneme kaydını sıfırla (yedek alarak; kullanıcı onayıyla)
+- [ ] Kamera yok (web kamerası bulunamadı), mikrofon doğrulanmadı
+- [ ] Panel ayarları: puan çarpanı ×10 → ×1, oyun sesleri %10, ücretli spiker ve yapay zekâ sunucu açık
+- [ ] Sunucuyu kullanıcının tek tıkla başlatacağı bir dosya yok

@@ -113,6 +113,7 @@ GitHub: https://github.com/tekser46/empire-live (**herkese açık** depo; `.env`
 | Blender MCP | Bağlantı doğrulandı (test modeli + render). Telemetri kapalı, ücretli üreteçler kapalı |
 | Docker Desktop | Kurulu, servis çalışmıyordu (yalnızca PostgreSQL aşamasında gerekli) |
 | OBS Studio | Kurulu değil |
+| TikTok LIVE Studio 1.41 | Kurulu, hesap açık (14.12.2026). Oyun henüz sahneye eklenmedi |
 | ffmpeg | Yok (şimdilik gerekmiyor) |
 
 ## Mimari kuralları
