@@ -214,4 +214,4 @@
 - [x] Seyrek etkileşim çağrısı, yapay zekâ sesi etiketi, bağlantı reddi, kurallar sayfasına yaş ve “ödül yok” notu
 - [x] Panel sekmeli; canlı akış, duyuru, kontrol listesi, oyuncu engelleme, yasaklı sözcük, yedek al/geri yükle
 - [x] Testler: motor 134, sunucu 18, bağlayıcı 6, ekran 9; panel deneme sunucusunda elle denendi
-- [ ] Karar bekliyor: devletlerin gerçek halk adları (TikTok çatışma/ayrışma kuralı riski)
+- [x] Karar (kullanıcı): devlet adları değişmeyecek; TikTok çatışma/ayrışma kuralı riski biliniyor
