@@ -667,13 +667,17 @@ export interface Snapshot {
 export interface ScreenSettings {
   /** keep clear of what TikTok draws over an upright stream */
   safe: boolean;
+  /** the ranking and the commands come and go, so that the map is seen */
+  cycle: boolean;
   /** a frame left free for the streamer's camera */
   camera: 'off' | 'left' | 'right';
   /** 0 is silent, 1 full */
   effects: number;
   music: number;
 }
-export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, camera: 'off', effects: 0.6, music: 0.3 };
+export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3 };
+/** how long the ranking is up, and how long it is away, when it comes and goes */
+export const CYCLE_SECONDS = 5;
 
 export interface Supporter {
   id: string;

@@ -23,6 +23,8 @@ import {
   type LiveUser,
   type PriceRow,
   type WarSnapshot,
+  CYCLE_SECONDS,
+  SCREEN_DEFAULTS,
 } from '@empire/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flagCanvas } from '../scene/flags';
@@ -713,11 +715,25 @@ function Council() {
   );
 }
 
+/** Up for a few seconds, away for as many, by the server's clock so that every screen agrees. */
+function useComeAndGo(on: boolean): boolean {
+  const [up, setUp] = useState(true);
+  useEffect(() => {
+    if (!on) return setUp(true);
+    const look = () => setUp(Math.floor(serverNow() / (CYCLE_SECONDS * 1000)) % 2 === 0);
+    look();
+    const timer = setInterval(look, 250);
+    return () => clearInterval(timer);
+  }, [on]);
+  return up;
+}
+
 function Footer() {
   const feed = useSnapshot((s) => s?.feed);
   const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
+  const up = useComeAndGo(useSnapshot((s) => s?.screen?.cycle ?? SCREEN_DEFAULTS.cycle));
   return (
-    <footer>
+    <footer className={up ? undefined : 'away'}>
       <div className="title">GÜÇ SIRALAMASI</div>
       <Leaderboard />
       <div className="columns">

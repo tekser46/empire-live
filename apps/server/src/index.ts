@@ -310,6 +310,7 @@ io.on('connection', (socket: Socket) => {
     const volume = (value: unknown, fallback: number) => (Number.isFinite(Number(value)) && value !== undefined ? Math.min(1, Math.max(0, Number(value))) : fallback);
     settings.screen = {
       safe: typeof p.safe === 'boolean' ? p.safe : now.safe,
+      cycle: typeof p.cycle === 'boolean' ? p.cycle : now.cycle,
       camera: ['off', 'left', 'right'].includes(p.camera) ? p.camera : now.camera,
       effects: volume(p.effects, now.effects),
       music: volume(p.music, now.music),

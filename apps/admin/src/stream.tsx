@@ -1,5 +1,5 @@
 /** The panel's side of a broadcast: its counters, the closing screen, the layout, the sounds. */
-import { SCREEN_DEFAULTS, WAR_HOUR_EVERY, type AdminState, type ScreenSettings, type StreamStats } from '@empire/shared';
+import { CYCLE_SECONDS, SCREEN_DEFAULTS, WAR_HOUR_EVERY, type AdminState, type ScreenSettings, type StreamStats } from '@empire/shared';
 import { useState } from 'react';
 import type { Send } from './balance';
 
@@ -81,6 +81,9 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
       <div className="buttons">
         <button type="button" className={screen.safe ? 'on' : 'ghost'} onClick={() => set({ safe: !screen.safe })}>
           TikTok yerleşimi: {screen.safe ? 'açık' : 'kapalı'}
+        </button>
+        <button type="button" className={screen.cycle ? 'on' : 'ghost'} onClick={() => set({ cycle: !screen.cycle })}>
+          Sıralama ve komutlar: {screen.cycle ? `${CYCLE_SECONDS} sn görünür, ${CYCLE_SECONDS} sn gizli` : 'sürekli görünür'}
         </button>
         <label>
           Kamera alanı
