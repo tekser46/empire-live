@@ -23,6 +23,8 @@ import {
   type LiveUser,
   type PriceRow,
   type WarSnapshot,
+  CYCLE_SECONDS,
+  SCREEN_DEFAULTS,
 } from '@empire/shared';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flagCanvas } from '../scene/flags';
@@ -31,7 +33,7 @@ import { Avatar } from './Avatar';
 import { Covered } from './Covered';
 import { Sound } from './Sound';
 import { CameraFrame, Finale, Heroes, WarHour } from './Stream';
-import { live, onFx, serverNow, useComeAndGo, useSnapshot, useSpotlight } from '../store';
+import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
 
 const number = (n: number) => n.toLocaleString('tr-TR');
 
@@ -718,10 +720,23 @@ function Council() {
   );
 }
 
+/** Up for a few seconds, away for as many, by the server's clock so that every screen agrees. */
+function useComeAndGo(on: boolean): boolean {
+  const [up, setUp] = useState(true);
+  useEffect(() => {
+    if (!on) return setUp(true);
+    const look = () => setUp(Math.floor(serverNow() / (CYCLE_SECONDS * 1000)) % 2 === 0);
+    look();
+    const timer = setInterval(look, 250);
+    return () => clearInterval(timer);
+  }, [on]);
+  return up;
+}
+
 function Footer() {
   const feed = useSnapshot((s) => s?.feed);
   const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
-  const up = useComeAndGo();
+  const up = useComeAndGo(useSnapshot((s) => s?.screen?.cycle ?? SCREEN_DEFAULTS.cycle));
   return (
     <footer className={up ? undefined : 'away'}>
       <div className="title">GÜÇ SIRALAMASI</div>

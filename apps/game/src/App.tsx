@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Hud } from './hud/Hud';
 import { World } from './scene/World';
-import { useComeAndGo, useSnapshot } from './store';
+import { useSnapshot } from './store';
 
 interface Stage {
   width: number;
@@ -47,10 +47,8 @@ export function App() {
   const { width, height, wide, scale } = useStage();
   // what TikTok covers and where the camera goes matter only on the upright stream, not to web watchers
   const layout = useSnapshot((s) => (s?.screen && !s.spectator ? `${s.screen.safe ? ' safe' : ''}${s.screen.camera === 'off' ? '' : ` cam-${s.screen.camera}`}` : ''));
-  // the map's labels keep time with the ranking (hud.css)
-  const quiet = useComeAndGo() ? '' : ' quiet';
   return (
-    <div className={(wide ? 'stage wide' : `stage${layout}`) + quiet} style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
+    <div className={wide ? 'stage wide' : `stage${layout}`} style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
       <Fallback>
         <Canvas
           shadows="percentage"

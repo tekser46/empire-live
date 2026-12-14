@@ -83,7 +83,7 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
           TikTok yerleşimi: {screen.safe ? 'açık' : 'kapalı'}
         </button>
         <button type="button" className={screen.cycle ? 'on' : 'ghost'} onClick={() => set({ cycle: !screen.cycle })}>
-          Sıralama, komutlar ve harita etiketleri: {screen.cycle ? `${CYCLE_SECONDS} sn görünür, ${CYCLE_SECONDS} sn gizli` : 'sürekli görünür'}
+          Sıralama ve komutlar: {screen.cycle ? `${CYCLE_SECONDS} sn görünür, ${CYCLE_SECONDS} sn gizli` : 'sürekli görünür'}
         </button>
         <label>
           Kamera alanı
