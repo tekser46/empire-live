@@ -1,17 +1,13 @@
 /** 2D overlay: header, tournament clock, announcements, cards and the live leaderboard. */
 import {
   BEYLIK_COINS,
-  beylikName,
   fortName,
   isCastle,
   CASTLE_GARRISONS,
   KINGDOMS,
   KINGDOM_IDS,
   UNITS,
-  UNIT_GIFTS,
-  TROOP_GROUPS,
-  inGroup,
-  troopsText,
+  UNIT_PRICES,
   WALL_BREACHES,
   armyCount,
   armyTotal,
@@ -23,10 +19,9 @@ import {
   stageName,
   type Commander,
   type Fx,
-  type GiftRow,
   type KingdomId,
   type LiveUser,
-  type UnitKind,
+  type PriceRow,
   type WarSnapshot,
 } from '@empire/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -77,6 +72,10 @@ function Emblem({ id, width }: { id: KingdomId; width: number }) {
   return <img className="emblem" src={src} style={{ width, height: width * 0.625 }} alt="" />;
 }
 
+/** "2026-12" → "ARALIK" */
+const monthName = (month: string): string =>
+  new Date(`${month}-15T12:00:00`).toLocaleDateString('tr-TR', { month: 'long' }).toLocaleUpperCase('tr-TR');
+
 function Header() {
   const now = useNow();
   const season = useSnapshot((s) => s?.season);
@@ -87,9 +86,9 @@ function Header() {
   return (
     <header>
       <div className="side">
-        <small>SEZON {season?.number ?? 1}</small>
+        <small>{season ? `${monthName(season.month)} AYI` : 'SEZON'}</small>
         <strong>
-          Gün {season?.day ?? 1}/{season?.days ?? 7}
+          Gün {season?.day ?? 1}/{season?.days ?? 30}
         </strong>
         <span>{weather ? labels[weather] : ''}</span>
       </div>
@@ -163,7 +162,7 @@ function warNews(fx: Fx): WarNews | null {
     if (fx.charge) return { ...base, headline: '🐎 AKIN!', line: `${who} ${attacker} askerlerini ${genitive(target)} üzerine sürdü` };
     return {
       ...base,
-      headline: fx.war === 'conquest' ? '🔥 FETİH HAREKÂTI' : '⚔ SAVAŞ!',
+      headline: fx.war === 'conquest' ? '🔥 FETİH HAREKÂTI' : fx.tent ? '⛺ ÇADIR SAVAŞI!' : '⚔ SAVAŞ!',
       line: `${attacker}, ${dative(target)} savaş başlattı!`,
     };
   }
@@ -204,25 +203,21 @@ function WarBanner() {
   );
 }
 
-const steps = (rose: string) => [
-  ['1', 'Ülkenin adını yorum yaz', 'bir kez seçilir, sonra değişmez'],
-  ['2', '❤️ beğen: halk · 🌹 gül: asker', `3 beğeni 1 asker · 1 gül ${rose}`],
+const steps: [string, string, string][] = [
+  ['1', 'Ülkenin adını yorum yaz', 'ayda bir seçilir, ay sonu sıfırlanır'],
+  ['2', '❤️ beğen: halk · 🎁 hediye: hazineye altın', '3 beğeni 1 asker · 1 jeton 1 altın'],
   ['3', `⛺ ${BEYLIK_COINS} jeton: adına garnizon`, '10 garnizon = senin adınla kale'],
-  ['4', '👑 En çok destek: hükümdar', '!savaş irak yazıp savaş açar'],
+  ['4', '👑 En çok destek: hükümdar', '!asker 100 ile asker alır, !savaş irak ile savaş açar'],
 ];
 
-/** what a group of soldiers also gets without a gift */
-const FREE: Record<string, string> = { Asker: '3 beğeni: 1', Top: 'Paylaş: 1' };
-/** "gürzlü", "savaş arabası": said when a gift brings something more particular than its group */
-const kindOf = (troops: GiftRow['troops'], units: UnitKind[], group: string) => {
-  const kinds = units.filter((unit) => troops[unit]);
-  return kinds.length === 1 && UNITS[kinds[0]!].name !== group ? ` ${UNITS[kinds[0]!].name.toLocaleLowerCase('tr-TR')}` : '';
-};
+/** "10 asker", "1 top": what one purchase brings */
+const bundle = (row: PriceRow) => `${number(row.per)} ${UNITS[row.kind].name.toLocaleLowerCase('tr-TR')}`;
 
 const ORDERS: [string, [string, string][]][] = [
   [
     '👑 Hükümdar',
     [
+      ['!süvari 100', 'hazineden asker al'],
       ['!savaş irak', 'kaleyi haraca bağla'],
       ['!fetih irak', 'kaleyi al (imparatorluk)'],
       ['!ordugah irak', 'büyük taarruz hazırla'],
@@ -237,7 +232,7 @@ const ORDERS: [string, [string, string][]][] = [
     [
       ['irak', 'ülkeni seç (bir kez)'],
       ['savunma', 'kuşatmada divan takviye yollar'],
-      ['!savun', 'kaleni savun (divan)'],
+      ['!fiyat', 'hazine ve fiyatlar'],
       ['ankara', 'askerini o kaleye yolla'],
       ['!ittifak irak', 'ittifak oyu'],
       ['!beylik', 'beyliğin ne durumda'],
@@ -246,8 +241,8 @@ const ORDERS: [string, [string, string][]][] = [
   ],
 ];
 
-/** The guide takes turns: the states every other time, the gifts and the orders in between. */
-const PAGES = ['states', 'gifts', 'states', 'orders'] as const;
+/** The guide takes turns: the states every other time, the prices and the orders in between. */
+const PAGES = ['states', 'prices', 'states', 'orders'] as const;
 type Page = (typeof PAGES)[number];
 
 /** How long the how-to stays up, and how often it returns. */
@@ -257,7 +252,7 @@ const HOWTO_EVERY = 30_000;
 /** The ten states and how to make one your own: at the start, every half minute, and whenever someone asks. */
 function HowTo() {
   const [shown, setShown] = useState<Page | null>(null);
-  const gifts = useSnapshot((s) => s?.gifts) ?? UNIT_GIFTS;
+  const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
   // a gathering army and the first half minute of a siege are the show: the guide does not cover them
   const storming = useSnapshot((s) => s?.wars.some((w) => w.phase === 'muster' || (w.phase === 'battle' && s.serverTime - w.arrivesAt < 30_000)) ?? false);
   useEffect(() => {
@@ -281,26 +276,21 @@ function HowTo() {
     };
   }, []);
   if (!shown || storming) return null;
-  if (shown === 'gifts')
+  if (shown === 'prices')
     return (
       <div className="howto">
-        <h2>Hangi hediye hangi askeri getirir?</h2>
+        <h2>Hediye altın olur, hükümdar asker alır</h2>
         <div className="gifts">
-          {TROOP_GROUPS.map((group) => (
-            <div key={group.name}>
-              <h4>
-                {group.icon} {group.name}
-              </h4>
-              {gifts.filter((g) => inGroup(g.troops, group.units)).map((g) => (
-                <p key={g.gift}>
-                  <b>{g.gift}</b>
-                  <span>
-                    {number(inGroup(g.troops, group.units))}
-                    {kindOf(g.troops, group.units, group.name)}
-                  </span>
-                </p>
-              ))}
-              {FREE[group.name] && <p className="free">{FREE[group.name]}</p>}
+          {prices.map((row) => (
+            <div key={row.kind}>
+              <h4>{UNITS[row.kind].name}</h4>
+              <p>
+                <b>{number(row.gold)} altın</b>
+                <span>{bundle(row)}</span>
+              </p>
+              <p className="free">
+                !{row.command} {row.per * 10}
+              </p>
             </div>
           ))}
         </div>
@@ -337,7 +327,7 @@ function HowTo() {
         ))}
       </div>
       <div className="steps">
-        {steps(troopsText(gifts[0]!.troops)).map(([n, title, note]) => (
+        {steps.map(([n, title, note]) => (
           <p key={n}>
             <em>{n}</em>
             <b>{title}</b>
@@ -422,10 +412,12 @@ function Lordship() {
     <div key={founded.id} className="lordship" style={{ borderColor: color }}>
       <Avatar user={founded.bey} size={104} color={color} />
       <div>
-        <small>{isCastle(founded.garrisons ?? CASTLE_GARRISONS) ? '🏰 YENİ BEYLİK KURULDU' : '⛺ YENİ GARNİZON'}</small>
-        <strong>{beylikName(founded.bey.nickname, founded.kingdom)}</strong>
+        <small>{isCastle(founded.garrisons ?? CASTLE_GARRISONS) ? '🏰 KALE ADINI ALDI' : '⛺ YENİ GARNİZON'}</small>
+        <strong>
+          {founded.bey.nickname} {isCastle(founded.garrisons ?? CASTLE_GARRISONS) ? 'Kalesi' : 'Garnizonu'}
+        </strong>
         <span>
-          {fortName(founded.code, founded.garrisons ?? CASTLE_GARRISONS)} · {kingdomTitleNow(founded.kingdom)}
+          {founded.code} · {kingdomTitleNow(founded.kingdom)}
         </span>
       </div>
     </div>
@@ -443,7 +435,7 @@ function Spotlights() {
             <b>{gift.user.nickname}</b>
             <span>
               {gift.giftName}
-              {gift.count > 1 && ` × ${gift.count}`} gönderdi!
+              {gift.count > 1 && ` × ${gift.count}`} gönderdi!{gift.gold ? ` 🪙 +${number(gift.gold)}` : ''}
             </span>
           </div>
         </div>
@@ -462,7 +454,7 @@ function WarRow({ war }: { war: WarSnapshot }) {
   const stage =
     war.phase === 'muster'
       ? gathering ? '⛺ ORDU TOPLANIYOR' : '⛺ HÜCUM EMRİ BEKLİYOR'
-      : war.kind === 'conquest' ? 'FETİH HAREKÂTI' : war.kind === 'relief' ? 'YARDIM ORDUSU' : marching ? 'SEFERDE' : 'KUŞATMA';
+      : war.kind === 'conquest' ? 'FETİH HAREKÂTI' : war.kind === 'relief' ? (war.attacker === war.target ? 'ORDU DÖNÜYOR' : 'YARDIM ORDUSU') : war.tent ? '⛺ ÇADIR SAVAŞI' : marching ? 'SEFERDE' : 'KUŞATMA';
   const until = gathering ? war.arrivesAt : war.endsAt;
   const travelled = Math.min(1, Math.max(0, (now - war.startedAt) / Math.max(1, war.arrivesAt - war.startedAt)));
   const strength = Math.round(armyStrength(war.army));
@@ -579,7 +571,7 @@ function Leaderboard() {
                     {v.nickname}
                   </span>
                 ))}
-                {stageName(k.id, k.level)} · ⚔ {number(armyTotal({ wars: wars ?? [] }, k))} · 🏯 {k.castles.filter((c) => isCastle(c.garrisons)).length} · ⛺ {k.castles.reduce((sum, c) => sum + c.garrisons, 0)} · <em>👥 {number(k.folk)}</em>
+                {stageName(k.id, k.level)} · <em>🪙 {number(k.treasury)}</em> · ⚔ {number(armyTotal({ wars: wars ?? [] }, k))} · 🏯 {k.castles.filter((c) => isCastle(c.garrisons)).length} · ⛺ {k.castles.reduce((sum, c) => sum + c.garrisons, 0)} · <em>👥 {number(k.folk)}</em>
                 {k.castles.some((c) => c.tributeTo) && ` · 💰 ${k.castles.filter((c) => c.tributeTo).length} kale haraçta`}
                 {k.nextAt !== undefined && ` · ⬆ ${number(k.nextAt)}`}
                 {k.overlord && ` · ⛓ ${KINGDOMS[k.overlord].short}${k.annexed ? ' toprağında' : ' haraçgüzarı'}`}
@@ -644,6 +636,12 @@ function Council() {
         <span>🪙 {number(court.king!.coins)}</span>
       </div>
       <div className="player">
+        <em>💰</em>
+        <b>
+          <small>Hazine:</small> {number(court.treasury)} altın
+        </b>
+      </div>
+      <div className="player">
         <em>📜</em>
         <b>
           <small>Vezir:</small> {names(court.viziers) || 'boş'}
@@ -667,7 +665,7 @@ function Council() {
 
 function Footer() {
   const feed = useSnapshot((s) => s?.feed);
-  const gifts = useSnapshot((s) => s?.gifts) ?? UNIT_GIFTS;
+  const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
   return (
     <footer>
       <div className="title">GÜÇ SIRALAMASI</div>
@@ -692,25 +690,17 @@ function Footer() {
           ))}
         </div>
         <p>
-          Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🌹 gül at: asker</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en cömert: <b>👑 hükümdar</b>
+          Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🎁 hediye: hazineye altın</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en cömert: <b>👑 hükümdar</b>
         </p>
         <p>
           Hükümdar <kbd>!savaş</kbd> <kbd>!fetih</kbd> <kbd>!ordugah</kbd> · Kuşatmada <kbd>saldır</kbd> <kbd>savunma</kbd> <kbd>geri çekil</kbd> <kbd>teslim</kbd> · Müttefik <kbd>!katıl</kbd>
         </p>
         <p className="legend">
-          {TROOP_GROUPS.map((group) => (
-            <span key={group.name}>
-              <em>
-                {group.icon} {group.name}:
-              </em>{' '}
-              {gifts
-                .filter((g) => inGroup(g.troops, group.units))
-                .map((g, i) => (
-                  <span key={g.gift}>
-                    {i > 0 && ' · '}
-                    <b>{g.gift}</b> {number(inGroup(g.troops, group.units))}
-                  </span>
-                ))}
+          <em>Hükümdar asker alır:</em>{' '}
+          {prices.map((row, i) => (
+            <span key={row.kind}>
+              {i > 0 && ' · '}
+              <b>!{row.command}</b> {bundle(row)} = {number(row.gold)} altın
             </span>
           ))}
         </p>

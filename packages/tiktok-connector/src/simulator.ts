@@ -1,5 +1,5 @@
 /** Fake audience so the whole game can be developed and tested without a stream. */
-import { KINGDOM_IDS, UNIT_GIFTS, type LiveEvent, type LiveEventType, type LiveUser } from '@empire/shared';
+import { GIFTS, KINGDOM_IDS, type LiveEvent, type LiveEventType, type LiveUser } from '@empire/shared';
 
 const NAMES = [
   'Ayşe', 'Mehmet', 'Zelal', 'Baran', 'Zeynep', 'Ali', 'Dilan', 'Rojda', 'Ömer', 'Fatma', 'Kerem', 'Leyla',
@@ -7,8 +7,10 @@ const NAMES = [
   'Selin', 'Amir', 'Havin', 'Tarık', 'Laila', 'Emre',
 ];
 
-/** every gift that sends troops, so each can be tried without a stream */
-export const SIM_GIFTS = UNIT_GIFTS.map((g) => ({ name: g.gift, coins: g.coins }));
+/** the gifts the panel can try without a stream */
+export const SIM_GIFTS = GIFTS.map((g) => ({ name: g.gift, coins: g.coins }));
+/** what a ruler orders when the treasury has gold; from anyone else the order is turned down */
+const ORDERS = ['!asker hepsi', '!okçu hepsi', '!süvari hepsi', '!tüfekli hepsi', '!mızraklı hepsi', '!topçu hepsi'];
 
 export interface SimRequest {
   type: LiveEventType;
@@ -76,6 +78,8 @@ export class Simulator {
       return;
     }
     const roll = this.random();
+    // rulers spend their gold now and then
+    if (roll < 0.06) return this.send({ type: 'comment', user, text: this.pick(ORDERS) });
     if (roll < 0.44) this.send({ type: 'comment', user, text: this.pick(['!insaat', '!insaat', '!ticaret', '!savunma']) });
     else if (roll < 0.83) this.send({ type: 'like', user, count: 5 + Math.floor(this.random() * 30) });
     else if (roll < 0.87) this.send({ type: 'follow', user });

@@ -1,7 +1,7 @@
 /** Garrison camps (a watchtower among tents) and, once ten garrisons stand, castles with market and caravanserai. */
 import { Html, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { KINGDOMS, KINGDOM_IDS, armyCount, beylikName, isCastle, type Castle, type KingdomId, type Snapshot } from '@empire/shared';
+import { KINGDOMS, KINGDOM_IDS, armyCount, isCastle, type Castle, type KingdomId, type Snapshot } from '@empire/shared';
 import { useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Avatar } from '../hud/Avatar';
@@ -63,10 +63,13 @@ interface Tag {
   garrisons: number;
   besieged: boolean;
   bey?: Castle['bey'];
+  palace?: boolean;
   tributeTo?: KingdomId;
   folk?: number;
   at: [number, number, number];
 }
+
+const fortWord = (tag: { palace?: boolean; garrisons: number }) => (tag.palace ? 'Sarayı' : isCastle(tag.garrisons) ? 'Kalesi' : 'Garnizonu');
 
 export function Castles({ data }: { data: TerrainData }) {
   const { scene } = useGLTF('/buildings/buildings.glb', DRACO);
@@ -123,6 +126,8 @@ export function Castles({ data }: { data: TerrainData }) {
       for (const castle of kingdom.castles) {
         // the palace has moved in here: it is drawn in the castle's place
         if (kingdom.seat && Math.hypot(castle.x - kingdom.seat[0], castle.z - kingdom.seat[1]) < 1) continue;
+        // a second palace is drawn with the palaces
+        if (castle.palace) continue;
         const done = isCastle(castle.garrisons);
         // a camp that becomes a castle rises again, in stone
         const place = `${castle.x},${castle.z},${done}`;
@@ -197,6 +202,7 @@ export function Castles({ data }: { data: TerrainData }) {
           garrisons: castle.garrisons,
           besieged,
           bey: castle.bey,
+          palace: castle.palace,
           tributeTo: castle.tributeTo,
           folk: castle.folk,
           at: [castle.x, y, castle.z],
@@ -213,7 +219,7 @@ export function Castles({ data }: { data: TerrainData }) {
         nearest.push(tag);
     }
     setTags((old) => {
-      const text = (list: Tag[]) => list.map((t) => `${t.key}:${t.garrisons}:${t.soldiers}:${t.besieged}:${t.bey?.nickname}:${t.tributeTo}:${t.folk}:${t.at[0]}`).sort().join();
+      const text = (list: Tag[]) => list.map((t) => `${t.key}:${t.garrisons}:${t.soldiers}:${t.besieged}:${t.bey?.nickname}:${t.palace}:${t.tributeTo}:${t.folk}:${t.at[0]}`).sort().join();
       return text(old) === text(nearest) ? old : nearest;
     });
   });
@@ -231,9 +237,10 @@ export function Castles({ data }: { data: TerrainData }) {
           <div className={tag.bey ? 'fortlabel lord' : 'fortlabel'} style={{ borderColor: KINGDOMS[tag.kingdom].color }}>
             {tag.bey && <Avatar user={tag.bey} size={30} color={KINGDOMS[tag.kingdom].color} />}
             <span>
-              {tag.bey && <strong>{beylikName(tag.bey.nickname, tag.kingdom)}</strong>}
+              {/* named after whoever raised the most garrisons; the town says where it stands */}
+              {tag.bey && <strong>{`${tag.bey.nickname} ${fortWord(tag)}`}</strong>}
               {tag.besieged && '⚔ '}
-              <b>{tag.code} {isCastle(tag.garrisons) ? 'Kalesi' : 'Garnizonu'}</b> {!isCastle(tag.garrisons) && `${tag.garrisons}/10 · `}
+              <b>{tag.bey ? tag.code : `${tag.code} ${fortWord(tag)}`}</b> {!isCastle(tag.garrisons) && `${tag.garrisons}/10 · `}
               {tag.soldiers.toLocaleString('tr-TR')}
               {tag.tributeTo && <i> · 💰 {KINGDOMS[tag.tributeTo].short} · 👥 {tag.folk}</i>}
             </span>

@@ -1,13 +1,16 @@
-import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, TROOP_GROUPS, UNIT_GIFTS, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminState, type Snapshot } from '@empire/shared';
+import { KINGDOMS, KINGDOM_IDS, isCastle, MAX_LEVEL, TROOP_GROUPS, GIFTS as GIFT_LIST, WEATHERS, armyAway, armyByKind, armyTotal, inGroup, stageName, troopsText, type AdminState, type Snapshot } from '@empire/shared';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
-import { GiftEditor, UnitEditor, type Send } from './balance';
+import { PriceEditor, UnitEditor, type Send } from './balance';
 import './admin.css';
 
 const socket = io({ auth: { role: 'admin' } });
-const GIFTS = UNIT_GIFTS.map((g) => g.gift);
-const COMMANDS = ['!insaat', '!ticaret', '!savunma', '!savaş irak', '!savaş turk', '!fetih irak', '!savun', '!geri', '!destek', '!katil', '!profil', '!siralamam', '!yardim'];
+const GIFTS = GIFT_LIST.map((g) => g.gift);
+const COMMANDS = [
+  '!asker hepsi', '!okçu hepsi', '!süvari hepsi', '!tüfekli hepsi', '!mızraklı hepsi', '!topçu 10', '!fiyat',
+  '!savaş irak', '!savaş turk', '!fetih irak', 'savunma', 'saldır', '!geri', '!insaat', '!ticaret', '!savunma', '!destek', '!katil', '!profil', '!siralamam', '!yardim',
+];
 const STATES: Record<string, string> = { idle: 'Bağlı değil', connecting: 'Bağlanıyor…', connected: 'Bağlı', reconnecting: 'Yeniden deneniyor', error: 'Hata' };
 
 function useServer() {
@@ -50,6 +53,9 @@ function App() {
         <span className={`pill ${online ? 'ok' : 'bad'}`}>{online ? 'Sunucu çalışıyor' : 'Sunucu kapalı'}</span>
         <a className="site" href={rulesUrl} target="_blank" rel="noreferrer">
           Kurallar sitesi ↗
+        </a>
+        <a className="site" href={rulesUrl.replace('kurallar', 'sampiyonlar')} target="_blank" rel="noreferrer">
+          Şampiyonlar ↗
         </a>
         {admin && (
           <span className="stats">
@@ -174,6 +180,7 @@ function App() {
                 <th>Seviye</th>
                 <th>Puan</th>
                 <th>Sonraki seviye</th>
+                <th>Hazine (altın)</th>
                 <th>Toplam ordu</th>
                 {TROOP_GROUPS.map((g) => (
                   <th key={g.name}>
@@ -211,6 +218,7 @@ function App() {
                   <td>{stageName(k.id, k.level)}</td>
                   <td>{k.power.toLocaleString('tr-TR')}</td>
                   <td>{k.nextAt?.toLocaleString('tr-TR') ?? '—'}</td>
+                  <td>{k.treasury.toLocaleString('tr-TR')}</td>
                   <td>
                     {armyTotal(snapshot, k).toLocaleString('tr-TR')}
                     {armyAway(snapshot, k.id) > 0 && <small> ({armyAway(snapshot, k.id).toLocaleString('tr-TR')} seferde)</small>}
@@ -269,7 +277,7 @@ function App() {
           </div>
         </section>
 
-        {snapshot?.gifts && <GiftEditor gifts={snapshot.gifts} stats={snapshot.units} send={send} />}
+        {snapshot?.prices && <PriceEditor prices={snapshot.prices} stats={snapshot.units} send={send} />}
         {snapshot?.units && <UnitEditor stats={snapshot.units} send={send} />}
 
         <section>

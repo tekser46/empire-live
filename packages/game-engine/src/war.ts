@@ -4,7 +4,6 @@ import {
   GARRISON_POINTS,
   KINGDOMS,
   KINGDOM_IDS,
-  MAX_CASTLES,
   UNITS,
   UNIT_KINDS,
   WORLD,
@@ -58,8 +57,12 @@ export interface CastleState {
   garrisons: number;
   army: Army;
   wallDamage: number;
-  /** the viewer whose principality this is */
+  /** the viewer the castle is named after: whoever raised the most garrisons for it */
   bey?: string;
+  /** garrisons each viewer's gifts raised here */
+  givers?: Record<string, number>;
+  /** a second palace, raised by a conqueror where the fallen one stood */
+  palace?: boolean;
   /** lost in a war: it stays its state's castle but pays the winner until the state has grown again */
   tribute?: { to: KingdomId; freeAt: number; folk: number; next: number };
 }
@@ -71,6 +74,8 @@ export interface War {
   target: KingdomId;
   /** set on an ally's army: the kingdom whose campaign it joined */
   support?: KingdomId;
+  /** a war between principalities */
+  tent?: boolean;
   /** the castle being marched on; without it the army is bound for the capital */
   castle?: number;
   /** the war camp of a big offensive */
@@ -105,10 +110,20 @@ export interface Land extends Claim {
   from: KingdomId;
 }
 
+/** An ally's army standing guard where it came to help; it goes home when the danger has passed. */
+export interface Guest {
+  from: KingdomId;
+  at: KingdomId;
+  /** the castle it guards; without it the capital */
+  castle?: number;
+  army: Army;
+}
+
 export interface WarState {
   castles: CastleState[];
   wars: War[];
   lands?: Land[];
+  guests?: Guest[];
 }
 
 /** What the war rules need from the engine. */
@@ -185,6 +200,9 @@ function bleed(army: Army, loss: number): void {
   for (const unit of UNIT_KINDS) army[unit] *= keep;
 }
 
+/** An army on its way back from helping an ally: it no longer counts as out on campaign. */
+const homeward = (w: War): boolean => w.kind === 'relief' && w.attacker === w.target;
+
 export const wholeArmy = (a: Army): Army => armyOf(Object.fromEntries(UNIT_KINDS.map((unit) => [unit, Math.max(0, Math.ceil(a[unit] - 1e-6))])));
 
 export class Warfare {
@@ -217,7 +235,16 @@ export class Warfare {
 
   /** The army a kingdom has in the field, if any. */
   offensive(id: KingdomId): War | undefined {
-    return this.host.warState().wars.find((w) => w.attacker === id);
+    return this.host.warState().wars.find((w) => w.attacker === id && !homeward(w));
+  }
+
+  private guests(): Guest[] {
+    return (this.host.warState().guests ??= []);
+  }
+
+  /** The soldiers of a state standing guard in an ally's land. */
+  abroad(id: KingdomId): Army {
+    return together(this.guests().filter((g) => g.from === id).map((g) => g.army));
   }
 
   /** Attacks currently aimed at a kingdom, besiegers first. */
@@ -233,7 +260,7 @@ export class Warfare {
   }
 
   castleWallMax(c: CastleState): number {
-    return 120 + c.garrisons * 20;
+    return c.palace ? this.capitalWallMax(this.host.kingdom(c.kingdom)) : 120 + c.garrisons * 20;
   }
 
   /** Every soldier of a kingdom: at the palace, in its castles and on campaign. */
@@ -241,7 +268,21 @@ export class Warfare {
     let sum = armyStrength(this.host.kingdom(id).army);
     for (const c of this.host.warState().castles) if (c.kingdom === id) sum += armyStrength(c.army);
     for (const w of this.host.warState().wars) if (w.attacker === id) sum += armyStrength(w.army);
-    return sum;
+    return sum + armyStrength(this.abroad(id));
+  }
+
+  /** Soldiers free to march: nobody leaves walls that have an enemy before them or on the way. */
+  private spare(id: KingdomId): number {
+    const threatened = this.threatened(id);
+    let sum = threatened.has(undefined) ? 0 : armyStrength(this.host.kingdom(id).army);
+    for (const c of this.castlesOf(id)) if (!threatened.has(c.id)) sum += armyStrength(c.army);
+    const field = this.offensive(id);
+    return sum + (field ? armyStrength(field.army) : 0);
+  }
+
+  /** The places of a state an army is marching on or besieging (`undefined` stands for the capital). */
+  private threatened(id: KingdomId): Set<number | undefined> {
+    return new Set(this.threats(id).map((w) => w.castle));
   }
 
   /** The land claimed by the capitals and castles of the states that pass the test. */
@@ -273,11 +314,28 @@ export class Warfare {
       this.lands().push({ kingdom: ruin.by, from: id, x: ruin.x, z: ruin.z, radius: ruin.radius });
       this.host.announce(say.landsLost(this.host.title(id), this.host.title(ruin.by)), ruin.by);
       this.host.focus(ruin.by, 4);
+      this.secondPalace(ruin.by, [ruin.x, ruin.z], ruin.city);
     }
     const castles = this.host.warState().castles;
     this.host.warState().lands = this.lands().filter(
       (land) => !castles.some((c) => c.kingdom === land.from && distance(pointOfCastle(c), [land.x, land.z]) < land.radius),
     );
+  }
+
+  /** The conqueror's second palace, where the fallen one stood (or in its own castle already there). */
+  private secondPalace(id: KingdomId, at: MapPoint, city?: string): void {
+    if (this.host.kingdom(id).landless) return;
+    const castles = this.host.warState().castles;
+    const near = castles.find((c) => distance(pointOfCastle(c), at) < 3);
+    if (near && near.kingdom !== id) return;
+    const palace: CastleState =
+      near ?? { id: this.host.nextId(), kingdom: id, n: this.freeNumber(id), name: city ?? townAt(at), x: at[0], z: at[1], garrisons: 0, army: emptyArmy(), wallDamage: 0 };
+    if (!near) castles.push(palace);
+    palace.palace = true;
+    palace.garrisons = CASTLE_GARRISONS;
+    this.settle(id);
+    this.host.announce(lines(this.host.lang).secondPalace(this.host.title(id), castleCode(palace)), id);
+    this.host.emit({ kind: 'castle', kingdom: id, code: castleCode(palace), x: palace.x, z: palace.z, garrisons: palace.garrisons });
   }
 
   /** Open ground on the frontier for a people who lost theirs: unclaimed, as near to home as there is. */
@@ -402,22 +460,16 @@ export class Warfare {
   build(id: KingdomId): CastleState[] {
     const k = this.host.kingdom(id);
     const done: CastleState[] = [];
-    // a fallen state raises nothing until a bey has come forward
-    if (k.landless) return done;
-    const due = Math.min(MAX_CASTLES * CASTLE_GARRISONS, Math.floor(k.points / GARRISON_POINTS));
+    // a fallen state raises nothing until a bey has come forward, or enough of its people have
+    if (k.landless && !(k.points >= R.REFOUND_POINTS && this.restore(id))) return done;
+    const due = Math.floor(k.points / GARRISON_POINTS);
     let raised = false;
     while (k.granted.garrisons < due) {
       const mine = this.castlesOf(id);
       let post: CastleState | undefined = mine.filter((c) => !isCastle(c.garrisons)).sort((a, b) => b.garrisons - a.garrisons)[0];
-      if (!post) {
-        // posts won in war count towards the thirty
-        if (mine.length >= MAX_CASTLES) {
-          k.granted.garrisons = due;
-          break;
-        }
-        post = this.raise(id);
-        if (!post) break;
-      }
+      // a state holds as many castles as it has ground for
+      post ??= this.raise(id);
+      if (!post) break;
       post.garrisons++;
       k.granted.garrisons++;
       raised = true;
@@ -436,31 +488,51 @@ export class Warfare {
   }
 
   /**
-   * A garrison in a viewer's name, on top of those the points pay for: on their own post while it is
-   * being manned, otherwise at a new one. A state with no room for another hands them one of its posts
-   * that has no lord. Nothing once their castle is complete.
+   * Garrisons in a viewer's name, on top of those the points pay for. They go to the post the viewer is
+   * manning, then to new ground, then to any post being manned; with no room left, to a finished castle.
+   * A castle carries the name of whoever raised the most garrisons for it.
    */
-  found(id: KingdomId, bey: string): CastleState | undefined {
+  found(id: KingdomId, giver: string, count: number): { post: CastleState; finished: boolean; renamed: boolean } | undefined {
     if (this.host.kingdom(id).landless && !this.restore(id)) return;
-    let post = this.principality(bey);
-    if (post) {
-      if (post.kingdom !== id || isCastle(post.garrisons)) return;
-    } else {
+    let post: CastleState | undefined;
+    let finished = false;
+    let renamed = false;
+    let full = false;
+    const given = (c: CastleState, who: string | undefined) => (who === undefined ? 0 : (c.givers?.[who] ?? 0));
+    while (count > 0) {
       const mine = this.castlesOf(id);
-      post =
-        (mine.length < MAX_CASTLES ? this.raise(id) : undefined) ??
-        mine.find((c) => !c.bey && !isCastle(c.garrisons)) ??
-        mine.find((c) => !c.bey);
-      if (!post) return;
-      post.bey = bey;
+      const open = mine.filter((c) => !isCastle(c.garrisons)).sort((a, b) => given(b, giver) - given(a, giver) || b.garrisons - a.garrisons);
+      let next: CastleState | undefined = open[0] && given(open[0], giver) ? open[0] : undefined;
+      if (!next && !full) {
+        next = this.raise(id);
+        full = !next;
+      }
+      // no ground left: their own castle first, else the one whose name is easiest to win
+      next ??= open[0] ?? mine.sort((a, b) => given(b, giver) - given(a, giver) || given(a, a.bey) - given(b, b.bey))[0];
+      if (!next) break;
+      // a finished castle grows no further: whatever is left only counts towards its name
+      const room = CASTLE_GARRISONS - next.garrisons;
+      const put = room > 0 ? Math.min(room, count) : count;
+      if (room > 0) next.garrisons += put;
+      count -= put;
+      finished ||= room > 0 && isCastle(next.garrisons);
+      const givers = (next.givers ??= {});
+      givers[giver] = (givers[giver] ?? 0) + put;
+      if (next.bey !== giver && givers[giver] > given(next, next.bey)) {
+        next.bey = giver;
+        renamed = true;
+      }
+      post = next;
     }
-    if (!isCastle(post.garrisons)) post.garrisons++;
+    if (!post) return;
     this.settle(id);
-    return post;
+    return { post, finished, renamed };
   }
 
-  principality(bey: string): CastleState | undefined {
-    return this.host.warState().castles.find((c) => c.bey === bey);
+  /** The post a viewer is manning, or else a castle named after them. */
+  principality(viewer: string): CastleState | undefined {
+    const castles = this.host.warState().castles;
+    return castles.find((c) => !isCastle(c.garrisons) && c.givers?.[viewer]) ?? castles.find((c) => c.bey === viewer);
   }
 
   /** After the map is redrawn, a castle left off the sites moves to the nearest free one. */
@@ -472,6 +544,8 @@ export class Warfare {
     }
     const castles = this.host.warState().castles;
     for (const castle of castles) {
+      // a second palace stands where the fallen one did, on no castle site
+      if (castle.palace) continue;
       const from = pointOfCastle(castle);
       // a castle stands on a site of today's map, and not on the doorstep of a people new to it
       const intrudes = arrived.some((other) => other !== castle.kingdom && distance(from, capitalPoint(other)) < R.OVERRUN_RADIUS);
@@ -481,7 +555,7 @@ export class Warfare {
         .sort((a, b) => distance(a, from) - distance(b, from))[0];
       if (free) [castle.x, castle.z] = free;
     }
-    for (const castle of castles) castle.name = townAt(pointOfCastle(castle));
+    for (const castle of castles) if (!castle.palace) castle.name = townAt(pointOfCastle(castle));
   }
 
   private freeNumber(id: KingdomId): number {
@@ -500,8 +574,16 @@ export class Warfare {
     const mine = this.claims((other) => other === id);
     const others = this.claims((other) => other !== id);
     const home = this.seatOf(id);
-    const score = (site: MapPoint) => Math.min(...mine.map((m) => distance(site, [m.x, m.z]))) + 0.35 * distance(site, home);
-    const best = (sites: MapPoint[]) => sites.sort((a, b) => score(a) - score(b))[0];
+    const score = (site: MapPoint) => mine.reduce((near, m) => Math.min(near, distance(site, [m.x, m.z])), Infinity) + 0.35 * distance(site, home);
+    const best = (sites: MapPoint[]): MapPoint | undefined => {
+      let found: MapPoint | undefined;
+      let least = Infinity;
+      for (const site of sites) {
+        const value = score(site);
+        if (value < least) [found, least] = [site, value];
+      }
+      return found;
+    };
     return (
       best(open.filter(([x, z]) => !claimant(x, z, others))) ??
       best(open.filter(([x, z]) => claimant(x, z, [...mine, ...others]) === id)) ??
@@ -534,14 +616,15 @@ export class Warfare {
   // ---- recruiting --------------------------------------------------------------
 
   /**
-   * Puts new soldiers where they belong: with the raiding army if `march` is set, otherwise in the
-   * chosen castle, otherwise shared out among the garrisons (at the palace while there are none).
+   * Puts new soldiers where they belong: walls under siege come first; then, if `march` is set, the state's
+   * own raid; then the chosen castle; otherwise they are shared out among the garrisons (or stay at the
+   * palace while there are none). They never join an army fighting for an ally.
    */
   recruit(id: KingdomId, troops: Army, code: string | undefined, march: boolean): void {
-    const offensive = march ? this.offensive(id) : undefined;
-    // on a full campaign the garrisons stand empty: new support stays home and guards them
-    const war = offensive?.kind === 'conquest' ? undefined : offensive;
-    const siege = war ? undefined : this.host.warState().wars.find((w) => w.phase === 'battle' && w.target === id && w.kind !== 'relief');
+    const siege = this.host.warState().wars.find((w) => w.phase === 'battle' && w.target === id && w.kind !== 'relief');
+    const out = march && !siege ? this.offensive(id) : undefined;
+    // on a full campaign the garrisons stand empty: new soldiers stay home and guard them
+    const war = out?.kind === 'raid' && !out.support ? out : undefined;
     const home = war || siege || !code ? undefined : this.castle(id, code);
     if (war?.phase === 'battle') this.convoy(war, false, troops, [this.seatOf(id)]);
     else if (war) {
@@ -596,7 +679,8 @@ export class Warfare {
 
   /**
    * !savun: viziers and the serasker protect the whole state, commanders their own castle.
-   * A besieged castle is reinforced; a besieged capital rallies its army home and patches the walls.
+   * A besieged castle is reinforced; a besieged capital is patched up. Nobody is taken from walls that
+   * are under attack themselves, and only the ruler calls the army home.
    */
   defend(player: Player, title: string, argument?: string): void {
     const rank = this.rankOf(player);
@@ -608,15 +692,17 @@ export class Warfare {
     }
     const say = (heading: string, line: string) => this.tell(player, heading, line, 'defend-card');
     const own = this.castlesOf(id);
-    const threats = this.threats(id);
+    const threats = this.threats(id).filter((w) => w.castle === undefined || own.some((c) => c.id === w.castle));
+    const attacked = new Set(threats.map((w) => w.castle));
 
     let wanted = argument ? this.castle(id, argument) : undefined;
-    if (argument && !wanted) return say('Savunma', 'Bu kod senin devletinin bir kalesi değil.');
+    if (argument && !wanted) return say('Savunma', `“${argument}” adlı bir kalen yok.`);
     if (rank === 'commander') {
       const index = this.host.court(id).filter((s) => s.rank === 'commander').findIndex((s) => s.id === player.id);
       const assigned = own[index];
       if (!assigned) return say('Savunma', 'Henüz sana verilecek bir kale yok.');
       if (wanted && wanted !== assigned) return say('Savunma', `Sen ${fortName(castleCode(assigned), assigned.garrisons, 'gen')} komutanısın.`);
+      if (!wanted && !attacked.has(assigned.id)) return say('Saldırı yok', `Kalen ${castleCode(assigned)} saldırı altında değil.`);
       wanted = assigned;
     }
 
@@ -626,9 +712,9 @@ export class Warfare {
       // help comes from the palace and the other castles; a commander may call less of it
       const moved = emptyArmy();
       const from: MapPoint[] = [];
-      if (transfer(this.host.kingdom(id).army, moved, rank === 'commander' ? 0.5 : 1)) from.push(this.seatOf(id));
+      if (!attacked.has(undefined) && transfer(this.host.kingdom(id).army, moved, rank === 'commander' ? 0.5 : 1)) from.push(this.seatOf(id));
       for (const other of own)
-        if (other !== castle && transfer(other.army, moved, rank === 'commander' ? 0.25 : 0.5)) from.push(pointOfCastle(other));
+        if (other !== castle && !attacked.has(other.id) && transfer(other.army, moved, rank === 'commander' ? 0.25 : 0.5)) from.push(pointOfCastle(other));
       const count = armyCount(wholeArmy(moved));
       if (count <= 0) return say('Takviye yok', 'Gönderilecek yedek asker kalmadı.');
       if (coming) this.convoy(coming, true, moved, from, pointOfCastle(castle));
@@ -639,20 +725,21 @@ export class Warfare {
       return;
     }
 
-    if (!threats.length) return say('Saldırı yok', 'Bir kaleye takviye için: !savun K1');
+    if (!threats.length) return say('Saldırı yok', 'Bir kaleye takviye için: !savun <kale adı>');
     // the palace under siege: its castles send help
     const home = this.siegeOf(id, undefined);
     if (home) {
       const moved = emptyArmy();
       const from: MapPoint[] = [];
-      for (const other of own) if (transfer(other.army, moved, 0.5)) from.push(pointOfCastle(other));
+      for (const other of own) if (!attacked.has(other.id) && transfer(other.army, moved, 0.5)) from.push(pointOfCastle(other));
       if (armyStrength(moved) > 0) this.convoy(home, true, moved, from);
     }
-    if (!this.host.ready(`walls:${id}`, R.WALL_ORDER_COOLDOWN_MS)) return say('Surlar onarılıyor', 'Biraz sonra tekrar emir ver.');
-    const away = this.offensive(id);
-    if (away) this.retreat(away);
+    const away = rank === 'king' ? this.offensive(id) : undefined;
+    const patched = this.host.ready(`walls:${id}`, R.WALL_ORDER_COOLDOWN_MS);
+    if (!patched && !away) return say('Surlar onarılıyor', 'Biraz sonra tekrar emir ver.');
+    if (away) this.recall(away);
     const k = this.host.kingdom(id);
-    k.wallDamage = Math.max(0, k.wallDamage - this.capitalWallMax(k) * R.WALL_ORDER_REPAIR);
+    if (patched) k.wallDamage = Math.max(0, k.wallDamage - this.capitalWallMax(k) * R.WALL_ORDER_REPAIR);
     this.host.announce(lines(this.host.lang).rallied(title, player.nickname, Boolean(away)), id, true);
     this.host.focus(id, 4);
   }
@@ -690,6 +777,7 @@ export class Warfare {
 
   private reinforce(player: Player, war: War): void {
     const id = war.attacker;
+    if (war.kind === 'relief') return this.tell(player, 'Takviye yok', 'Ordun müttefikine yardıma gidiyor: çağırmak için !geri.');
     if (!this.host.ready(`reinforce:${id}`, 15_000)) return;
     const moved = emptyArmy();
     const from = this.gather(id, moved, 0.5);
@@ -723,8 +811,9 @@ export class Warfare {
     const moved = emptyArmy();
     const from: MapPoint[] = [];
     if (transfer(this.host.kingdom(id).army, moved, share)) from.push(this.seatOf(id));
+    const threatened = this.threatened(id);
     for (const other of this.castlesOf(id))
-      if (other !== castle && !this.underSiege(id, other.id) && transfer(other.army, moved, share)) from.push(pointOfCastle(other));
+      if (other !== castle && !threatened.has(other.id) && transfer(other.army, moved, share)) from.push(pointOfCastle(other));
     if (armyStrength(moved) <= 0) return;
     this.convoy(war, true, moved, from, pointOfCastle(castle));
     this.host.announce(lines(this.host.lang).marshal(this.host.title(id), fortName(castleCode(castle), castle.garrisons, 'dat')), id);
@@ -758,10 +847,13 @@ export class Warfare {
     if (war?.phase === 'muster' && war.target === target.kingdom) return refused('Ordugâh zaten kuruldu: “saldır” yaz.');
     const reason = this.refusal(id, target);
     if (reason) return refused(reason);
-    if (this.totalStrength(id) < R.MIN_ATTACK_STRENGTH) return refused(`En az ${R.MIN_ATTACK_STRENGTH} güç gerek.`);
+    if (this.spare(id) < R.MIN_ATTACK_STRENGTH) return refused(`En az ${R.MIN_ATTACK_STRENGTH} boşta güç gerek.`);
     if (war) this.retreat(war);
-    this.host.kingdom(id).target = target;
-    const kind: WarKind = target.conquest ? 'conquest' : 'raid';
+    const k = this.host.kingdom(id);
+    // a conquest already decided on stays one
+    const conquest = target.conquest || (k.target?.kingdom === target.kingdom && k.target.conquest && !this.refusal(id, k.target));
+    k.target = { kingdom: target.kingdom, conquest: conquest || undefined };
+    const kind: WarKind = conquest ? 'conquest' : 'raid';
     const first = this.objective(id, target.kingdom, kind);
     const goal = first ? pointOfCastle(first) : this.seatOf(target.kingdom);
     const camp = this.campSite(id, goal);
@@ -771,13 +863,13 @@ export class Warfare {
     const now = this.host.now();
     const seconds = this.marchSeconds(from, camp);
     const encamped: War = {
-      id: this.host.nextId(), kind, attacker: id, target: target.kingdom, castle: first?.id, camp,
+      id: this.host.nextId(), kind, attacker: id, target: target.kingdom, castle: first?.id, camp, tent: this.tentWar(id),
       phase: 'muster', startedAt: now, arrivesAt: now + seconds * 1000, army, initial: armyStrength(army), from, to: camp,
     };
     this.host.warState().wars.push(encamped);
     this.host.kingdom(id).shieldUntil = 0;
     this.host.announce(lines(this.host.lang).camp(this.host.title(id), this.host.title(target.kingdom)), id);
-    this.host.emit({ kind: 'war', attacker: id, target: target.kingdom, war: kind, code: first && castleCode(first), charge: false, camp: true, user: this.host.publicUser(player) });
+    this.host.emit({ kind: 'war', attacker: id, target: target.kingdom, war: kind, code: first && castleCode(first), charge: false, camp: true, tent: encamped.tent, user: this.host.publicUser(player) });
     this.host.focus(id, 5);
     this.marshal(encamped);
   }
@@ -819,7 +911,7 @@ export class Warfare {
     const goal = castle ? fortName(castleCode(castle), castle.garrisons) : `payitaht ${this.cityOf(war.target)}`;
     this.host.announce(say.assault(this.host.title(id), goal), id);
     this.offerTerms(war);
-    this.host.emit({ kind: 'war', attacker: id, target: war.target, war: war.kind, code: castle && castleCode(castle), charge, assault: true });
+    this.host.emit({ kind: 'war', attacker: id, target: war.target, war: war.kind, code: castle && castleCode(castle), charge, assault: true, tent: war.tent });
     this.host.focus(id, 5);
   }
 
@@ -858,22 +950,48 @@ export class Warfare {
     return this.host.warState().wars.find((w) => w.phase === 'battle' && w.target === target && w.castle === castle);
   }
 
-  /** A besieged state may not be attacked again for a while, however the siege ended. */
-  private shelter(id: KingdomId): void {
+  /**
+   * A besieged state may not be attacked again for a while, however the siege ended: a day after a war
+   * between states, minutes after one between principalities, hardly at all after a feint.
+   */
+  private shelter(id: KingdomId, war?: War, beaten = false): void {
     const k = this.host.kingdom(id);
-    k.shieldUntil = Math.max(k.shieldUntil, this.host.now() + R.SIEGE_SHIELD_MS);
+    const feint = beaten && war?.peak !== undefined && war.initial < war.peak.defence * R.FEINT_SHARE;
+    const span = war?.tent ? R.TENT_SHIELD_MS : feint ? R.SHIELD_MS : R.SIEGE_SHIELD_MS;
+    k.shieldUntil = Math.max(k.shieldUntil, this.host.now() + span);
   }
 
   /** Only the ruler (king or emperor) calls an army back. */
   orderRetreat(player: Player): void {
     if (!player.kingdom || this.rankOf(player) !== 'king') return this.tell(player, 'Geri çekilme emri', 'Bu emri yalnız hükümdar verebilir.');
     const war = this.offensive(player.kingdom);
-    if (!war) return this.tell(player, 'Ordu seferde değil', 'Geri çekilecek ordu yok.');
-    // calling off a siege counts as a war fought
-    if (war.phase === 'battle') this.shelter(war.target);
-    this.retreat(war);
+    const guarding = this.guests().filter((g) => g.from === player.kingdom);
+    if (!war && !guarding.length) return this.tell(player, 'Ordu seferde değil', 'Geri çekilecek ordu yok.');
+    if (war) this.recall(war);
+    for (const guest of guarding) this.sendHome(guest);
     this.host.announce(lines(this.host.lang).retreated(this.host.title(player.kingdom), player.nickname), player.kingdom);
     this.host.focus(player.kingdom, 3);
+  }
+
+  /** The army is called off; calling off a siege counts as a war fought. */
+  private recall(war: War): void {
+    if (war.phase === 'battle') this.shelter(war.target, war, true);
+    this.retreat(war);
+  }
+
+  /** The guard of an ally leaves for home, on the road like any army. */
+  private sendHome(guest: Guest): void {
+    const state = this.host.warState();
+    state.guests = this.guests().filter((g) => g !== guest);
+    if (armyStrength(guest.army) <= 0) return;
+    const castle = this.byId(guest.castle);
+    const from: MapPoint[] = [castle ? pointOfCastle(castle) : this.seatOf(guest.at)];
+    const war: War = {
+      id: this.host.nextId(), kind: 'relief', attacker: guest.from, target: guest.from, phase: 'march',
+      startedAt: 0, arrivesAt: 0, army: guest.army, initial: armyStrength(guest.army), from, to: [0, 0],
+    };
+    this.send(war, from, false);
+    state.wars.push(war);
   }
 
   /** The conquest campaign aimed at a state: the leader's own army before a helper's, at the walls first. */
@@ -946,6 +1064,8 @@ export class Warfare {
   /** A Universe gift: everything charges at the current target right away. */
   charge(player: Player, id: KingdomId): void {
     const war = this.offensive(id);
+    // what a gift brings stays at home while the army is away for an ally
+    if (war && (war.support || war.kind === 'relief')) return;
     if (war?.phase === 'muster') {
       this.gather(id, war.army, 1);
       war.initial = Math.max(war.initial, armyStrength(war.army));
@@ -965,7 +1085,7 @@ export class Warfare {
       this.host.focus(id, 6);
     } else if (!this.launch(id, player, true)) {
       const ready = this.host.kingdom(id).level >= R.WAR_LEVEL;
-      this.host.card(player, 'Ordun hazır!', [ready ? 'Hükümdar hedef yazsın: !savaş <devlet>' : 'Devlet olunca savaş açabilirsiniz.']);
+      this.host.card(player, 'Ordun hazır!', [ready ? 'Hükümdar hedef yazsın: !savaş <devlet>' : 'Hükümdar hedef yazsın: beylikler birbirine savaş açabilir.']);
     }
   }
 
@@ -990,7 +1110,7 @@ export class Warfare {
     const friend = this.host.allyOf(id);
     if (!friend || this.host.kingdom(friend).helpUntil <= this.host.now()) return this.tell(player, 'Çağrı yok', 'Müttefikin yardım istemedi (!destek).');
     if (this.offensive(id)) return this.tell(player, 'Ordun seferde', 'Önce !geri ile çağır.');
-    if (this.totalStrength(id) < R.MIN_ATTACK_STRENGTH) return this.tell(player, 'Ordu yok', 'Yardıma gidecek asker topla.');
+    if (this.spare(id) < R.MIN_ATTACK_STRENGTH) return this.tell(player, 'Ordu yok', 'Yardıma gidecek asker topla.');
 
     const offensive = this.offensive(friend);
     const campaign = this.host.kingdom(friend).level >= R.JOINT_CAMPAIGN_LEVEL ? offensive : undefined;
@@ -1027,8 +1147,10 @@ export class Warfare {
     if (target.kingdom === attacker) return 'Kendi devletine saldıramazsın.';
     if (mine.landless) return 'Önce beyliğinizi yeniden kurun: 500 jetonluk hediye.';
     if (theirs.landless) return `${name} toprağını yitirdi: saldırılacak yeri yok.`;
-    if (mine.level < R.WAR_LEVEL) return `Beylik savaş açamaz: önce devlet olun (${R.WAR_LEVEL}. seviye).`;
-    if (theirs.level < R.WAR_LEVEL && !rising && !forsaken) return `${name} henüz küçük; beylikler korunur.`;
+    // principalities fight each other, tents against tents
+    const tents = this.tentWar(attacker) && theirs.level < R.WAR_LEVEL;
+    if (mine.level < R.WAR_LEVEL && !tents) return `Beylik yalnız beylikle savaşır: devletlere karşı ${R.WAR_LEVEL}. seviye gerekir.`;
+    if (theirs.level < R.WAR_LEVEL && !tents && !rising && !forsaken) return `${name} henüz küçük; beylikler korunur.`;
     // a beaten state may only rise against the one that beat it
     if (mine.overlord && !rising) return `Haraç verirken yalnız ${this.host.title(mine.overlord)} üzerine yürüyebilirsin.`;
     if (this.host.allyOf(attacker) === target.kingdom) return `${name} müttefikin.`;
@@ -1045,12 +1167,17 @@ export class Warfare {
 
   // ---- marching ------------------------------------------------------------------
 
-  /** A share of every soldier at home (palace and castles) joins `into`. */
+  /** A share of every soldier free to march (palace and castles) joins `into`. */
   private gather(id: KingdomId, into: Army, share: number): MapPoint[] {
     const from: MapPoint[] = [];
-    if (transfer(this.host.kingdom(id).army, into, share)) from.push(this.seatOf(id));
-    for (const c of this.castlesOf(id)) if (transfer(c.army, into, share)) from.push(pointOfCastle(c));
+    const threatened = this.threatened(id);
+    if (!threatened.has(undefined) && transfer(this.host.kingdom(id).army, into, share)) from.push(this.seatOf(id));
+    for (const c of this.castlesOf(id)) if (!threatened.has(c.id) && transfer(c.army, into, share)) from.push(pointOfCastle(c));
     return from;
+  }
+
+  private tentWar(attacker: KingdomId): true | undefined {
+    return this.host.kingdom(attacker).level < R.WAR_LEVEL || undefined;
   }
 
   /** The enemy castle nearest to any of the given places; `paying` leaves out those already under its tribute. */
@@ -1087,7 +1214,7 @@ export class Warfare {
     const army = emptyArmy();
     const from = this.gather(id, army, order.kind === 'raid' ? R.RAID_SHARE : 1);
     if (!from.length) from.push(this.seatOf(id));
-    const war: War = { id: this.host.nextId(), attacker: id, ...order, phase: 'march', startedAt: 0, arrivesAt: 0, army, initial: armyStrength(army), from, to: [0, 0] };
+    const war: War = { id: this.host.nextId(), attacker: id, ...order, tent: this.tentWar(id), phase: 'march', startedAt: 0, arrivesAt: 0, army, initial: armyStrength(army), from, to: [0, 0] };
     this.send(war, from, charge);
     this.host.warState().wars.push(war);
     this.host.kingdom(id).shieldUntil = 0; // marching out gives up your own protection
@@ -1110,14 +1237,14 @@ export class Warfare {
   private launch(id: KingdomId, player: Player, charge: boolean): boolean {
     const k = this.host.kingdom(id);
     const target = k.target;
-    if (!target || this.refusal(id, target) || this.totalStrength(id) < R.MIN_ATTACK_STRENGTH) return false;
+    if (!target || this.refusal(id, target) || this.spare(id) < R.MIN_ATTACK_STRENGTH) return false;
     const kind: WarKind = target.conquest ? 'conquest' : 'raid';
     const first = this.objective(id, target.kingdom, kind);
     const war = this.march(id, { kind, target: target.kingdom, castle: first?.id }, charge);
     const say = lines(this.host.lang);
     const who = this.host.title(target.kingdom);
-    this.host.announce((kind === 'conquest' ? say.conquest : charge ? say.charge : say.war)(this.host.title(id), who), id);
-    this.host.emit({ kind: 'war', attacker: id, target: target.kingdom, war: kind, code: first && castleCode(first), charge, user: this.host.publicUser(player) });
+    this.host.announce((kind === 'conquest' ? say.conquest : charge ? say.charge : war.tent ? say.tentWar : say.war)(this.host.title(id), who), id);
+    this.host.emit({ kind: 'war', attacker: id, target: target.kingdom, war: kind, code: first && castleCode(first), charge, tent: war.tent, user: this.host.publicUser(player) });
     this.host.focus(id, 5);
     this.marshal(war);
     this.offerTerms(war);
@@ -1158,7 +1285,7 @@ export class Warfare {
   /** The castle an army was after has changed hands, or a conqueror has a castle left to take. */
   private stale(war: War): boolean {
     if (war.castle !== undefined) return this.byId(war.castle)?.kingdom !== war.target;
-    return war.kind === 'conquest' && this.castlesOf(war.target).length > 0;
+    return war.kind === 'conquest' && war.phase !== 'battle' && this.castlesOf(war.target).length > 0;
   }
 
   // ---- simulation --------------------------------------------------------------
@@ -1182,8 +1309,15 @@ export class Warfare {
       k.forsaken = forsaken;
       if (!this.underSiege(k.id, undefined)) k.wallDamage = Math.max(0, k.wallDamage - R.WALL_REPAIR_PER_SECOND * dt);
     }
-    const grown = this.host.warState().castles.filter((c) => c.tribute && this.host.kingdom(c.kingdom).points >= c.tribute.freeAt);
-    for (const c of grown) if (c.tribute) this.release(c.kingdom, c.tribute.to);
+    // each castle is free once its own threshold is reached
+    const freed = new Set<string>();
+    for (const c of this.host.warState().castles) {
+      if (!c.tribute || this.host.kingdom(c.kingdom).points < c.tribute.freeAt) continue;
+      const key = `${c.kingdom}>${c.tribute.to}`;
+      if (!freed.has(key)) this.host.announce(lines(this.host.lang).levyEnds(this.host.title(c.kingdom), this.host.title(c.tribute.to)), c.kingdom);
+      freed.add(key);
+      c.tribute = undefined;
+    }
     for (const c of this.host.warState().castles)
       if (!this.underSiege(c.kingdom, c.id)) c.wallDamage = Math.max(0, c.wallDamage - R.WALL_REPAIR_PER_SECOND * dt);
 
@@ -1204,6 +1338,12 @@ export class Warfare {
           this.relieve(war);
           continue;
         }
+        // the walls were stormed while this army was on the road: they are left alone for now
+        if (this.sheltered(war.attacker, war.target)) {
+          this.host.announce(lines(this.host.lang).turnedBack(this.host.title(war.attacker), this.host.title(war.target)), war.attacker);
+          this.retreat(war);
+          continue;
+        }
         war.phase = 'battle';
         war.arrivesAt = t;
         war.nextCall = t + R.COMMENTARY_MS / 2;
@@ -1214,6 +1354,17 @@ export class Warfare {
       }
       this.fight(war, dt);
     }
+    // whoever stood guard for an ally goes home once the danger is over
+    for (const guest of [...this.guests()]) {
+      const lost = guest.castle !== undefined && this.byId(guest.castle)?.kingdom !== guest.at;
+      if (lost || !this.threatened(guest.at).has(guest.castle)) this.sendHome(guest);
+    }
+  }
+
+  private sheltered(attacker: KingdomId, target: KingdomId): boolean {
+    const theirs = this.host.kingdom(target);
+    const rising = this.host.kingdom(attacker).overlord === target;
+    return !rising && theirs.shieldUntil > this.host.now() && this.host.now() - theirs.supportedAt < R.ABANDON_MS;
   }
 
   /** At the camp: everybody arrives, waits for the word, and an ally waits for the leader. */
@@ -1234,9 +1385,15 @@ export class Warfare {
     if (t >= war.arrivesAt + R.CAMP_SECONDS * 1000) this.assault(war, false);
   }
 
-  /** An allied army that arrives in time joins the defenders. */
+  /** An allied army that arrives in time stands with the defenders; one coming home is simply home. */
   private relieve(war: War): void {
-    addArmy(this.byId(war.castle)?.army ?? this.host.kingdom(war.target).army, war.army);
+    if (homeward(war)) {
+      addArmy(this.host.kingdom(war.attacker).army, war.army);
+      this.remove(war);
+      this.settle(war.attacker);
+      return;
+    }
+    this.guests().push({ from: war.attacker, at: war.target, castle: war.castle, army: war.army });
     this.remove(war);
     this.host.announce(lines(this.host.lang).relieved(this.host.title(war.attacker), this.host.title(war.target), armyCount(wholeArmy(war.army))), war.target);
     this.host.focus(war.target, 5);
@@ -1248,10 +1405,13 @@ export class Warfare {
 
   private defenders(war: War): Army[] {
     const castle = this.byId(war.castle);
-    if (castle) return [castle.army];
+    const guests = this.guests().filter((g) => g.at === war.target && g.castle === castle?.id).map((g) => g.army);
+    if (castle) return [castle.army, ...guests];
     const home = this.host.kingdom(war.target).army;
-    // the whole kingdom rallies to its palace
-    return war.kind === 'relief' ? [home] : [home, ...this.castlesOf(war.target).map((c) => c.army)];
+    if (war.kind === 'relief') return [home];
+    // the whole kingdom rallies to its palace, except those busy defending walls of their own
+    const free = this.castlesOf(war.target).filter((c) => !this.underSiege(war.target, c.id));
+    return [home, ...free.map((c) => c.army), ...guests];
   }
 
   /** How many times over each defender counts at the place this war is about. */
@@ -1306,10 +1466,11 @@ export class Warfare {
       for (const army of armies) bleed(army, (losses * armyStrength(army)) / held);
       breach((siege * 0.04) / R.SOLDIER_SCALE);
     } else {
-      breach(Math.max(3, (siege * 0.14) / R.SOLDIER_SCALE));
-      // the towers keep shooting while the walls stand
+      // walls nobody stands on are down in a siege's shortest time, sooner with guns
+      breach(wallMax / R.SIEGE_MIN_SECONDS);
+      // the towers keep shooting meanwhile, but never finish an army off by themselves
       const towers = (castle ? 1 + castle.garrisons / 5 : target.level) * 1.2 * R.SOLDIER_SCALE;
-      if (walled) bleed(war.army, Math.min(towers, war.peak.attack / lasts) * dt);
+      if (walled) bleed(war.army, Math.min(towers, (war.peak.attack * R.TOWER_SHARE) / R.SIEGE_MIN_SECONDS) * dt);
     }
 
     const left = armies.reduce((sum, a) => sum + armyStrength(a), 0);
@@ -1351,15 +1512,16 @@ export class Warfare {
     const won = winner === war.attacker;
     const castle = this.byId(war.castle);
     const code = castle && castleCode(castle);
-    // an ally's breakthrough belongs to the ruler who led the campaign
-    const leader = war.support ?? war.attacker;
-    const helper = war.support ? war.attacker : undefined;
+    // an ally's breakthrough belongs to the ruler who led the campaign, while that ruler has a state left
+    const led = war.support && !this.host.kingdom(war.support).landless ? war.support : undefined;
+    const leader = led ?? war.attacker;
+    const helpers = new Set<KingdomId>(led ? [war.attacker] : []);
     const levied = won && Boolean(castle) && war.kind === 'raid';
     this.host.emit({ kind: 'battle', attacker: war.attacker, defender: war.target, war: war.kind, code, at: war.to, winner, conquered: won && !castle && war.kind === 'conquest', levied, city: castle ? undefined : this.cityOf(war.target) });
     war.army = wholeArmy(war.army);
 
     if (!won) {
-      this.shelter(war.target);
+      this.shelter(war.target, war, true);
       this.retreat(war); // the survivors go home
       // the men who came to help go back to their own garrisons
       if (castle && !this.underSiege(war.target, castle.id)) {
@@ -1371,11 +1533,18 @@ export class Warfare {
       this.host.celebrate(war.target, 'Surlar dayandı', 1);
       return;
     }
+    // one prize a campaign: the other armies of it stand down and share in the victory
+    for (const other of [...this.host.warState().wars]) {
+      if (other === war || other.target !== war.target || homeward(other)) continue;
+      if (other.attacker !== leader && other.support !== leader) continue;
+      if (other.attacker !== leader) helpers.add(other.attacker);
+      this.retreat(other);
+    }
     // whoever pays the beaten side tribute is free of it
     this.release(leader, war.target);
     if (castle) {
       // one castle a war: a raid puts it under tribute, a conquest takes it
-      this.shelter(war.target);
+      this.shelter(war.target, war);
       if (war.kind === 'raid') {
         this.levy(castle, leader);
         this.host.announce(news ?? say.levied(this.host.title(leader), this.host.title(war.target), code!, castle.garrisons), leader);
@@ -1385,10 +1554,11 @@ export class Warfare {
         this.host.announce(news ?? say.captured(this.host.title(leader), this.host.title(war.target), code!, castle.garrisons), leader);
         this.host.celebrate(leader, `${fortName(code!, castle.garrisons)} düştü`, 1);
       }
+      for (const id of helpers) this.host.celebrate(id, 'Müttefik zaferi', 2);
       return this.retreat(war);
     }
     this.retreat(war);
-    this.subjugate(leader, war.target, war.kind, helper);
+    this.subjugate(leader, war.target, war, helpers);
   }
 
   private levy(castle: CastleState, winner: KingdomId): void {
@@ -1431,7 +1601,11 @@ export class Warfare {
         continue;
       }
       const winner = tribute.to;
+      // whoever is still inside marches home before the walls change hands
+      addArmy(k.army, c.army);
+      c.army = emptyArmy();
       this.capture(c, winner);
+      this.settle(loser);
       // the attacking ruler's name goes on the walls, unless they already have a castle of their own
       const ruler = this.host.court(winner).find((s) => s.rank === 'king');
       if (ruler && !this.principality(ruler.id)) c.bey = ruler.id;
@@ -1463,10 +1637,11 @@ export class Warfare {
     });
   }
 
-  /** A fallen castle flies the winner's flag and its land goes with it, beyond the thirty it may build. */
+  /** A fallen castle flies the winner's flag and its land goes with it. */
   private capture(castle: CastleState, winner: KingdomId): void {
     if (castle.bey) this.host.beyLost(castle.bey, castle, winner);
     castle.bey = undefined;
+    castle.givers = undefined;
     castle.tribute = undefined;
     castle.army = emptyArmy();
     castle.wallDamage = 0;
@@ -1478,21 +1653,19 @@ export class Warfare {
    * A war is lost. After a raid the loser pays tribute for a while. A conquest brings the state down:
    * half of the survivors join the conqueror and it starts again as a beylik around its palace.
    */
-  private subjugate(winnerId: KingdomId, loserId: KingdomId, kind: WarKind, breaker?: KingdomId): void {
+  private subjugate(winnerId: KingdomId, loserId: KingdomId, war: War, helpers: Set<KingdomId>): void {
     const state = this.host.warState();
     const loser = this.host.kingdom(loserId);
     const winner = this.host.kingdom(winnerId);
     const say = lines(this.host.lang);
     const t = this.host.now();
-    const annex = kind === 'conquest';
+    const annex = war.kind === 'conquest';
     // named before the palace is gone
     const city = this.cityOf(loserId);
     // rebels who beat their overlord are free again
     if (winner.overlord === loserId) this.free(winner);
 
     // the allies who marched along share the plunder with the leader
-    const helpers = new Set<KingdomId>(state.wars.filter((w) => w.target === loserId && w.support === winnerId).map((w) => w.attacker));
-    if (breaker) helpers.add(breaker);
     const takers = [winner, ...[...helpers].map((id) => this.host.kingdom(id))];
     for (const key of Object.keys(loser.resources) as (keyof typeof loser.resources)[]) {
       const loot = loser.resources[key] * R.LOOT_SHARE;
@@ -1506,9 +1679,13 @@ export class Warfare {
     }
 
     // attacks on the loser are called off; a fallen state loses its army abroad, a raided one brings it home
-    for (const war of [...state.wars]) {
-      if (war.target === loserId) this.retreat(war);
-      else if (war.attacker === loserId) annex ? this.remove(war) : this.retreat(war);
+    for (const other of [...this.host.warState().wars]) {
+      if (other.attacker === loserId) annex ? this.remove(other) : this.retreat(other);
+      else if (other.target === loserId) this.retreat(other);
+    }
+    for (const guest of [...this.guests()]) {
+      if (guest.from === loserId && annex) state.guests = this.guests().filter((g) => g !== guest);
+      else if (guest.at === loserId || guest.from === loserId) this.sendHome(guest);
     }
     // whoever paid the loser now pays the conqueror, or goes free after a mere raid
     for (const id of KINGDOM_IDS) {
@@ -1524,12 +1701,14 @@ export class Warfare {
     }
 
     if (annex) {
+      // with the palace gone every castle left goes with it
+      for (const c of this.castlesOf(loserId)) this.capture(c, winnerId);
       const palace = this.seatOf(loserId);
       const radius = capitalClaim(loser.level);
       // the winner takes over what the loser held, and gets back what the loser had taken from it
       state.lands = this.lands().filter((land) => !(land.kingdom === loserId && land.from === winnerId));
       for (const land of state.lands) if (land.kingdom === loserId) land.kingdom = winnerId;
-      loser.ruin = { x: palace[0], z: palace[1], by: winnerId, until: t + R.RUIN_MS, radius };
+      loser.ruin = { x: palace[0], z: palace[1], by: winnerId, until: t + R.RUIN_MS, radius, city };
       loser.landless = true;
       loser.seat = undefined;
       transfer(loser.army, winner.army, 0.5);
@@ -1546,8 +1725,8 @@ export class Warfare {
     loser.annexed = annex;
     loser.freeAt = loser.points + R.INDEPENDENCE_POINTS;
     loser.tributeUntil = annex ? 0 : t + R.TRIBUTE_MS;
-    // a fallen state has nothing to attack while its palace burns; a raided one is left alone for a day
-    loser.shieldUntil = t + (annex ? R.RUIN_MS : R.SIEGE_SHIELD_MS);
+    // a fallen state has nothing to attack while its palace burns; a raided one is left alone for a while
+    loser.shieldUntil = t + (annex ? R.RUIN_MS : war.tent ? R.TENT_SHIELD_MS : R.SIEGE_SHIELD_MS);
     winner.target = undefined;
 
     const a = this.host.title(winnerId);
@@ -1579,8 +1758,10 @@ export class Warfare {
 
   // ---- output ------------------------------------------------------------------
 
+  /** Whose name a castle carries: its own lord's, else (once finished) the state's ruler's. */
   private lord(c: CastleState): Castle['bey'] {
-    const player = c.bey === undefined ? undefined : this.host.player(c.bey);
+    const id = c.bey ?? (isCastle(c.garrisons) ? this.host.court(c.kingdom).find((s) => s.rank === 'king')?.id : undefined);
+    const player = id === undefined ? undefined : this.host.player(id);
     return player && { nickname: player.nickname, avatarUrl: player.avatarUrl };
   }
 
@@ -1590,6 +1771,7 @@ export class Warfare {
       x: c.x,
       z: c.z,
       garrisons: c.garrisons,
+      palace: c.palace,
       army: wholeArmy(c.army),
       walls: Math.max(0, 1 - c.wallDamage / this.castleWallMax(c)),
       bey: this.lord(c),
@@ -1607,6 +1789,7 @@ export class Warfare {
         id: w.id,
         kind: w.kind,
         support: w.support,
+        tent: w.tent,
         attacker: w.attacker,
         target: w.target,
         castle: castle && castleCode(castle),

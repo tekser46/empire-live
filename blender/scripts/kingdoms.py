@@ -1,7 +1,8 @@
-"""The five capitals. Each GLB holds seven stacked layers, L1..L7, one per civilisation level.
+"""The capitals. Each GLB holds seven stacked layers, L1..L7, one per civilisation level.
 
-The same GLB carries `keep` and `palace` (see citadels.py), one of which stands in the middle,
-so nothing but ground paving comes within radius 4.3 of the centre in L1..L7.
+The same GLB carries `seat1`..`seat5` (levels_east.py, levels_west.py) and `palace` (cultures.py), one of
+which stands in the middle: a tent at level 1, a royal residence at level 5 and only from level 6 the palace.
+So nothing but ground paving comes within radius 4.3 of the centre in L1..L7.
 
 Layout (game coordinates, +z faces the camera): market front-left, monument front-right,
 great hall at the back, wonder back-right, city walls at radius 8.4.
@@ -42,6 +43,18 @@ def _node(node, seed, build, subdivide=0.9):
     for name, x, y, z, ry, size in markers:
         m = marker(name, x, y, z, ry, size)
         m.parent = obj
+
+
+#: how wide the seats of levels 1-5 are (levels_common.py): their state's flag stands just outside
+SEAT_WIDTHS = (3.0, 3.5, 4.0, 5.0, 5.8)
+
+
+def _seat(build, level):
+    def run(b, mark):
+        build(b)
+        flag(mark, "flag", -SEAT_WIDTHS[level - 1] / 2 - 0.25, 0.0, 1.3, 1.1 + 0.1 * level, b)
+
+    return run
 
 
 def _plaza(b, color, r=3.7, border=None):
@@ -879,15 +892,18 @@ KINGDOM_BUILDERS = {
 
 
 def build_kingdom(kingdom):
-    from citadels import CITADELS  # imported late: citadels borrows this module's palette and parts
-    import cultures
-    import realms
+    import cultures  # imported late: these borrow this module's palette and parts
+    import levels_east
+    import levels_west
 
     clear_scene()
     seed = list(KINGDOM_BUILDERS).index(kingdom) * 100 + 7
     for i, fn in enumerate(KINGDOM_BUILDERS[kingdom]):
         _node(f"L{i + 1}", seed + i, fn)
-    _node("keep", seed + 20, (CITADELS.get(kingdom) or realms.CITADELS[kingdom])[0])
+    seats = {**levels_east.SEATS, **levels_west.SEATS}
+    index = list(cultures.CULTURES).index(kingdom)
+    for level, fn in enumerate(seats[kingdom], 1):
+        _node(f"seat{level}", 31 + index * 7 + level, _seat(fn, level))  # the seeds of the approval sheets
     _node("palace", *cultures.palace(kingdom))  # every state has a palace of its own look
     export(kingdom, "kingdoms")
 

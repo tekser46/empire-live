@@ -5,11 +5,12 @@ import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, type EngineState } from '@empire/game-engine';
-import { SERVER_PORT, WEATHERS, type AdminState, type GiftRow, type LogEntry, type UnitStats, type Weather } from '@empire/shared';
+import { SERVER_PORT, WEATHERS, type AdminState, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
+import { championsPage } from './champions-page';
 import { rulesPage } from './rules-page';
 import { createVoice, silent } from './voice';
 
@@ -37,7 +38,7 @@ await mkdir(dirname(logFile), { recursive: true });
 const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
 const store = new JsonFileStore<EngineState>(stateFile);
 /** what the panel switches, kept beside the save */
-type Settings = { aiVoice: boolean; gifts?: GiftRow[]; units?: UnitStats };
+type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats };
 const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
 const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
 let saved: EngineState | undefined;
@@ -68,7 +69,16 @@ let engine = createEngine(saved);
 log('info', 'oyun', saved ? `Kayıt yüklendi: ${saved.players.length} oyuncu` : 'Yeni sezon başlatıldı');
 
 function createEngine(state?: EngineState): GameEngine {
-  const next = new GameEngine({ state, gifts: settings.gifts, units: settings.units });
+  const next = new GameEngine({
+    state,
+    prices: settings.prices,
+    units: settings.units,
+    // the game's data lives a month: the one just ended is kept until the next one ends
+    onMonthEnd: (ending, record) => {
+      void new JsonFileStore<EngineState>(join(dirname(stateFile), 'gecen-ay.json')).save(ending);
+      log('info', 'oyun', `${record.month} bitti: devletler sıfırlandı, ay kaydı /sampiyonlar sayfasında`);
+    },
+  });
   next.onFx((fx) => {
     io?.to('viewers').emit('fx', fx);
     aiHost?.hear(fx);
@@ -131,10 +141,16 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     res.end(JSON.stringify({ ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }));
     return;
   }
-  // the players' rules, written afresh so that it always shows the gift table now in force
+  // the players' rules, written afresh so that it always shows the prices now in force
   if (url.pathname === '/kurallar' || url.pathname === '/kurallar/') {
     res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' });
-    res.end(rulesPage(engine.giftRows(), engine.unitStats()));
+    res.end(rulesPage(engine.priceRows(), engine.unitStats()));
+    return;
+  }
+  if (url.pathname === '/sampiyonlar' || url.pathname === '/sampiyonlar/') {
+    // viewers' names are on it: no script may run on the panel's own origin
+    res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" });
+    res.end(championsPage(engine.monthRecord(), engine.records()));
     return;
   }
   if (url.pathname.startsWith('/tts/')) {
@@ -231,13 +247,13 @@ io.on('connection', (socket: Socket) => {
     await settingsStore.save(settings);
     log('info', 'ses', settings.aiVoice ? 'Yapay zekâ sesi açıldı' : 'Yapay zekâ sesi kapatıldı');
   });
-  command('admin:gifts', async (p) => {
-    // without a table the standard gifts come back
-    if (p.gifts !== undefined && !Array.isArray(p.gifts)) throw new Error('Hediye tablosu okunamadı');
-    const rows = engine.setGifts(p.gifts);
-    settings.gifts = p.gifts === undefined ? undefined : rows;
+  command('admin:prices', async (p) => {
+    // without a list the standard prices come back
+    if (p.prices !== undefined && !Array.isArray(p.prices)) throw new Error('Asker fiyatları okunamadı');
+    const rows = engine.setPrices(p.prices);
+    settings.prices = p.prices === undefined ? undefined : rows;
     await settingsStore.save(settings);
-    log('info', 'oyun', p.gifts === undefined ? 'Hediye tablosu varsayılana döndü' : 'Hediye tablosu değiştirildi');
+    log('info', 'oyun', p.prices === undefined ? 'Asker fiyatları varsayılana döndü' : 'Asker fiyatları değiştirildi');
   });
   command('admin:units', async (p) => {
     // without figures the standard ones come back
@@ -262,7 +278,9 @@ io.on('connection', (socket: Socket) => {
     await store.save(engine.serialize());
     const backup = new JsonFileStore<EngineState>(join(root, 'data', `backup-${Date.now()}.json`));
     await backup.save(engine.serialize());
+    const records = engine.records();
     engine = createEngine();
+    engine.keepRecords(records);
     log('info', 'oyun', 'Oyun sıfırlandı (yedek data/ klasöründe)');
   });
 });

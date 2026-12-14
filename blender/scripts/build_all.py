@@ -79,7 +79,7 @@ def render_preview(path, distance=34, target_height=1.2, size=(900, 700), elevat
 
 
 def preview_kingdom(folder, k):
-    """The capital as the game shows it (town layers plus keep or palace), then each centre close up."""
+    """The capital as the game shows it (town layers plus the seat or the palace), then each centre close up."""
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
 
     def only(*names):
@@ -89,12 +89,11 @@ def preview_kingdom(folder, k):
     town = [f"L{i}" for i in range(1, 8)]
     only(*town, "palace")
     render_preview(os.path.join(folder, f"{k}.png"), distance=38, size=(1100, 850))
-    only(*town[:5], "keep")
-    render_preview(os.path.join(folder, f"{k}_level5.png"), distance=38, size=(1100, 850))
+    for level in range(1, 6):
+        only(*town[:level], f"seat{level}")
+        render_preview(os.path.join(folder, f"{k}_level{level}.png"), distance=38, size=(1100, 850))
     only("palace")
     render_preview(os.path.join(folder, f"{k}_palace.png"), distance=18, target_height=1.3, size=(1000, 800))
-    only("keep")
-    render_preview(os.path.join(folder, f"{k}_keep.png"), distance=14, target_height=1.6, size=(800, 800))
 
 
 def main():

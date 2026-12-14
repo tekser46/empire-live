@@ -1,5 +1,5 @@
-/** The panel's balance tables: what each gift sends, how hard each soldier strikes, and whom. */
-import { UNITS, UNIT_KINDS, type Army, type GiftRow, type UnitKind, type UnitStats } from '@empire/shared';
+/** The panel's balance tables: what each soldier costs, how hard it strikes, and whom. */
+import { UNITS, UNIT_KINDS, type PriceRow, type UnitKind, type UnitStats } from '@empire/shared';
 import { useState } from 'react';
 
 export type Send = (event: string, payload?: object, done?: () => void) => void;
@@ -9,98 +9,64 @@ const number = (n: number) => Math.round(n).toLocaleString('tr-TR');
 const typed = (text: string) => Number(text.replace(',', '.'));
 const shown = (n: number) => String(Math.round(n * 100) / 100);
 
-interface Line {
+interface PriceDraft {
   kind: UnitKind;
-  count: string;
+  command: string;
+  per: string;
+  gold: string;
 }
-interface GiftDraft {
-  gift: string;
-  coins: number;
-  lines: Line[];
-}
-const giftDraft = (rows: GiftRow[]): GiftDraft[] =>
-  rows.map((r) => ({ gift: r.gift, coins: r.coins, lines: UNIT_KINDS.filter((k) => r.troops[k]).map((k) => ({ kind: k, count: String(r.troops[k]) })) }));
-const troopsOf = (lines: Line[]): Partial<Army> => {
-  const troops: Partial<Army> = {};
-  for (const { kind, count } of lines) troops[kind] = (troops[kind] ?? 0) + (typed(count) || 0);
-  return troops;
-};
+const priceDraft = (rows: PriceRow[]): PriceDraft[] => rows.map((r) => ({ kind: r.kind, command: r.command, per: String(r.per), gold: String(r.gold) }));
 
-export function GiftEditor({ gifts, stats, send }: { gifts: GiftRow[]; stats: UnitStats; send: Send }) {
+export function PriceEditor({ prices, stats, send }: { prices: PriceRow[]; stats: UnitStats; send: Send }) {
   // what is being typed stays put until it is saved or dropped, however often the server reports
-  const [draft, setDraft] = useState<GiftDraft[]>();
-  const rows = draft ?? giftDraft(gifts);
+  const [draft, setDraft] = useState<PriceDraft[]>();
+  const rows = draft ?? priceDraft(prices);
   const done = () => setDraft(undefined);
-  const change = (gift: string, lines: Line[]) => setDraft(rows.map((r) => (r.gift === gift ? { ...r, lines } : r)));
+  const change = (kind: UnitKind, patch: Partial<PriceDraft>) => setDraft(rows.map((r) => (r.kind === kind ? { ...r, ...patch } : r)));
+  const attack = (row: PriceDraft) => (typed(row.gold) > 0 ? ((100 * (typed(row.per) || 0)) / typed(row.gold)) * stats[row.kind].attack : 0);
   return (
     <section>
-      <h2>Hediyeler: hangi hediye kaç asker gönderir</h2>
+      <h2>Asker fiyatları: hükümdar hazineden ne alır</h2>
       <table className="balance">
         <thead>
           <tr>
-            <th>Hediye</th>
-            <th>Jeton</th>
-            <th>Gönderdiği askerler</th>
-            <th>Saldırı gücü</th>
+            <th>Asker</th>
+            <th>Komut</th>
+            <th>Kaç asker</th>
+            <th>Kaç altın</th>
+            <th>100 altınlık saldırı gücü</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.gift}>
-              <td>{row.gift}</td>
-              <td>{number(row.coins)}</td>
+            <tr key={row.kind}>
+              <td>{UNITS[row.kind].name}</td>
               <td>
-                <div className="lines">
-                  {row.lines.map((line, i) => (
-                    <span className="line" key={i}>
-                      <input
-                        inputMode="numeric"
-                        aria-label={`${row.gift}: sayı`}
-                        value={line.count}
-                        onChange={(e) => change(row.gift, row.lines.map((l, j) => (j === i ? { ...l, count: e.target.value } : l)))}
-                      />
-                      <select
-                        aria-label={`${row.gift}: birim`}
-                        value={line.kind}
-                        onChange={(e) => change(row.gift, row.lines.map((l, j) => (j === i ? { ...l, kind: e.target.value as UnitKind } : l)))}
-                      >
-                        {UNIT_KINDS.map((k) => (
-                          <option key={k} value={k}>
-                            {UNITS[k].name}
-                          </option>
-                        ))}
-                      </select>
-                      <button type="button" className="ghost small" title="Bu birimi kaldır" onClick={() => change(row.gift, row.lines.filter((_, j) => j !== i))}>
-                        ✕
-                      </button>
-                    </span>
-                  ))}
-                  <button
-                    type="button"
-                    className="ghost small"
-                    onClick={() => change(row.gift, [...row.lines, { kind: UNIT_KINDS.find((k) => !row.lines.some((l) => l.kind === k)) ?? 'soldier', count: '' }])}
-                  >
-                    + birim
-                  </button>
-                </div>
+                <code>!{row.command}</code>
               </td>
-              <td>{number(row.lines.reduce((sum, l) => sum + (typed(l.count) || 0) * stats[l.kind].attack, 0))}</td>
+              <td>
+                <input inputMode="numeric" aria-label={`${UNITS[row.kind].name}: kaç asker`} value={row.per} onChange={(e) => change(row.kind, { per: e.target.value })} />
+              </td>
+              <td>
+                <input inputMode="numeric" aria-label={`${UNITS[row.kind].name}: kaç altın`} value={row.gold} onChange={(e) => change(row.kind, { gold: e.target.value })} />
+              </td>
+              <td>{number(attack(row))}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <div className="buttons">
-        <button type="button" disabled={!draft} onClick={() => send('admin:gifts', { gifts: rows.map((r) => ({ gift: r.gift, troops: troopsOf(r.lines) })) }, done)}>
-          Hediyeleri kaydet
+        <button type="button" disabled={!draft} onClick={() => send('admin:prices', { prices: rows.map((r) => ({ kind: r.kind, per: typed(r.per), gold: typed(r.gold) })) }, done)}>
+          Fiyatları kaydet
         </button>
         <button type="button" className="ghost" disabled={!draft} onClick={done}>
           Vazgeç
         </button>
-        <button type="button" className="danger" onClick={() => confirm('Hediye tablosu varsayılana dönsün mü?') && send('admin:gifts', {}, done)}>
+        <button type="button" className="danger" onClick={() => confirm('Asker fiyatları varsayılana dönsün mü?') && send('admin:prices', {}, done)}>
           Varsayılana dön
         </button>
       </div>
-      <p className="note">Kaydettiğiniz anda oyunda, ekrandaki hediye rehberinde ve kurallar sitesinde geçerli olur. Daha önce gelmiş askerler değişmez.</p>
+      <p className="note">1 jeton hazineye 1 altın yazar. Kaydettiğiniz anda oyunda, ekrandaki rehberde ve kurallar sitesinde geçerli olur.</p>
     </section>
   );
 }

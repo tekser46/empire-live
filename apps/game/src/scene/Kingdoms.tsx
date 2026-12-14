@@ -34,8 +34,19 @@ function readPart(object: THREE.Object3D, level: number): LayerData {
   return { level, object, markers };
 }
 
-/** The quarters that appear level by level, and the seat at their heart: a keep, later a palace. */
+/**
+ * Each model is read once: a part that has been on the map is no longer in the file's scene,
+ * so a town that comes back (or a second palace) takes it from here.
+ */
+const capitals = new WeakMap<THREE.Object3D, ReturnType<typeof readParts>>();
 function readCapital(scene: THREE.Object3D) {
+  let parts = capitals.get(scene);
+  if (!parts) capitals.set(scene, (parts = readParts(scene)));
+  return parts;
+}
+
+/** The quarters that appear level by level, and the seat at their heart: a tent at first, a palace from level 6. */
+function readParts(scene: THREE.Object3D) {
   adopt(scene);
   const layers = scene.children
     .filter((child) => /^L\d/.test(child.name))
@@ -45,7 +56,8 @@ function readCapital(scene: THREE.Object3D) {
     const object = scene.getObjectByName(name);
     return object ? [readPart(object, level)] : [];
   };
-  return { layers, keep: seat('keep', 0), palace: seat('palace', PALACE_LEVEL) };
+  const seats = Array.from({ length: PALACE_LEVEL - 1 }, (_, i) => seat(`seat${i + 1}`, i + 1));
+  return { layers, seats, palace: seat('palace', PALACE_LEVEL) };
 }
 
 const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
@@ -133,9 +145,9 @@ function Capital({ id }: { id: KingdomId }) {
   const moved = useSnapshot((s) => s?.kingdoms.find((k) => k.id === id)?.seat?.join(','));
   const top = moved ? Math.min(MOVED_LAYERS, level) : level;
   const [x, y, z] = capitalPosition(id);
-  // an empire's first keep gives way to its palace
+  // every level has a seat of its own at the heart of the town; only an empire's is a palace
   const shown = useMemo(
-    () => [...parts.layers.filter((l) => l.level <= Math.max(1, top)), ...(level >= PALACE_LEVEL ? parts.palace : parts.keep)],
+    () => [...parts.layers.filter((l) => l.level <= Math.max(1, top)), ...(level >= PALACE_LEVEL ? parts.palace : parts.seats[Math.max(1, level) - 1])],
     [parts, level, top],
   );
   const smoke = useMemo<Source[]>(
@@ -163,6 +175,34 @@ function Capital({ id }: { id: KingdomId }) {
 function Town({ id }: { id: KingdomId }) {
   const gone = useSnapshot((s) => s?.kingdoms.find((k) => k.id === id)?.landless);
   return gone ? null : <Capital id={id} />;
+}
+
+/** A second palace, taken in conquest: the winner's own, a size smaller, where the fallen one stood. */
+function SecondPalace({ id, x, y, z }: { id: KingdomId; x: number; y: number; z: number }) {
+  const { scene } = useGLTF(`/kingdoms/${id}.glb`, DRACO);
+  // the capital already holds the model: this is a copy of its palace
+  const palace = useMemo(() => {
+    const part = readCapital(scene).palace[0];
+    return part && readPart(part.object.clone(true), PALACE_LEVEL);
+  }, [scene]);
+  if (!palace) return null;
+  return (
+    <group position={[x, y + 0.02, z]} scale={SECOND_PALACE_SCALE}>
+      <Layer layer={palace} kingdom={id} rise />
+    </group>
+  );
+}
+
+function SecondPalaces({ data }: { data: TerrainData }) {
+  const list = useSnapshot((s) => (s?.kingdoms ?? []).flatMap((k) => k.castles.filter((c) => c.palace).map((c) => `${k.id}:${c.x}:${c.z}`)).join(' '));
+  return (
+    <>
+      {(list ? list.split(' ') : []).map((entry) => {
+        const [id, x, z] = entry.split(':') as [KingdomId, string, string];
+        return <SecondPalace key={entry} id={id} x={Number(x)} y={Math.max(heightAt(data, Number(x), Number(z)), 0.05)} z={Number(z)} />;
+      })}
+    </>
+  );
 }
 
 const FLAMES = 26;
@@ -251,6 +291,7 @@ function Ruin({ id, data }: { id: KingdomId; data: TerrainData }) {
 }
 
 const CAPITAL_SCALE = 0.5;
+const SECOND_PALACE_SCALE = 0.38;
 const MOVED_LAYERS = 3;
 const BUILDING_SCALE = 0.6;
 const BUILDING_NODES = [...KINGDOM_IDS.map((k) => `house_${k}`), 'farm', 'lumber', 'quarry', 'mine', 'market', 'tower', 'academy', 'scaffold'];
@@ -331,6 +372,7 @@ export function Kingdoms({ data }: { data: TerrainData }) {
       {KINGDOM_IDS.map((id) => (
         <Ruin key={id} id={id} data={data} />
       ))}
+      <SecondPalaces data={data} />
       <Constructions data={data} />
     </>
   );

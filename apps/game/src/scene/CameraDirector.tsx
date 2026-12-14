@@ -29,17 +29,21 @@ const TOUR_AFTER = 22;
 const FAR_AWAY = 240;
 /** The HUD covers more of the bottom than the top, so the framing is shifted up. */
 const VIEW_SHIFT = 190;
+/** On a desktop window the ranking stands at the right instead (hud.css): the view shifts left by half of it. */
+const SIDE_SHIFT = 300;
+const FAR_AWAY_WIDE = 200;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-function overview(t: number): Pose {
+/** the whole map: seen from high up on the portrait stage, from nearer on a wide one */
+function overview(t: number, wide: boolean): Pose {
   return {
     x: -18 + Math.sin(t * 0.045) * 0.6,
     y: 0,
-    z: -18,
+    z: wide ? -40 : -18,
     azimuth: Math.sin(t * 0.06) * 0.03,
     elevation: 1.18,
-    distance: 440 + Math.sin(t * 0.09) * 4,
+    distance: (wide ? 250 : 440) + Math.sin(t * 0.09) * 4,
   };
 }
 
@@ -101,6 +105,7 @@ function closeUp(focus: Focus, t: number, since: number, side: number): Pose {
 
 export function CameraDirector() {
   const { camera, size } = useThree();
+  const wide = size.width > size.height;
   const state = useRef({
     queue: [] as (Focus & { priority: number; at: number })[],
     focus: null as Focus | null,
@@ -110,13 +115,13 @@ export function CameraDirector() {
     side: 1,
     tour: 0,
     march: null as { attacker: KingdomId; arrived: number } | null,
-    from: overview(0),
-    current: overview(0),
+    from: overview(0, wide),
+    current: overview(0, wide),
   });
 
   useEffect(() => {
     const perspective = camera as THREE.PerspectiveCamera;
-    perspective.setViewOffset(size.width, size.height, 0, VIEW_SHIFT, size.width, size.height);
+    perspective.setViewOffset(size.width, size.height, wide ? SIDE_SHIFT : 0, wide ? 0 : VIEW_SHIFT, size.width, size.height);
     return () => perspective.clearViewOffset();
   }, [camera, size]);
 
@@ -186,7 +191,7 @@ export function CameraDirector() {
       cut({ kingdom: KINGDOM_IDS[s.tour++ % KINGDOM_IDS.length] });
     }
 
-    const goal = riding ?? (s.focus ? closeUp(s.focus, s.elapsed, s.since, s.side) : overview(s.elapsed));
+    const goal = riding ?? (s.focus ? closeUp(s.focus, s.elapsed, s.since, s.side) : overview(s.elapsed, wide));
     const k = ease(Math.min(1, s.since / FLIGHT));
     const mix = (a: number, b: number) => a + (b - a) * k;
     const pose = (s.current = {
@@ -208,7 +213,7 @@ export function CameraDirector() {
     rig.target.set(pose.x, pose.y, pose.z);
     rig.distance = pose.distance;
     // zoomed out, the map's name plates shrink (see hud.css)
-    document.body.classList.toggle('far', pose.distance > FAR_AWAY);
+    document.body.classList.toggle('far', pose.distance > (wide ? FAR_AWAY_WIDE : FAR_AWAY));
   });
 
   return null;

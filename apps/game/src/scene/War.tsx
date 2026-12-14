@@ -820,7 +820,7 @@ function Campaign({ data, id }: { data: TerrainData; id: number }) {
   const war = () => live.snapshot?.wars.find((w) => w.id === id);
   const attacker = war()!.attacker;
   const conquest = war()!.kind === 'conquest';
-  const badge = war()!.support || war()!.kind === 'relief' ? '🤝' : conquest ? '👑' : '';
+  const badge = war()!.kind === 'relief' && war()!.target === attacker ? '🏠' : war()!.support || war()!.kind === 'relief' ? '🤝' : conquest ? '👑' : '';
   const phase = useSnapshot(() => war()?.phase);
   const strength = useSnapshot(() => war()?.attack ?? 0);
   const breached = useSnapshot(() => (war()?.walls ?? 1) <= 0.02);

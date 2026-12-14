@@ -87,7 +87,8 @@ export const KINGDOM_WORDS: string = KINGDOM_IDS.map((id) => KINGDOMS[id].word).
 export const MAX_LEVEL = 7;
 
 /** The points ("güç") at which each of the seven levels begins. Only viewers' support earns points. */
-export const LEVEL_POINTS = [0, 25_000, 100_000, 300_000, 1_000_000, 2_000_000, 3_000_000] as const;
+/** A Universe is 449,990 points: the palace (level 6) asks for ten of them, the last level for ten more. */
+export const LEVEL_POINTS = [0, 25_000, 100_000, 300_000, 1_000_000, 4_400_000, 8_800_000] as const;
 export function levelFor(points: number): number {
   let level = 1;
   while (level < MAX_LEVEL && points >= LEVEL_POINTS[level]) level++;
@@ -100,8 +101,8 @@ export const PALACE_LEVEL = 6;
 export const GARRISON_POINTS = 5_000;
 export const CASTLE_GARRISONS = 10;
 export const CASTLE_POINTS = GARRISON_POINTS * CASTLE_GARRISONS;
-/** Castles (and posts on their way to one) a state may raise; those taken in war come on top. */
-export const MAX_CASTLES = 30;
+/** Support beyond this many points also pushes a state's borders out. */
+export const SPREAD_POINTS = 1_500_000;
 
 /** A post is a garrison camp until ten garrisons stand there, then a castle. */
 export const isCastle = (garrisons: number): boolean => garrisons >= CASTLE_GARRISONS;
@@ -119,11 +120,11 @@ export const fortName = (code: string, garrisons: number, form: keyof typeof FOR
 export const capitalClaim = (level: number): number => 6.5 + level * 0.7;
 export const castleClaim = (garrisons: number): number => 5 + garrisons * 0.15;
 /**
- * Support beyond what thirty castles stand for keeps pushing the borders out, around smaller
- * states. How much wider every claim of the state is drawn, in half-unit steps.
+ * Support beyond `SPREAD_POINTS` keeps pushing the borders out, around smaller states. How much wider
+ * every claim of the state is drawn, in half-unit steps.
  */
 export const borderSpread = (points: number): number =>
-  Math.floor(Math.min(9, Math.sqrt(Math.max(0, points - MAX_CASTLES * CASTLE_POINTS)) / 250) * 2) / 2;
+  Math.floor(Math.min(9, Math.sqrt(Math.max(0, points - SPREAD_POINTS)) / 250) * 2) / 2;
 
 export interface Claim {
   kingdom: KingdomId;
@@ -142,6 +143,79 @@ export function claimant(x: number, z: number, claims: Claim[]): KingdomId | und
   }
   return owner;
 }
+// ---- the month's record ---------------------------------------------------------------
+
+/** A viewer named in a month's record. */
+export interface Honoree {
+  nickname: string;
+  /** coins gifted to their state that month */
+  coins: number;
+}
+
+/** One state as a month left it. */
+export interface StateRecord {
+  id: KingdomId;
+  title: string;
+  level: number;
+  points: number;
+  /** share of the map's dry land within its borders, 0..1 */
+  land: number;
+  castles: number;
+  palaces: number;
+  people: number;
+  ruler?: Honoree & { title: string };
+  viziers: Honoree[];
+}
+
+export interface SeasonRecord {
+  season: number;
+  /** "2026-12" */
+  month: string;
+  /** strongest first: the first is the month's champion, its ruler the month's emperor */
+  states: StateRecord[];
+}
+
+type Ring = number[][];
+
+const within = (x: number, z: number, ring: Ring): boolean => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i]!;
+    const [bx, bz] = ring[j]!;
+    if (az! > z !== bz! > z && x < ((bx! - ax!) * (z - az!)) / (bz! - az!) + ax!) inside = !inside;
+  }
+  return inside;
+};
+
+let dry: [number, number][] | undefined;
+/** The dry spots of the map on a grid fine enough to weigh one state's land against another's. */
+function drySpots(step = 1.5): [number, number][] {
+  if (dry) return dry;
+  const { xMin, xMax, zMin, zMax } = WORLD.bounds;
+  const seas = WORLD.seas as Ring[];
+  const lakes = WORLD.lakes as Ring[];
+  const islands = WORLD.islands as Ring[];
+  dry = [];
+  for (let x = xMin + step / 2; x < xMax; x += step)
+    for (let z = zMin + step / 2; z < zMax; z += step) {
+      const wet = lakes.some((r) => within(x, z, r)) || (seas.some((r) => within(x, z, r)) && !islands.some((r) => within(x, z, r)));
+      if (!wet) dry.push([x, z]);
+    }
+  return dry;
+}
+
+/** What share of the map's dry land each state's claims hold. */
+export function landShares(claims: Claim[]): Record<KingdomId, number> {
+  const held = Object.fromEntries(KINGDOM_IDS.map((id) => [id, 0])) as Record<KingdomId, number>;
+  const spots = drySpots();
+  for (const [x, z] of spots) {
+    const owner = claimant(x, z, claims);
+    if (owner) held[owner]++;
+  }
+  for (const id of KINGDOM_IDS) held[id] /= spots.length;
+  return held;
+}
+
 /** From this level (the sultanate) a state's land is painted on the map; before that only its border is drawn. */
 export const COLOR_LEVEL = 5;
 
@@ -311,30 +385,41 @@ export const attackPower = (a: Army, foe?: Army, stats = STANDARD_STATS): number
 export const defencePower = (a: Army, foe?: Army, stats = STANDARD_STATS): number => dealt(a, 'defence', foe, stats);
 export const siegePower = (a: Army): number => UNIT_KINDS.reduce((sum, k) => sum + a[k] * UNITS[k].strength * UNITS[k].siege, 0);
 
-/** What one gift sends into the field. The panel may change the troops; names and prices are TikTok's. */
-export interface GiftRow {
-  gift: string;
-  coins: number;
-  troops: Partial<Army>;
-}
-/**
- * The table a fresh installation starts with: 25 men a coin, and the dearer the gift the better the
- * soldier. Cannons are the exception: a few hundred, each worth a whole company.
- */
-export const UNIT_GIFTS: GiftRow[] = [
-  { gift: 'Rose', coins: 1, troops: { soldier: 25 } },
-  { gift: 'Finger Heart', coins: 5, troops: { soldier: 125 } },
-  { gift: 'Perfume', coins: 20, troops: { archer: 500 } },
-  { gift: 'Doughnut', coins: 30, troops: { spearman: 750 } },
-  { gift: 'Hand Hearts', coins: 100, troops: { mace: 2_500 } },
-  { gift: 'Corgi', coins: 299, troops: { cavalry: 7_500 } },
-  { gift: 'Money Gun', coins: 500, troops: { musketeer: 12_500 } },
-  { gift: 'Swan', coins: 699, troops: { chariot: 17_500 } },
-  { gift: 'Galaxy', coins: 1000, troops: { guard: 25_000 } },
-  { gift: 'Motorcycle', coins: 2988, troops: { cannon: 500 } },
-  { gift: 'Lion', coins: 29999, troops: { heavy: 750_000 } },
-  { gift: 'Universe', coins: 44999, troops: { elite: 1_125_000 } },
+/** TikTok gifts the panel and the simulator offer to try; names and prices are TikTok's. */
+export const GIFTS: { gift: string; coins: number }[] = [
+  { gift: 'Rose', coins: 1 },
+  { gift: 'Finger Heart', coins: 5 },
+  { gift: 'Perfume', coins: 20 },
+  { gift: 'Doughnut', coins: 30 },
+  { gift: 'Hand Hearts', coins: 100 },
+  { gift: 'Corgi', coins: 299 },
+  { gift: 'Money Gun', coins: 500 },
+  { gift: 'Swan', coins: 699 },
+  { gift: 'Galaxy', coins: 1000 },
+  { gift: 'Motorcycle', coins: 2988 },
+  { gift: 'Lion', coins: 29999 },
+  { gift: 'Universe', coins: 44999 },
 ];
+/** A coin given puts this much gold in the state's treasury. */
+export const GOLD_PER_COIN = 1;
+
+/** What the ruler buys with the treasury: `gold` pays for `per` of them. Viewers write "!<command> <how many>". */
+export interface PriceRow {
+  kind: UnitKind;
+  command: string;
+  per: number;
+  gold: number;
+}
+export const UNIT_PRICES: PriceRow[] = [
+  { kind: 'soldier', command: 'asker', per: 10, gold: 1 },
+  { kind: 'archer', command: 'okçu', per: 10, gold: 1 },
+  { kind: 'spearman', command: 'mızraklı', per: 10, gold: 2 },
+  { kind: 'cavalry', command: 'süvari', per: 10, gold: 3 },
+  { kind: 'musketeer', command: 'tüfekli', per: 10, gold: 5 },
+  { kind: 'cannon', command: 'topçu', per: 1, gold: 10 },
+];
+export const goldFor = (count: number, row: PriceRow): number => Math.ceil((count * row.gold) / row.per);
+export const countFor = (gold: number, row: PriceRow): number => Math.floor((gold * row.per) / row.gold);
 
 /** The kinds of soldier a viewer can tell apart on the field: the guide, the panel and the site group by them. */
 export const TROOP_GROUPS: { icon: string; name: string; units: UnitKind[] }[] = [
@@ -359,10 +444,12 @@ export interface Castle {
   z: number;
   /** garrisons standing there, 1..10: a camp until ten, then a castle */
   garrisons: number;
+  /** a second palace, taken from a conquered state */
+  palace?: boolean;
   army: Army;
   /** 0..1 */
   walls: number;
-  /** the viewer whose principality this is */
+  /** the viewer the castle is named after: whoever raised the most garrisons for it */
   bey?: Pick<LiveUser, 'nickname' | 'avatarUrl'>;
   /** the state this castle pays tribute to, after losing a war against it */
   tributeTo?: KingdomId;
@@ -398,6 +485,8 @@ export interface WarSnapshot {
   kind: WarKind;
   /** set on an ally's army: the kingdom whose campaign it joined */
   support?: KingdomId;
+  /** a war between two principalities: tents against tents */
+  tent?: boolean;
   attacker: KingdomId;
   target: KingdomId;
   /** code of the castle being marched on; without it the army is bound for the capital */
@@ -467,6 +556,10 @@ export interface KingdomSnapshot {
   level: number;
   /** points earned from viewers; they set the level and raise castles */
   power: number;
+  /** gold from gifts, for the ruler to spend on soldiers */
+  treasury: number;
+  /** soldiers standing guard in an ally's land */
+  guests: Army;
   /** points at which the next level begins (absent at the top) */
   nextAt?: number;
   /** strength of every soldier it has */
@@ -537,7 +630,8 @@ export type TournamentType = 'trade' | 'construction' | 'gathering' | 'technolog
 
 export interface Snapshot {
   serverTime: number;
-  season: { number: number; day: number; days: number; dayEndsAt: number };
+  /** one season is one calendar month: `day` of `days`, `month` as "2026-12" */
+  season: { number: number; month: string; day: number; days: number; dayEndsAt: number };
   tournament: { type: TournamentType; title: string; endsAt: number; scores: Record<KingdomId, number> };
   quest: { kingdom: KingdomId; progress: number; goal: number; endsAt: number } | null;
   alliances: { a: KingdomId; b: KingdomId; endsAt: number }[];
@@ -547,7 +641,8 @@ export interface Snapshot {
   /** homelands taken over whole, drawn in their holder's colour */
   lands: Claim[];
   /** what each gift sends right now, as the panel set it */
-  gifts: GiftRow[];
+  /** what the ruler pays for each kind of soldier */
+  prices: PriceRow[];
   /** how hard each kind of soldier strikes right now, as the panel set it */
   units: UnitStats;
   /** strongest kingdom; its music plays */
@@ -558,8 +653,9 @@ export interface Snapshot {
 }
 
 /** Soldiers of a state who are on the road: marching, besieging, or coming to help a siege. */
-export function armyAway(snapshot: Pick<Snapshot, 'wars'>, id: KingdomId): number {
-  let count = 0;
+export function armyAway(snapshot: Pick<Snapshot, 'wars'> & Partial<Pick<Snapshot, 'kingdoms'>>, id: KingdomId): number {
+  const guests = snapshot.kingdoms?.find((k) => k.id === id)?.guests;
+  let count = guests ? armyCount(guests) : 0;
   for (const war of snapshot.wars) {
     if (war.attacker === id) count += armyCount(war.army);
     for (const convoy of war.convoys) if (id === (convoy.defending ? war.target : war.attacker)) count += armyCount(convoy.army);
@@ -573,7 +669,7 @@ export const armyTotal = (snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot):
 
 /** Every unit a state has, kind by kind: at home, in its castles and out on campaign. */
 export function armyByKind(snapshot: Pick<Snapshot, 'wars'>, k: KingdomSnapshot): Army {
-  const armies = [k.army, ...k.castles.map((c) => c.army)];
+  const armies = [k.army, ...k.castles.map((c) => c.army), ...(k.guests ? [k.guests] : [])];
   for (const war of snapshot.wars) {
     if (war.attacker === k.id) armies.push(war.army);
     for (const convoy of war.convoys) if (k.id === (convoy.defending ? war.target : war.attacker)) armies.push(convoy.army);
@@ -593,7 +689,8 @@ export type Fx = { id: number; ts: number } & (
   /** the host saying something aloud; `comment` marks its own remarks, not the game's news */
   | { kind: 'speech'; text: string; audio?: string; comment: boolean }
   | { kind: 'focus'; kingdom: KingdomId; priority: number }
-  | { kind: 'gift'; effect: GiftEffect; giftName: string; count: number; user: LiveUser; kingdom?: KingdomId }
+  /** `gold`: what the gift put in the treasury */
+  | { kind: 'gift'; effect: GiftEffect; giftName: string; count: number; gold?: number; user: LiveUser; kingdom?: KingdomId }
   | { kind: 'levelup'; kingdom: KingdomId; level: number }
   | { kind: 'caravan'; from: KingdomId; to: KingdomId }
   | { kind: 'card'; title: string; lines: string[]; user?: LiveUser; kingdom?: KingdomId }
@@ -614,6 +711,8 @@ export type Fx = { id: number; ts: number } & (
       assault?: boolean;
       /** set on an ally's army: whose campaign or defence it joins */
       joins?: KingdomId;
+      /** between two principalities */
+      tent?: boolean;
       user?: LiveUser;
     }
   | { kind: 'battle'; attacker: KingdomId; defender: KingdomId; war: WarKind; code?: string; at: MapPoint; winner: KingdomId; conquered: boolean; levied?: boolean; city?: string }

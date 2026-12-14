@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEVEL_POINTS, stageName, KINGDOM_IDS, type Fx, type KingdomId, type LiveEvent, type UnitKind } from '@empire/shared';
 import { GameEngine, rules } from '../src/index';
+import { arm } from './fixtures';
 
 const COINS: Record<string, number> = { Rose: 1, Perfume: 20, Corgi: 299, 'Money Gun': 500, Galaxy: 1000, Motorcycle: 2988, Lion: 29999, Universe: 44999 };
 
@@ -26,6 +27,7 @@ function setup() {
   const gift = (id: string, giftName: string, count = 1) => {
     time += 1000;
     send(id, { type: 'gift', giftName, count, coins: COINS[giftName] });
+    arm(engine, id, giftName, count);
   };
   const run = (seconds: number) => {
     for (let i = 0; i < seconds; i++) {
@@ -103,7 +105,7 @@ test('a conquest annexes the land; the loser restarts small and can break free',
   const { join, say, gift, run, raise, kingdom, engine } = setup();
   join('a', 'turk');
   join('k', 'kurdistan');
-  gift('a', 'Universe', 5);
+  gift('a', 'Universe', 10);
   say('a', '!fetih kurdistan');
   run(150);
   const beaten = kingdom('kurdistan');
@@ -232,7 +234,7 @@ test('a principality can neither start a war nor be attacked', () => {
   assert.equal(engine.snapshot().wars.length, 0, 'too small to be attacked');
 });
 
-test('levels follow the points at once: 25, 100, 300 thousand, one and two million', () => {
+test('levels follow the points at once: 25, 100, 300 thousand, one, 4.4 and 8.8 million', () => {
   let time = 1_000_000;
   const engine = new GameEngine({ now: () => time, random: () => 0.5 });
   const turk = () => engine.snapshot().kingdoms.find((k) => k.id === 'turk')!;
@@ -241,7 +243,7 @@ test('levels follow the points at once: 25, 100, 300 thousand, one and two milli
     engine.handle({ id: String(n++), ts: time, user: { userId: 'w', uniqueId: 'w', nickname: 'w' }, ...event } as LiveEvent);
   const coins = (count: number) => send({ type: 'gift', giftName: 'Rose', count, coins: 1 });
   send({ type: 'comment', text: '!turk' });
-  assert.deepEqual(LEVEL_POINTS.slice(0, 6), [0, 25_000, 100_000, 300_000, 1_000_000, 2_000_000]);
+  assert.deepEqual([...LEVEL_POINTS], [0, 25_000, 100_000, 300_000, 1_000_000, 4_400_000, 8_800_000]);
   coins(2499);
   assert.equal(turk().level, 1);
   coins(1);
@@ -252,7 +254,7 @@ test('levels follow the points at once: 25, 100, 300 thousand, one and two milli
   assert.equal(turk().level, 4);
   coins(70_000);
   assert.equal(turk().level, 5);
-  coins(99_999);
+  coins(339_999);
   assert.equal(turk().level, 5);
   coins(1);
   assert.equal(turk().level, 6);
@@ -273,15 +275,19 @@ test('joining an ally\'s campaign takes a sultanate', () => {
   assert.equal(engine.snapshot().wars.length, 1);
 });
 
-test('one Universe is not enough for an empire: it takes about five', () => {
+test('the palace takes ten Universes, and the last level ten more', () => {
   const { join, gift, kingdom } = setup();
   join('a', 'turk');
   gift('a', 'Universe');
   assert.equal(kingdom('turk').level, 4);
-  gift('a', 'Universe', 3);
-  assert.equal(kingdom('turk').level, 5);
+  gift('a', 'Universe', 8);
+  assert.equal(kingdom('turk').level, 5, 'nine are not enough');
   gift('a', 'Universe');
   assert.equal(kingdom('turk').level, 6);
+  gift('a', 'Universe', 9);
+  assert.equal(kingdom('turk').level, 6);
+  gift('a', 'Universe');
+  assert.equal(kingdom('turk').level, 7);
 });
 
 /** A sultanate of turks against a smaller iran holding `castles` castles. */

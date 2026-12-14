@@ -1,5 +1,5 @@
 /** Tunable numbers. The admin panel will edit these in a later stage. */
-import { STANDARD_STATS, UNIT_GIFTS, UNIT_KINDS, armyOf, type Army, type BuildingType, type Counters, type GiftEffect, type GiftRow, type Resources, type UnitStats } from '@empire/shared';
+import { BEYLIK_COINS, STANDARD_STATS, UNIT_KINDS, UNIT_PRICES, type BuildingType, type Counters, type GiftEffect, type PriceRow, type Resources, type UnitStats } from '@empire/shared';
 
 export const START: Resources = { gold: 300, wood: 320, stone: 260, iron: 120, food: 320 };
 
@@ -45,7 +45,6 @@ export const ACTIVE_WINDOW_MS = 10 * 60_000;
 
 export const TOURNAMENT_MS = 15 * 60_000;
 export const DAY_MS = 24 * 60 * 60_000;
-export const SEASON_DAYS = 7;
 export const DAY_CYCLE_MS = 8 * 60_000;
 
 export const ALLIANCE_VOTES = 2;
@@ -103,21 +102,16 @@ export const CASTLE_FOLK = 100;
 export const CASTLE_FOLK_LOSS = 5;
 export const CASTLE_FOLK_LOSS_MS = 5 * 60_000;
 
-/** No single gift sends more of one kind than this, whatever the panel is told. */
-export const GIFT_TROOP_CAP = 10_000_000;
+/** No price or bundle size goes beyond this, whatever the panel is told. */
+export const PRICE_CAP = 1_000_000;
 
-/** A gift table as the panel or the settings file gives it, made safe: the known gifts, whole unit counts. */
-export function giftTable(input?: unknown): GiftRow[] {
-  const rows: Partial<GiftRow>[] = Array.isArray(input) ? input : [];
-  return UNIT_GIFTS.map((standard) => {
-    const given = rows.find((r) => r?.gift === standard.gift)?.troops;
-    if (!given || typeof given !== 'object') return { ...standard, troops: { ...standard.troops } };
-    const troops: Partial<Army> = {};
-    for (const kind of UNIT_KINDS) {
-      const count = Math.round(Number(given[kind]));
-      if (count > 0) troops[kind] = Math.min(count, GIFT_TROOP_CAP);
-    }
-    return { gift: standard.gift, coins: standard.coins, troops };
+/** The price list as the panel or the settings file gives it: the known kinds, whole figures of at least one. */
+export function priceTable(input?: unknown): PriceRow[] {
+  const rows: Partial<PriceRow>[] = Array.isArray(input) ? input : [];
+  const whole = (value: unknown, fallback: number) => (Number(value) > 0 ? Math.min(PRICE_CAP, Math.max(1, Math.round(Number(value)))) : fallback);
+  return UNIT_PRICES.map((standard) => {
+    const given = rows.find((r) => r?.kind === standard.kind);
+    return { ...standard, per: whole(given?.per, standard.per), gold: whole(given?.gold, standard.gold) };
   });
 }
 
@@ -147,23 +141,7 @@ export function unitStats(input?: unknown): UnitStats {
   ) as UnitStats;
 }
 
-/** The troops one gift brings. Unknown gifts follow the closest price below them. */
-export function giftTroops(name: string, coins: number, table: GiftRow[] = UNIT_GIFTS): Army {
-  const wanted = name.trim().toLowerCase().replace(/^tiktok /, '').replace(/^hand heart$/, 'hand hearts').replace(/^donut$/, 'doughnut');
-  const known = table.find((g) => g.gift.toLowerCase() === wanted);
-  if (known) return armyOf(known.troops);
-  const tier = [...table].reverse().find((g) => g.coins <= coins) ?? table[0];
-  const troops = armyOf(tier.troops);
-  // guns are never multiplied: what a gift paid beyond the cannon gift's price comes as guards
-  if (troops.cannon > 0) {
-    troops.guard += Math.max(0, coins - tier.coins) * SOLDIER_SCALE;
-    return troops;
-  }
-  for (const kind of UNIT_KINDS) if (troops[kind]) troops[kind] = Math.max(1, Math.round((troops[kind] * Math.max(1, coins)) / tier.coins));
-  return troops;
-}
-
-/** A rose brings this many soldiers; walls and towers are tuned to armies of that size. */
+/** Walls and towers are tuned to armies counted in bunches of this size. */
 export const SOLDIER_SCALE = 25;
 export const MIN_ATTACK_STRENGTH = 25;
 /** Declaring war, and being attacked, starts at this level: a state, no longer a principality. */
@@ -222,6 +200,16 @@ export const HELP_MS = 90_000;
 export const SHIELD_MS = 3 * 60_000;
 /** After a siege, won or lost, the besieged state may not be attacked again for this long. */
 export const SIEGE_SHIELD_MS = DAY_MS;
+/** a war between principalities ("çadır savaşı") is soon over with: the loser is left alone only this long */
+export const TENT_SHIELD_MS = 10 * 60_000;
+/** beating off an army smaller than this share of the defence earns no day of protection */
+export const FEINT_SHARE = 0.1;
+/** towers on walls nobody stands on take at most this share of an army before the walls fall */
+export const TOWER_SHARE = 0.2;
+/** support that brings a fallen state back when no single viewer gave a beylik's worth: as much as one such gift */
+export const REFOUND_POINTS = BEYLIK_COINS * POINTS.perCoin;
+/** a server that was off this long stops every running clock for the gap */
+export const RESUME_AFTER_MS = 30_000;
 export const LOOT_SHARE = 0.5;
 
 /** A state its viewers have not supported for this long loses every protection and may be conquered. */

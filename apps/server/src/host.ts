@@ -65,7 +65,7 @@ Kurallar:
 - Yalnız sana verilen oyun durumunu anlat; sayı, isim, olay uydurma.
 - Daha önce söylediklerini tekrar etme: her seferinde başka kelimelerle ve başka bir cümle kalıbıyla başla.
 - Bu kurgusal bir oyundur: gerçek dünya, siyaset, halklar hakkında yorum yapma; hakaret etme.
-- İzleyiciyi katılmaya çağırabilirsin: ülkesini yorum yazsın, beğensin, gül göndersin.
+- İzleyiciyi katılmaya çağırabilirsin: ülkesini yorum yazsın, beğensin, hediye göndersin.
 - Yalnız söyleyeceğin cümleyi yaz.`;
 
 const TOPICS = [
@@ -73,7 +73,7 @@ const TOPICS = [
   'En gerideki devletin halkını yardıma çağır.',
   'Liderle ikinci arasındaki yarışı heyecanlandır.',
   'Boş bir tahtı haber ver; ilk destek veren oturacak.',
-  'Beğeninin asker, gülün ordu demek olduğunu eğlenceli bir benzetmeyle söyle.',
+  'Beğeninin asker, her hediyenin hazineye altın demek olduğunu eğlenceli bir benzetmeyle söyle.',
   'Hükümdarı olan bir devletin halkını savaşa hazırlık için yüreklendir.',
   'İzleyiciye hangi tarafı tuttuğunu sor.',
   'Kalenin sur arkasında iki kat savunduğunu, her on topun bir gedik açtığını, yüz gedikte surların yıkıldığını anlat.',
@@ -82,25 +82,25 @@ const TOPICS = [
   'Beğeninin halkı büyüttüğünü, savaşta yenilen kalenin halkı biterse elden gittiğini, paylaşımın orduya bir top kattığını anlat.',
   'Süvarinin askeri, mızraklının süvariyi, tüfeklinin ikisini birden ezdiğini eğlenceli biçimde anlat.',
   'Öndeki devletin bir sonraki unvanını merakla anlat.',
-  'Paylaşmanın da asker kazandırdığını kısaca hatırlat.',
+  'Hükümdarın hazinedeki altınla komut yazarak asker aldığını hatırlat: örneğin “süvari yüz”.',
   'Beş yüz jetonluk hediyenin izleyici adına bir garnizon kurduğunu, on garnizonun bir kale olduğunu anlat.',
   'Tarih anlatır gibi, destansı tek bir cümleyle meydanı tasvir et.',
 ];
 
 const GREETINGS = [
-  (who: string) => `Hoş geldiniz ${who}! Ülkenizi yorum olarak yazın, beğenin ve gül gönderip ordunuzu büyütün.`,
+  (who: string) => `Hoş geldiniz ${who}! Ülkenizi yorum olarak yazın, beğenin ve hediyeyle hazinenizi doldurun.`,
   (who: string) => `${who}, yayınımıza hoş geldiniz! Türk, Kürdistan, Irak, İran, Rus, Lehistan, Alman, Fransız, İngiliz, Arap: hangisi sizin?`,
-  (who: string) => `Yeni misafirlerimiz var: ${who}. Bir ülke seçin; beğeniyle halk, gülle asker olun!`,
+  (who: string) => `Yeni misafirlerimiz var: ${who}. Bir ülke seçin; beğeniyle halk olun, hediyeyle hazineyi doldurun!`,
   (who: string) => `Selam ${who}! En çok destek veren hükümdar olur, savaşı da o başlatır.`,
 ];
 
 const EXPLANATIONS = [
   (who: string) =>
-    `${who}, hemen anlatayım. Ülkenin adını yorum yaz. Ekrana beğeni bırak, halk ol. Gül gönder, asker ol. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale olur. En çok destek veren hükümdar olur.`,
+    `${who}, hemen anlatayım. Ülkenin adını yorum yaz. Ekrana beğeni bırak, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale olur. En çok destek veren hükümdar olur ve askeri o alır.`,
   (who: string) =>
-    `${who}, oyun çok kolay. On ülkeden birini yaz. Üç beğeni bir asker demek, her gül de ordunuza yeni askerler katar. En cömert destekçi tahta oturur.`,
+    `${who}, oyun çok kolay. On ülkeden birini yaz. Üç beğeni bir asker demek, her hediye de hazineye altın katar. En cömert destekçi tahta oturur ve o altınla ordu kurar.`,
   (who: string) =>
-    `${who}, önce ülkeni seç. Sonra beğen ve gül gönder. Ülken büyüdükçe devlet, sonra imparatorluk olur. Hükümdarın savaş komutu: savaş ve hedef ülkenin adı. Büyük taarruz için önce ordugâh yazıp ülke adını söyler, ordu toplanınca saldır der.`,
+    `${who}, önce ülkeni seç. Sonra beğen ve hediye gönder. Hükümdar hazineden asker alır: ünlem, asker türü ve sayı yazar. Savaş komutu: savaş ve hedef ülkenin adı. Büyük taarruz için önce ordugâh yazıp ülke adını söyler, ordu toplanınca saldır der.`,
 ];
 
 /** Letters of the game's languages and everyday punctuation: anything else is a model gone astray. */
@@ -170,7 +170,7 @@ export function startHost(options: HostOptions) {
     const wars = s.wars.map((w) => {
       const name = (id: typeof w.attacker) => kingdomTitle(id, s.kingdoms.find((k) => k.id === id)!.level);
       const doing = w.phase === 'muster' ? 'ordugâhta toplanıyor' : w.phase === 'march' ? 'yürüyor' : 'kuşatmada';
-      return `${name(w.attacker)} ordusu ${doing}; hedef ${name(w.target)}`;
+      return w.attacker === w.target ? `${name(w.attacker)} ordusu yardımdan evine dönüyor` : `${name(w.attacker)} ordusu ${doing}; hedef ${name(w.target)}`;
     });
     return [...states, ...(wars.length ? wars : ['Şu an savaş yok'])].join('\n');
   }

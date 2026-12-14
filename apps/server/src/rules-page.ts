@@ -7,24 +7,25 @@ import {
   CANNONS_PER_BREACH,
   CASTLE_GARRISONS,
   GARRISON_POINTS,
+  GOLD_PER_COIN,
   KINGDOM_IDS,
   KINGDOMS,
   LEVEL_POINTS,
-  MAX_CASTLES,
   MOUNTED,
   SIEGE_DEPLOY_SECONDS,
   UNIT_KINDS,
   UNITS,
   WALL_BREACHES,
+  countFor,
+  goldFor,
   rankOf,
-  troopsText,
-  type GiftRow,
+  type PriceRow,
   type UnitKind,
   type UnitStats,
 } from '@empire/shared';
 import { rules as R } from '@empire/game-engine';
 
-export function rulesPage(giftRows: GiftRow[], stats: UnitStats): string {
+export function rulesPage(priceRows: PriceRow[], stats: UnitStats): string {
 const n = (value: number) => value.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const minutes = (ms: number) => Math.round(ms / 60_000);
 const days = (ms: number) => Math.round(ms / R.DAY_MS);
@@ -66,15 +67,17 @@ const counters = table(
   }),
 );
 
-const gifts = table(
-  ['Hediye', 'Jeton', 'Gelen asker', 'Saldırı gücü', 'Savunma gücü'],
-  giftRows.map((g) => {
-    const power = (stat: 'attack' | 'defence') => UNIT_KINDS.reduce((sum, kind) => sum + (g.troops[kind] ?? 0) * stats[kind][stat], 0);
-    return [g.gift, n(g.coins), troopsText(g.troops), n(power('attack')), n(power('defence'))];
-  }),
-  [1, 3, 4],
+const prices = table(
+  ['Asker', 'Fiyat', 'Örnek komut', '100 altınla'],
+  priceRows.map((row) => [
+    UNITS[row.kind].name,
+    `${n(row.per)} ${name(row.kind)} = ${n(row.gold)} altın`,
+    `<button type="button" class="cmd" data-copy="!${row.command} ${row.per}">!${row.command} ${row.per}</button>`,
+    n(countFor(100, row)),
+  ]),
+  [3],
 );
-const rose = troopsText(giftRows[0]!.troops);
+const cavalry = priceRows.find((row) => row.kind === 'cavalry')!;
 
 const states = table(
   ['Devlet', 'Yorum olarak yaz', 'Payitaht', 'Senin beyliğin'],
@@ -85,7 +88,7 @@ const states = table(
 );
 
 const unlocks: Record<number, string> = {
-  1: 'Büyür; saldıramaz, saldırılamaz',
+  1: 'Büyür; yalnız beyliklerle çadır savaşı yapar',
   3: 'Savaş açar (!savaş)',
   5: 'Toprağı haritada boyanır; müttefik seferine katılınır',
   6: 'Fetih (!fetih); payitahtta saray',
@@ -109,7 +112,7 @@ return `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Empire Live oyun kuralları</title>
-<meta name="claude:search" content="Empire Live adlı canlı yayın strateji oyununun Türkçe kural kitabı. İzleyiciler için sohbet komutları, asker güçleri, hediye tablosu, savaş, kale, halk ve teslim kuralları ile gedik ve güç hesaplayıcıları içerir.">
+<meta name="claude:search" content="Empire Live adlı canlı yayın strateji oyununun Türkçe kural kitabı. İzleyiciler için sohbet komutları, asker güçleri, asker fiyatları, savaş, kale, halk ve teslim kuralları ile gedik ve güç hesaplayıcıları içerir.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <style>
 /* one column of rule chapters under a sticky chapter bar; the game's own night blue and gold */
@@ -171,22 +174,22 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
 <body>
 <header>
   <h1 lang="en">Empire Live</h1>
-  <p>Canlı yayında oynanan krallık kurma oyunu. Yorum yazarak devletini seçersin, beğeniyle halkını büyütürsün, hediyeyle ordu kurarsın. Komutu kopyalamak için üstüne dokun.</p>
+  <p>Canlı yayında oynanan krallık kurma oyunu. Yorum yazarak devletini seçersin, beğeniyle halkını büyütürsün, hediyeyle devletin hazinesini doldurursun; orduyu hükümdar kurar. Komutu kopyalamak için üstüne dokun.</p>
 </header>
 <nav aria-label="Bölümler"><ul>
-  <li><a href="#katil">Katıl</a></li><li><a href="#komutlar">Komutlar</a></li><li><a href="#askerler">Askerler</a></li><li><a href="#hediyeler">Hediyeler</a></li>
-  <li><a href="#savas">Savaş</a></li><li><a href="#kale">Kale ve saray</a></li><li><a href="#halk">Halk</a></li><li><a href="#seviyeler">Seviyeler</a></li><li><a href="#diger">İttifak ve yarışlar</a></li>
+  <li><a href="#katil">Katıl</a></li><li><a href="#komutlar">Komutlar</a></li><li><a href="#askerler">Askerler</a></li><li><a href="#hazine">Hazine</a></li>
+  <li><a href="/sampiyonlar">Şampiyonlar</a></li><li><a href="#savas">Savaş</a></li><li><a href="#kale">Kale ve saray</a></li><li><a href="#halk">Halk</a></li><li><a href="#seviyeler">Seviyeler</a></li><li><a href="#diger">İttifak ve yarışlar</a></li>
 </ul></nav>
 <main>
 
 <section id="katil">
   <h2>Oyuna katılmak</h2>
   <ol class="steps">
-    <li><b>Ülkenin adını yorum yaz.</b> Devlet bir kez seçilir, sonra değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır.</li>
+    <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır.</li>
     <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
-    <li><b>Hediye gönder.</b> 1 jetonluk Rose ${rose}. 1 jeton ${R.POINTS.perCoin} puan.</li>
+    <li><b>Hediye gönder.</b> Her jeton devletinin hazinesine ${GOLD_PER_COIN} altın ve ${R.POINTS.perCoin} puan yazar. Askeri hazineden <b>hükümdar</b> alır.</li>
     <li><b>Yayını paylaş.</b> ${R.SHARE_SOLDIERS} asker ve ${R.SHARE_CANNONS} top (10 dakikada bir).</li>
-    <li><b>${n(BEYLIK_COINS)} jetonluk hediye</b> (biriktirerek de olur) adına bir garnizon kurar. ${CASTLE_GARRISONS} garnizon senin kalen olur.</li>
+    <li><b>${n(BEYLIK_COINS)} jetonluk hediye</b> (biriktirerek de olur) adına bir garnizon kurar. ${CASTLE_GARRISONS} garnizon bir kale eder; bir kaleye en çok garnizonu veren kimse kale onun adını taşır.</li>
   </ol>
   <h3>Rütbeler</h3>
   <p>Devletine en çok jeton gönderen <b>hükümdar</b>, sonraki ikisi <b>vezir</b>, dördüncü <b>serasker</b>, sonraki beşi <b>komutan</b> olur. Bunlar divandır. Tahtı almak için hükümdardan fazlasını göndermek gerekir.</p>
@@ -200,6 +203,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
     ${command('türk', 'Devletini seç (her devletin kendi adı yukarıdaki tabloda)', 'ör. kürdistan, iran, ırak')}
     ${command('Ankara', 'Askerin o kaleye gitsin', 'kendi devletinin kale adı; “!kale Ankara” da olur')}
     ${command('!beylik', 'Beyliğinin durumu, kaç jeton kaldığı')}
+    ${command('!fiyat', 'Hazinedeki altın ve asker fiyatları')}
     ${command('!profil', 'Rütben, seviyen, katkıların')}
     ${command('!sıralamam', 'Oyuncular arasındaki sıran')}
     ${command('!yardım', 'Kısa anlatım', '“nasıl oynanır?” yazarsan spiker anlatır')}
@@ -210,16 +214,22 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   </ul>
   <h3>Divan (hükümdar, vezir, serasker, komutan)</h3>
   <ul class="commands">
-    ${command('savunma', 'Kuşatılan yere takviye yolla', '“savun”, “takviye” ya da “!savun Ankara” da olur')}
+    ${command('savunma', 'Kuşatılan yere takviye yolla', '“savun”, “takviye” ya da “savunma Ankara” da olur; saldırı altındaki kaleden kimse çekilmez')}
     ${command('saldır', 'Sefer yoldayken kalan orduyu da yollar', 'hükümdar ve vezirler')}
+  </ul>
+  <h3>Hazine (yalnız hükümdar)</h3>
+  <ul class="commands">
+    ${command(`!${cavalry.command} 100`, `100 ${name(cavalry.kind)} al`, `${n(goldFor(100, cavalry))} altın; sayıyı sen yazarsın`)}
+    ${command('!asker hepsi', 'Hazinenin yettiği kadar asker al', 'her birim için olur: !süvari hepsi')}
+    ${command('!topçu 10', '10 top al')}
   </ul>
   <h3>Yalnız hükümdar</h3>
   <ul class="commands">
-    ${command('!savaş irak', 'Savaş aç: en yakın düşman kalesi haraca bağlanır', '“!hedef irak” aynıdır')}
+    ${command('!savaş irak', 'Savaş aç: en yakın düşman kalesi haraca bağlanır', '“savaş irak”, “saldır irak” da olur')}
     ${command('!fetih irak', 'Fetih harekâtı: kale topraklarına katılır', `imparatorluk gerekir (${R.CONQUEST_LEVEL}. seviye)`)}
     ${command('!ordugah irak', 'Büyük taarruz: ordu hedefin yakınında toplanır')}
     ${command('saldır', 'Ordugâhtaki orduyu surlara yürüt', `${R.CAMP_SECONDS} saniye içinde yazılmazsa kendiliğinden yürür`)}
-    ${command('geri çekil', 'Orduyu eve çağır', '“!geri” de olur')}
+    ${command('geri çekil', 'Orduyu eve çağır', '“!geri” de olur; müttefikte nöbet tutanlar da döner')}
     ${command('teslim', 'Senden büyük devletin fethinde orduyu kurtar', 'tek kalen kaldıysa “teslim Ankara”')}
     ${command('!destek', 'Müttefikinden yardım iste')}
     ${command('!katıl', 'Müttefikinin seferine ya da savunmasına katıl')}
@@ -250,15 +260,15 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   </div>
 </section>
 
-<section id="hediyeler">
-  <h2>Hangi hediye hangi asker</h2>
-  ${gifts}
-  <p>Listede olmayan hediye, fiyatının altındaki en yakın hediyeye oranla sayılır. Hiçbir hediye 500’den çok top getirmez; fazlası muhafız olarak gelir. <b>Universe</b> gelince evdeki ordu da hedefe hücuma katılır.</p>
+<section id="hazine">
+  <h2>Hazine ve asker fiyatları</h2>
+  <p>Gelen hediyeler devletin hazinesine altın olarak girer. Askeri yalnız hükümdar, sohbete komut yazarak alır. Alınan asker önce kuşatılan yere, sonra seferdeki kendi ordusuna, yoksa garnizonlara gider; <b>müttefike yardıma giden orduya katılmaz</b>. <b>Universe</b> gelince evdeki ordu kendi seferindeki hücuma katılır.</p>
+  ${prices}
 </section>
 
 <section id="savas">
   <h2>Savaş ve kuşatma</h2>
-  <p>Savaş açmak için iki tarafın da en az <b>devlet</b> (${R.WAR_LEVEL}. seviye) olması gerekir. Beylikler korunur. Sefere çıkan devlet kendi korumasını kaybeder.</p>
+  <p>Devletler (${R.WAR_LEVEL}. seviye ve üstü) birbirine savaş açar. <b>Beylikler devletlerden korunur, kendi aralarında savaşır</b> (çadır savaşı): kaybeden ${minutes(R.TENT_SHIELD_MS)} dakika korunur. Sefere çıkan devlet kendi korumasını kaybeder.</p>
   ${table(
     ['Sefer', 'Yola çıkan', 'Kale düşerse'],
     [
@@ -295,23 +305,24 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
 <section id="kale">
   <h2>Garnizon, kale ve saray</h2>
   <ul class="plain">
-    <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. Devlet başına en çok ${MAX_CASTLES} yer; savaşta alınanlar bunun üstüne eklenir.</li>
-    <li>Kaleler tarihî şehir adlarıyla anılır.</li>
-    <li>Kuşatılan devlet, sonuç ne olursa olsun ${days(R.SIEGE_SHIELD_MS)} gün yeniden saldırıya uğramaz.</li>
+    <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. <b>Kale sayısının sınırı yok:</b> boş toprak oldukça yeni kale kurulur.</li>
+    <li>Kale, kurulduğu tarihî şehrin adıyla anılır ve üstünde en çok garnizon veren izleyicinin adı yazar.</li>
+    <li>Kuşatılan devlet ${days(R.SIEGE_SHIELD_MS)} gün yeniden saldırıya uğramaz. Savunanın onda birinden küçük bir ordu püskürtülürse koruma yalnız ${minutes(R.SHIELD_MS)} dakikadır.</li>
     <li>${days(R.ABANDON_MS)} gün hiç destek gelmeyen devlet bütün korumalarını kaybeder.</li>
   </ul>
   <h3>Haraca bağlanan kale</h3>
   <ul class="plain">
-    <li>O devlete gelen her hediyeden bir kale payı kazanana gider (toplamda en çok ${percent(R.TRIBUTE_CAP)}).</li>
+    <li>O devlete gelen her hediyenin altını ve puanından bir kale payı kazanana gider (toplamda en çok ${percent(R.TRIBUTE_CAP)}).</li>
     <li>Kalede <b>${R.CASTLE_FOLK} kişi</b> kalır; her <b>${minutes(R.CASTLE_FOLK_LOSS_MS)} dakikada ${R.CASTLE_FOLK_LOSS} kişi</b> gider. O devlete gelen beğeni ve destek kaleyi yeniden doldurur.</li>
     <li>Halk <b>sıfır olursa kale düşer</b> ve saldıran devlete geçer.</li>
-    <li>Devlet ${n(R.INDEPENDENCE_POINTS)} puan daha toplarsa ya da savaşı geri kazanırsa kale haraçtan kurtulur.</li>
+    <li>Devlet ${n(R.INDEPENDENCE_POINTS)} puan daha toplarsa ya da savaşı geri kazanırsa kale haraçtan kurtulur; her kalenin eşiği ayrıdır.</li>
   </ul>
   <h3>Saray düşerse</h3>
   <ul class="plain">
     <li>Kaleleri biten devletin sarayı fetihle düşerse sarayın yeri ${days(R.RUIN_MS)} gün yanar.</li>
     <li>Bu sürede ${n(BEYLIK_COINS)} jetonluk hediye veren yeni bey olur ve saray yerinde kurulur.</li>
-    <li>Bey çıkmazsa toprak kazanan devletin rengine girer; yeni beylik sınırda boş bir yerde kurulur.</li>
+    <li>Bey çıkmazsa toprak kazanan devletin rengine girer ve <b>kazanan o şehirde ikinci sarayını yükseltir</b>; yeni beylik sınırda boş bir yerde kurulur.</li>
+    <li>Yıkılan devlet küçük hediyelerle ${n(R.REFOUND_POINTS)} puan toplayınca da yeniden kurulur.</li>
     <li>Yeni beylik ${days(R.REFOUND_SHIELD_MS)} gün dokunulmazdır.</li>
     <li>Savaşta (!savaş) kalesiz saray yenilirse devlet ${minutes(R.TRIBUTE_MS)} dakika boyunca her hediyenin ${percent(R.GIFT_TRIBUTE)} kadarını verir.</li>
   </ul>
@@ -340,10 +351,10 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
 <section id="diger">
   <h2>İttifak ve yarışlar</h2>
   <ul class="plain">
-    <li><b>Müttefik yardımı:</b> hükümdar <b>!destek</b> yazar, müttefikin hükümdarı <b>!katıl</b> ile gelir. Savunmaya her seviyede koşulur; saldırıya katılmak için seferi açan devletin en az sultanlık (${R.JOINT_CAMPAIGN_LEVEL}. seviye) olması gerekir.</li>
+    <li><b>Müttefik yardımı:</b> hükümdar <b>!destek</b> yazar, müttefikin hükümdarı <b>!katıl</b> ile gelir. Yardıma giden ordu tehlike geçince evine döner. Savunmaya her seviyede koşulur; saldırıya katılmak için seferi açan devletin en az sultanlık (${R.JOINT_CAMPAIGN_LEVEL}. seviye) olması gerekir.</li>
     <li><b>Toparlanma görevi:</b> geride kalan devlet için görev açılır; ${minutes(R.QUEST_MS)} dakikada ${R.QUEST_GOAL} izleyici !inşaat, !ticaret ya da !savunma yazarsa devlet ödül ve hız kazanır.</li>
     <li><b>Yarışlar:</b> her ${minutes(R.TOURNAMENT_MS)} dakikada ticaret, inşaat, kaynak ya da teknoloji yarışı. Birinci 3, ikinci 1 puan alır.</li>
-    <li><b>Sezon:</b> ${R.SEASON_DAYS} gün sürer.</li>
+    <li><b>Ay sonu:</b> her takvim ayı bir sezondur. Ay bitince devletler, kaleler, tahtlar, hazineler ve katkılar sıfırlanır; oyuncu seviyesi ve başarıları kalır. Ayın imparatoru, hükümdarları, vezirleri ve toprakları <a href="/sampiyonlar">Şampiyonlar</a> sayfasında kalır.</li>
   </ul>
 </section>
 </main>

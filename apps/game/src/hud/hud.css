@@ -195,3 +195,35 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .lordship strong { font-family: var(--serif); font-size: 46px; color: #ffe29a; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lordship span { font-size: 24px; color: #e8dcc0; }
 .convoys { display: flex; gap: 14px; justify-content: center; white-space: nowrap; color: #ffe29a; font-weight: 800; }
+
+/* a desktop window (App.tsx): the map fills it, the ranking and the commands stand in a column at the right */
+.wide header { right: 600px; height: 150px; grid-template-columns: 250px 1fr 250px; }
+.wide .logo h1 { font-size: 50px; }
+.wide .logo p { font-size: 18px; letter-spacing: 8px; }
+.wide footer { inset: 0 0 0 auto; width: 600px; height: auto; padding: 14px 14px 10px; display: flex; flex-direction: column; overflow: hidden; background: rgba(9, 12, 23, 0.95); border-left: 2px solid var(--line); }
+.wide .board { flex: none; }
+.wide .row:not(.mini) { gap: 9px; padding: 0 10px; }
+.wide .row:not(.mini) .who { overflow: hidden; }
+.wide .row:not(.mini) .who b { flex: 0 1 auto; min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wide .row:not(.mini) strong { font-size: 24px; }
+.wide .row:not(.mini) .head { gap: 8px; overflow: hidden; }
+.wide .row:not(.mini) .ruler { flex: 0 0 auto; max-width: 190px; font-size: 14px; white-space: nowrap; }
+.wide .row:not(.mini) .ruler .avatar, .wide .row:not(.mini) .vizier { display: none; }
+.wide .row:not(.mini) .who small { font-size: 14px; }
+.wide .columns { flex: 1; min-height: 0; height: auto; grid-template-columns: 1fr; grid-auto-rows: max-content; align-content: start; overflow: hidden; }
+.wide .commands div { flex-wrap: wrap; }
+.wide .commands p { font-size: 17px; }
+.wide .commands p kbd { font-size: 16px; }
+.wide .banners { left: 24px; right: 624px; top: 146px; }
+.wide .waiting, .wide .fatal { left: 120px; right: 720px; top: 440px; }
+.wide .warbanner { left: 120px; right: 720px; top: 220px; }
+.wide .throne { left: 160px; right: 760px; top: 180px; }
+.wide .lordship { left: 160px; right: 760px; top: 170px; }
+.wide .howto { left: 24px; right: 624px; bottom: 16px; }
+.wide .narrator { left: 80px; right: 680px; bottom: 24px; }
+.wide .spotlights { left: 28px; right: 628px; bottom: 120px; }
+.wide .howto ~ .narrator { bottom: 320px; }
+.wide .howto ~ .spotlights { bottom: 420px; }
+.wide .hud:has(.throne, .warbanner, .lordship) .howto ~ .narrator { bottom: 24px; }
+.wide .hud:has(.throne, .warbanner, .lordship) .howto ~ .spotlights { bottom: 120px; }
+.wide .unmute { right: 624px; top: 170px; }

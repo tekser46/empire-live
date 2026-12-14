@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { armyCount, armyStrength, KINGDOM_IDS, type Fx, type KingdomId, type LiveEvent } from '@empire/shared';
 import { GameEngine, rules } from '../src/index';
+import { arm } from './fixtures';
 
 const COINS: Record<string, number> = { Rose: 1, 'Finger Heart': 5, Galaxy: 1000, Lion: 29999 };
 
@@ -27,6 +28,7 @@ function setup() {
   const gift = (id: string, giftName: string, count = 1) => {
     time += 1000;
     send(id, { type: 'gift', giftName, count, coins: COINS[giftName] });
+    arm(engine, id, giftName, count);
   };
   const run = (seconds: number) => {
     for (let i = 0; i < seconds; i++) {
@@ -56,7 +58,7 @@ test('name a state, like to join its people, send a rose to be a soldier', () =>
   like('a');
   assert.equal(kingdom('kurdistan').army.soldier, 1);
   gift('a', 'Rose');
-  assert.equal(kingdom('kurdistan').army.soldier, 26, 'three likes, one soldier; one rose, twenty-five');
+  assert.equal(kingdom('kurdistan').army.soldier, 26, 'three likes, one soldier');
 });
 
 test('the court: king, two viziers, serasker, then commanders', () => {
@@ -87,20 +89,26 @@ test('a vizier takes the throne only by giving more, and the old king becomes vi
   assert.ok(coup && coup.kind === 'throne' && coup.user.userId === 'v' && coup.deposed?.userId === 'k');
 });
 
-test('ranks stay in the database across restarts and seasons', () => {
+test('ranks stay in the database across restarts, for as long as the month lasts', () => {
   const { engine, join, gift, skip, kingdom } = setup();
   join('k', 'irak');
   gift('k', 'Galaxy');
-  for (let day = 0; day < 9; day++) {
-    skip(rules.DAY_MS);
-    engine.tick(1);
-  }
-  assert.ok(engine.snapshot().season.number >= 2);
+  const days = (count: number) => {
+    for (let day = 0; day < count; day++) {
+      skip(rules.DAY_MS);
+      engine.tick(1);
+    }
+  };
+  days(9);
+  assert.equal(engine.snapshot().season.number, 1);
   assert.equal(kingdom('irak').king?.id, 'k');
   const saved = JSON.parse(JSON.stringify(engine.serialize()));
   assert.equal(saved.courts.irak[0].rank, 'king');
   const restored = new GameEngine({ state: saved });
   assert.equal(restored.snapshot().kingdoms.find((k) => k.id === 'irak')!.king?.id, 'k');
+  days(30);
+  assert.equal(engine.snapshot().season.number, 2);
+  assert.equal(kingdom('irak').king, undefined, 'a new month, an empty throne');
 });
 
 test('a returning king is announced to the stream', () => {

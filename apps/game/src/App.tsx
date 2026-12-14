@@ -3,19 +3,33 @@ import { Component, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Hud } from './hud/Hud';
 import { World } from './scene/World';
 
-export const STAGE_W = 1080;
-export const STAGE_H = 1920;
+interface Stage {
+  width: number;
+  height: number;
+  /** a desktop window: the map fills it, the ranking stands at its side (hud.css, CameraDirector) */
+  wide: boolean;
+  scale: number;
+}
 
-/** A fixed 1080x1920 stage, scaled to whatever window (or OBS source) it is shown in. */
-function useStageScale(): number {
-  const fit = () => Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H) || 1;
-  const [scale, setScale] = useState(fit);
+/**
+ * The broadcast (OBS, TikTok) is a fixed 1080x1920 stage. A window wider than it is tall gets a
+ * stage 1080 high in its own proportions instead. Either way it is scaled to the window.
+ */
+function stageFor(w: number, h: number): Stage {
+  const wide = w > h;
+  const width = wide ? Math.round(Math.min(2600, Math.max(1440, (1080 * w) / h))) : 1080;
+  const height = wide ? 1080 : 1920;
+  return { width, height, wide, scale: Math.min(w / width, h / height) || 1 };
+}
+
+function useStage(): Stage {
+  const [stage, setStage] = useState(() => stageFor(window.innerWidth, window.innerHeight));
   useEffect(() => {
-    const onResize = () => setScale(fit());
+    const onResize = () => setStage(stageFor(window.innerWidth, window.innerHeight));
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  return scale;
+  return stage;
 }
 
 class Fallback extends Component<{ children: ReactNode }, { error?: string }> {
@@ -29,9 +43,9 @@ class Fallback extends Component<{ children: ReactNode }, { error?: string }> {
 }
 
 export function App() {
-  const scale = useStageScale();
+  const { width, height, wide, scale } = useStage();
   return (
-    <div className="stage" style={{ width: STAGE_W, height: STAGE_H, transform: `translate(-50%, -50%) scale(${scale})` }}>
+    <div className={wide ? 'stage wide' : 'stage'} style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
       <Fallback>
         <Canvas
           shadows="percentage"

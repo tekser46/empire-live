@@ -41,7 +41,7 @@ test('a state is chosen once: not even the next day does anyone walk over to ano
   join('a', 'iran');
   join('a', 'irak');
   assert.equal(engine.getPlayer('a')?.kingdom, 'iran');
-  assert.ok(fx.some((e) => e.kind === 'card' && e.title === 'Ülke bir kez seçilir'));
+  assert.ok(fx.some((e) => e.kind === 'card' && e.title === 'Ülke ayda bir seçilir'));
   send('a', { type: 'gift', giftName: 'Galaxy', count: 1, coins: 1000 });
   advance(3 * rules.DAY_MS);
   join('a', 'turk');

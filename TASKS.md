@@ -113,3 +113,18 @@
 - [ ] Kullanıcı onayı; onaydan sonra oyuna ekleme (GLB düğümleri ve `Kingdoms.tsx`)
 - [x] Oyun motoru mantık denetimi; bulgular `docs/KARSILASTIRMA.md` içinde
 - [ ] Bulunan hataların düzeltilmesi
+
+## 2026-12-14 — altın ekonomisi, sınırsız kale, ikinci saray, çadır savaşı
+- [x] Hediye hazineye altın yazar; askeri yalnız hükümdar komutla alır; fiyatlar panelden
+- [x] Kale sınırı kalktı; kale en çok garnizonu verenin adını taşır; fethedilen şehirde ikinci saray
+- [x] Müttefikteki ordu evine döner; savunma/saldırı komutları düzeltildi; beylikler arası çadır savaşı
+- [x] İmparatorluk 4,4 milyon, son seviye 8,8 milyon puan
+- [x] 1–5. seviye yapıları oyuna eklendi (saray yalnız 6. seviyeden itibaren)
+- [x] Yatay (masaüstü) görünüm
+- [ ] Ekranda net doğrulanmadı: ikinci saray
+
+## 2026-12-14 — aylık sezon ve şampiyonlar sayfası
+- [x] Sezon takvim ayı oldu; ay sonunda devletler sıfırlanır, oyuncu XP ve başarıları kalır
+- [x] `/sampiyonlar`: ayın imparatoru, hükümdarlar, vezirler, toprak yüzdesi, kale, saray, puan
+- [x] Motor testleri 109/109; test sunucusunda ay devri ve sayfa denendi
+- [ ] İnternetten canlı izleme (barındırma, panel parolası, izleyici modu) — kullanıcı kararı bekliyor

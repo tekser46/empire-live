@@ -1,5 +1,5 @@
 /** Shapes of the persisted game state. */
-import type { Army, Building, KingdomId, Rank, Resources, TournamentType } from '@empire/shared';
+import type { Army, Building, KingdomId, Rank, Resources, TournamentType, SeasonRecord } from '@empire/shared';
 import type { Target, WarState } from './war';
 
 export interface Player {
@@ -44,6 +44,8 @@ export interface Kingdom {
   points: number;
   /** garrisons the points have already raised */
   granted: { garrisons: number };
+  /** gold from its viewers' gifts, which the ruler spends on soldiers */
+  treasury: number;
   /** when its own viewers last liked, shared or gifted */
   supportedAt: number;
   /** its loss of protection has been announced */
@@ -78,7 +80,7 @@ export interface Kingdom {
   /** soldiers already raised from the people, so that none is raised twice */
   conscripts?: number;
   /** the burning palace: who burnt it, when its land passes to them, and how wide it was */
-  ruin?: { x: number; z: number; by: KingdomId; until: number; radius: number };
+  ruin?: { x: number; z: number; by: KingdomId; until: number; radius: number; city?: string };
 }
 
 export interface CourtSeat {
@@ -92,9 +94,14 @@ export interface EngineState extends WarState {
   version: number;
   kingdoms: Kingdom[];
   players: Player[];
-  season: { number: number; startedAt: number; dayStartedAt: number; day: number };
+  /** a season is a calendar month; `date` is the day last seen, "2026-12-14" */
+  season: { number: number; startedAt: number; month?: string; date?: string };
+  /** how each past month ended, newest first */
+  records?: SeasonRecord[];
   tournament: { type: TournamentType; endsAt: number; base: Record<KingdomId, number> };
   alliances: { a: KingdomId; b: KingdomId; endsAt: number }[];
   totalLikes: number;
   nextId: number;
+  /** when this was last saved: clocks do not run while the server is off */
+  savedAt?: number;
 }

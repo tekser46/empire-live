@@ -15,7 +15,16 @@ Tarih: 14.12.2026. Kaynaklar sayfalarından ya da arama özetlerinden okundu; oy
 ## Mantık hataları (kod denetimi, 14.12.2026)
 
 1–13. maddeler ve küçükler, oyun motorunda deneme betikleriyle üretildi ve ikinci kez çalıştırılarak doğrulandı.
-Gerçek kayda ve çalışan sunucuya dokunulmadı. **Henüz hiçbiri düzeltilmedi.**
+Gerçek kayda ve çalışan sunucuya dokunulmadı. Aşağıdaki tablolar denetim anındaki durumu anlatır.
+
+**Güncel durum (aynı gün, sonraki tur):**
+- 1–13 düzeltildi. 1, 3, 4, 8, 10 ve 12'nin kendi testi var (`test/orders.test.ts`); 2, 5, 6, 7, 9, 11 ve 13
+  yalnız kod okunarak doğrulandı.
+- Küçüklerden düzelenler: `!ordugah` fethi savaşa çevirmiyor, seferdeyken gelen asker kuşatmaya gidiyor,
+  komutanın boş `savunma`sı asker toplamıyor, yıkılan lider adına kale alınmıyor, yıkılan devlet küçük
+  hediyelerle kuruluyor, savaşan devletler ittifak kuramıyor.
+- **Açık kalan:** saray için haraç ödeyen devlette kale haracı ayrıca ödenmiyor; tahtlar artık ay sonunda
+  boşalıyor ama ay içinde yayında olmayan en büyük destekçi tahtı yine tutuyor.
 
 ### Hediyeyi ya da oyunun adaletini doğrudan bozanlar
 

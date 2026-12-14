@@ -15,60 +15,54 @@
 | `arap` (`emevi`) | Emevî | Şam | Şeyhliği |
 
 - Harita sahipsiz başlar; her devlet yalnız payitahtıdır.
-- **Devlet bir kez seçilir**, sonradan değiştirilemez. Hediyeyle bir ülkeye yazılan ama hiç seçim yapmamış
-  izleyici bir kez seçebilir.
+- **Devlet ayda bir seçilir**, ay sonuna kadar değiştirilemez. Hediyeyle bir ülkeye yazılan ama hiç seçim
+  yapmamış izleyici bir kez seçebilir.
 - Ekranda açılışta ve her 30 saniyede bir, 12 saniyeliğine on devletin adı ve katılma adımları gösterilir.
 
-## 2. Puan ve asker (hediye standardı)
-Aşağıdaki tablo başlangıç değeridir; panelden her hediyenin gönderdiği birim ve sayı değiştirilebilir (bkz. 17).
+## 2. Puan, altın ve asker
+**1 jeton = 1 altın (devletin hazinesine) ve 10 puan.** Hediye doğrudan asker getirmez; askeri hazineden
+**yalnız hükümdar** komutla alır. Fiyatlar başlangıç değeridir, panelden değiştirilebilir (bkz. 17).
 
-Yaklaşık **1 jeton = 25 asker = 10 puan** (toplar hariç). Pahalı hediye her zaman daha güçlü ordu getirir.
+| Komut | Alınan | Başlangıç fiyatı |
+|---|---|---|
+| `!asker 100` | asker | 10 tanesi 1 altın |
+| `!okçu 100` | okçu | 10 tanesi 1 altın |
+| `!mızraklı 100` | mızraklı | 10 tanesi 2 altın |
+| `!süvari 100` | süvari | 10 tanesi 3 altın |
+| `!tüfekli 100` | tüfekli | 10 tanesi 5 altın |
+| `!topçu 1` | top | 1 tanesi 10 altın |
 
-| Destek | Asker |
-|---|---|
-| 3 beğeni | 1 asker (ve 1 puan) |
-| Paylaşım (izleyici başına 10 dakikada bir) | 10 asker ve **1 top** |
-| Rose (1) | 25 asker |
-| Finger Heart (5) | 125 asker |
-| Perfume (20) | 500 okçu |
-| Doughnut (30) | 750 mızraklı |
-| Hand Hearts (100) | 2.500 gürzlü |
-| Corgi (299) | 7.500 süvari |
-| Money Gun (500) | 12.500 tüfekli |
-| Swan (699) | 17.500 savaş arabası |
-| Galaxy (1.000) | 25.000 muhafız |
-| Motorcycle (2.988) | **500 top** |
-| Lion (29.999) | 750.000 ağır süvari |
-| Universe (44.999) | 1.125.000 hassa askeri |
+`!süvari hepsi` hazinenin yettiği kadar alır. Alınan asker önce kuşatılan yere, sonra seferdeki kendi ordusuna,
+yoksa garnizonlara gider; müttefike yardıma giden orduya katılmaz.
 
-Listede olmayan hediye, fiyatının altındaki en yakın hediyeye oranla sayılır. Hiçbir hediye 500'den çok top
-getirmez; fazlası muhafız olarak gelir. Puan yalnız izleyici desteğiyle kazanılır ve askerler ölse de eksilmez.
+Hükümdar dışındaki askerler: **3 beğeni** 1 asker (ve 1 puan), **paylaşım** 10 asker ve 1 top (10 dakikada bir),
+halk 5.000'i geçince her 3 yeni kişiden 1 asker. Puan yalnız izleyici desteğiyle kazanılır ve askerler ölse de
+eksilmez.
 
 ## 3. Seviye puanla, hemen atlanır
-| Seviye | Puan | Unvan sırası | Açılan güç |
-|---|---|---|---|
-| 1 | 0 | Beylik | Büyür. Saldıramaz, saldırılamaz |
-| 2 | 25.000 | Beylik | |
-| 3 | 100.000 | **Devlet** | Savaş açar (`!savaş`) |
-| 4 | 300.000 | Devlet | |
-| 5 | 1.000.000 | **Sultanlık / krallık** | Toprak boyanır, müttefikle ortak sefer |
-| 6 | 2.000.000 | **İmparatorluk** | **Fetih** (`!fetih`), ilk kale saraya döner |
-| 7 | 3.000.000 | **Büyük Medeniyet** | |
+| Seviye | Puan | Unvan sırası | Açılan güç | Haritadaki yapı |
+|---|---|---|---|---|
+| 1 | 0 | Beylik | Yalnız beyliklerle çadır savaşı | çadır obası |
+| 2 | 25.000 | Beylik | | devlete özgü yapı |
+| 3 | 100.000 | **Devlet** | Savaş açar (`!savaş`) | devlete özgü yapı |
+| 4 | 300.000 | Devlet | | devlete özgü yapı |
+| 5 | 1.000.000 | **Sultanlık / krallık** | Toprak boyanır, müttefikle ortak sefer | devlete özgü yapı |
+| 6 | 4.400.000 | **İmparatorluk** | **Fetih** (`!fetih`) | **saray** |
+| 7 | 8.800.000 | **Büyük Medeniyet** | | saray |
 
 Her devletin unvanları, hükümdar sanları ve yedi kademe adı kendine özgüdür (`packages/shared/src/index.ts`).
-Bir Universe 449.990 puandır: en fazla 4. seviyeye taşır, imparatorluk için yaklaşık 5 tane gerekir.
+Bir Universe 449.990 puandır: imparatorluk için yaklaşık 10, son seviye için 10 tane daha gerekir.
 
-## 4. Garnizon, kale, sınır
-- Her **5.000 puan** bir garnizon. Aynı yerde **10 garnizon bir kale** olur (devlet başına en çok 30 yer).
-- Garnizon önce en dolu yarım yere gider; hepsi kale olunca yeni bir yer açılır. Yarım yer haritada gözetleme
-  kulesi ve çadırlarla görünür, adı "… Garnizonu (3/10)" olarak yazar.
-- Kaleler tarihî şehir adlarıyla anılır (Ankara kalesi, Diyarbakır kalesi…). Bir kaleyi seçmek için adı yazılır.
-- Bir izleyicinin her **500 jetonluk hediyesi** (biriktirerek de olur) **adını taşıyan bir garnizon** kurar. Kendi
-  10 garnizonu tamamlanınca orası onun kalesi (beyliği) olur. Bu garnizonlar puanla kurulanlara ektir.
+## 4. Garnizon, kale, saray, sınır
+- Her **5.000 puan** bir garnizon. Aynı yerde **10 garnizon bir kale** olur. **Kale sayısının sınırı yoktur**;
+  boş toprak oldukça yeni kale kurulur (haritada 225 yer).
+- Garnizon önce en dolu yarım yere gider; hepsi kale olunca yeni bir yer açılır.
+- Kaleler tarihî şehir adlarıyla anılır. Üstünde **en çok garnizonu veren izleyicinin adı** yazar
+  ("Ayşe Kalesi"). Bir kaleyi seçmek için şehir adı yazılır.
+- Bir izleyicinin her **500 jetonluk hediyesi** (biriktirerek de olur) adına bir garnizon kurar.
+- Fetihle yıkılan devletin sarayına, yanma günü bitince kazanan **ikinci sarayını** yükseltir.
 - Her kalenin yanında pazar yeri ve kervansaray vardır. Toprak kalelerin ve sarayın çevresidir.
-- Puanla kurulan kale başka bir halkın ana yurduna (eski payitahtının çevresine) kurulmaz.
-- 30 kale dolduktan sonra destek sürerse sınır genişlemeye devam eder.
-- Mekke, Medine ve Kudüs çevresine kale dikilmez.
+- Puanla kurulan kale başka bir halkın ana yurduna kurulmaz; Mekke, Medine ve Kudüs çevresine kale dikilmez.
 
 ## 5. Payitaht
 Sarayın çevresi işgal edilirse saray yerinde kalmaz:
@@ -80,6 +74,9 @@ Sarayın çevresi işgal edilirse saray yerinde kalmaz:
 kale bulunması gerekir (fetihle yıkılmış devlette çevredeki 1 yabancı kale yeter).
 
 ## 6. Savaş (`!savaş irak`, devlet)
+**Çadır savaşı:** 3. seviyenin altındaki beylikler de birbirine `!savaş` açar (çadırlar arasında); devletler
+beyliklere, beylikler devletlere dokunamaz. Yenilen 10 dakika korunur.
+
 1. Sarayın ve her kalenin askerinin **yarısı** yola çıkar, en yakın düşman kalesine yürür.
 2. Kuşatma en az 60, en çok 180 saniye sürer; spiker durumu anlatır. Süre dolunca ayakta kalan kale kurtulur.
 3. Kale düşerse **haraca bağlanır**: sahibinde kalır, devlete gelen her hediyenin bir kale payı kazanana gider
@@ -89,6 +86,7 @@ kale bulunması gerekir (fetihle yıkılmış devlette çevredeki 1 yabancı kal
    biri suyu dolanıp karadan, biri kıyıdan gemiyle. İki kol aynı anda varır; bu yalnız görüntüdür.
 5. Düşmanın hiç kalesi yoksa saraya yürünür; saray düşerse yenilen 10 dakika haraçgüzar olur ve her hediyenin
    **1/5'i** kazanana gider.
+6. Ortak seferde de bir savaşta **tek ödül** vardır: biri kazanınca öteki ordular evine döner.
 
 ## 7. Fetih (`!fetih irak`, imparatorluk)
 1. **Bütün askerler** yola çıkar.
@@ -113,11 +111,15 @@ fazlasını yollar. Takviye yoldayken sayılmaz; kaleye varınca sayılır. Kale
 dengeli olarak geri dağılır.
 
 ## 10. Kuşatmada komutlar
+Komutlar "!" ile de "!" olmadan da anlaşılır; cümle içindeki söz komut sayılmaz.
+
 | Kim | Yorum | Ne yapar |
 |---|---|---|
-| Divan | `savunma` (ya da `!savun`, `!savun Ankara`) | Kuşatılan yere takviye yollar |
+| Divan | `savunma` · `takviye` · `savun Ankara` | Kuşatılan yere takviye yollar; hiçbir zaman saldırı başlatmaz |
 | Hükümdar, vezir | `saldır` | Sefer yoldayken kalan orduyu da yollar |
-| **Yalnız hükümdar** | `geri çekil` (ya da `!geri`) | Orduyu geri çağırır |
+| **Yalnız hükümdar** | `geri çekil` (ya da `!geri`) | Orduyu ve müttefikteki nöbetçileri geri çağırır |
+
+Hiçbir emir kuşatma altındaki surlardan asker çekmez.
 
 ## Savaş hesabı
 **Kural:** sur ayaktayken savunan her asker **iki kat** sayılır; sur yıkılınca çarpışma bire birdir. Gücü
@@ -167,16 +169,18 @@ ama en hızlı 60 saniyede yıkabilir. Savaş satırında "gedik X/100" yazar.
 - Ekranda savaş satırında ⚔ saldırı gücü ve 🛡 surlar hesaba katılmış savunma gücü yazar.
 
 ## 11. Koruma
-- Kuşatılan devlet, sonuç ne olursa olsun **1 gün** yeniden saldırıya uğramaz.
+- Kuşatılan devlet, sonuç ne olursa olsun **1 gün** yeniden saldırıya uğramaz (beylikler arasında 10 dakika).
+  Savunanın onda birinden küçük bir ordu püskürtülürse koruma yalnız 3 dakikadır.
 - Sarayı düşen devlete saray yanarken (1 gün) saldırılamaz; yeni bey beyliği kurunca **3 gün** dokunulmazdır.
 - **3 gün** boyunca hiç destek (beğeni, paylaşım, hediye) gelmeyen devlet bütün korumalarını kaybeder.
+- Sunucu kapalıyken süreler işlemez: açılışta bütün sayaçlar kapalı kalınan süre kadar ötelenir.
 
 ## 12. Diğer komutlar
 | Kim | Yorum | Ne yapar |
 |---|---|---|
 | Halk | `Ankara` · `Ankara kalesi` · `!kale Ankara` | Askerin o kaleye gitsin |
 | Hükümdar | `!destek` · `!ittifak irak` | Müttefikten yardım iste, ittifak kur |
-| Müttefik hükümdar | `!katıl` | Sefere katıl |
+| Müttefik hükümdar | `!katıl` | Sefere ya da savunmaya katıl; yardıma giden ordu tehlike geçince **evine döner** |
 | Herkes | `!yardım` · `!profil` · `!sıralamam` | Bilgi |
 
 En çok destek veren **hükümdar**, sonraki ikisi **vezir** olur.
@@ -191,8 +195,9 @@ Kendinden **büyük** (puanı yüksek) bir devlet fetih harekâtı yaptığında
 ## 14. Saray düşerse
 - Kaleleri biten devletin sarayı fetihle düşerse sarayın yeri **1 gün yanar**; toprak henüz kimsenin olmaz.
 - Bu sürede 500 jetonluk hediye veren yeni bey olur: saray aynı yerde yeniden kurulur.
-- 1 gün içinde bey çıkmazsa toprak **kazanan devletin rengine** girer. Sonradan kurulan beylik sınırdaki boş
-  bir yerde başlar.
+- 1 gün içinde bey çıkmazsa toprak **kazanan devletin rengine** girer ve kazanan o şehirde ikinci sarayını
+  yükseltir. Sonradan kurulan beylik sınırdaki boş bir yerde başlar.
+- Yıkılan devlet, küçük hediyelerle yeterli puan toplayınca da yeniden kurulur.
 - İki durumda da yeni beylik **3 gün dokunulmazdır**.
 
 ## 15. Halk
@@ -205,17 +210,29 @@ Kendinden **büyük** (puanı yüksek) bir devlet fetih harekâtı yaptığında
 - Halk **5.000'i geçince her 3 yeni kişiden 1 asker** yetişir.
 
 ## 16. Ekran ve yayıncı
-- Alt satırlarda hangi hediyenin hangi askeri getirdiği sürekli yazar. Sırayla (30 saniyede bir, 12 saniye)
-  ülke seçme, hediye rehberi ve komut listesi açılır; ordu toplanırken ve kuşatmanın ilk 30 saniyesinde açılmaz.
-- Panelde **"Yapay zekâ sesini kapat"**: yayıncı kendi sesiyle girebilir. Haberler yalnız yazıyla çıkar, ses
-  ve sohbet yorumu üretilmez (ücreti oluşmaz). Ayar sunucu yeniden başlasa da korunur (`data/settings.json`).
+- Alt satırlarda altın kuralı ve asker fiyatları sürekli yazar. Sırayla (30 saniyede bir, 12 saniye) ülke
+  seçme, hediye rehberi ve komut listesi açılır; ordu toplanırken ve kuşatmanın ilk 30 saniyesinde açılmaz.
+- **Dikey görünüm** (TikTok, 1080×1920) pencere boyu enine eşit ya da uzunsa; **yatay (masaüstü) görünüm**
+  pencere enine genişse açılır: bilgiler sağ sütuna geçer. Tam ekran için F11.
+- Panelde **"Yapay zekâ sesini kapat"**: haberler yalnız yazıyla çıkar, ses ve sohbet yorumu üretilmez (ücreti
+  oluşmaz). Ayar `data/settings.json` içinde saklanır.
 
-## 17. Panelden denge ayarı ve kurallar sitesi
-- **Hediyeler:** her hediyenin gönderdiği birim türleri ve sayıları (bir hediye birden çok tür gönderebilir).
+## 17. Panelden denge ayarı ve siteler
+- **Asker fiyatları:** her birimin kaç tanesinin kaç altın olduğu.
 - **Asker güçleri:** her birimin saldırı ve savunması, "kim kime karşı kaç kat" tablosu.
-- Kaydedildiği anda oyunda (süren kuşatmalar dahil), ekrandaki hediye rehberinde ve sitede geçerli olur;
-  `data/settings.json` içinde saklanır. "Varsayılana dön" başlangıç tablosunu getirir. Güç (dayanıklılık) ve
-  sur dövme sabittir.
-- Devletler tablosunda her devletin asker, okçu, mızraklı, süvari, tüfekli ve top sayısı görünür.
-- **Kurallar sitesi:** `http://localhost:3001/kurallar` (sunucu her istekte güncel tablodan üretir).
-  `pnpm kurallar` paylaşmak için `docs/kurallar.html` kopyasını yazar; kopya sonradan güncellenmez.
+- Kaydedildiği anda oyunda (süren kuşatmalar dahil), ekrandaki rehberde ve sitede geçerli olur;
+  `data/settings.json` içinde saklanır.
+- **Kurallar:** `http://localhost:3001/kurallar` (her istekte güncel tablodan üretilir).
+  `pnpm kurallar` paylaşmak için `docs/kurallar.html` kopyasını yazar.
+- **Şampiyonlar:** `http://localhost:3001/sampiyonlar`.
+
+## 18. Ay sonu
+- Her **takvim ayı bir sezondur** (bilgisayarın saatiyle). Ekranda "ARALIK AYI · Gün 14/31" yazar.
+- Ay bitince devletler, kaleler, savaşlar, ittifaklar, tahtlar, hazineler, katkılar ve ülke seçimleri sıfırlanır.
+  Oyuncuların seviyesi (XP) ve başarıları kalır.
+- **Şampiyon** ay sonunda puanı en yüksek devlet, **ayın imparatoru** o devletin hükümdarıdır.
+- Her ayın kaydı (devletlerin hükümdarı, vezirleri, toprak yüzdesi, kale, saray, puan) Şampiyonlar sayfasında
+  kalır; panelden oyun sıfırlansa da silinmez.
+- Biten ayın tam oyun kaydı bir sonraki ay sonuna kadar `data/gecen-ay.json` dosyasında durur.
+- Sunucu ay değişirken kapalıysa, açıldığında biten ay kayda geçer ve sıfırlanır.
+

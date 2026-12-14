@@ -6,52 +6,48 @@ Konum: `D:\Projeler\tiktok\empire-live` (Windows). Kullanıcıyla dil: Türkçe.
 
 ## Mevcut durum (2026-12-14)
 Çalışan prototip: **10 devlet** (Türk, Kürdistan, Irak, İran, Rus, Lehistan, Alman, Fransız, İngiliz, Emevî),
-Avrupa'dan İran'a uzanan 3D harita, canlı güç sıralaması, TikTok olay simülatörü, panelin ilk sürümü.
+Avrupa'dan İran'a uzanan 3D harita, canlı güç sıralaması, TikTok olay simülatörü, panel.
 Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
-- Devlet bir kez seçilir; hediye standardı (yaklaşık 1 jeton = 25 asker = 10 puan; 3 beğeni = 1 asker)
-- Rütbeler (hükümdar, 2 vezir, serasker, 5 komutan), taht devirme
-- 5.000 puanda 1 garnizon, 10 garnizon 1 kale (en çok 30); her 500 jetonluk hediye izleyicinin adına garnizon
-- Seviye eşikleri: 25 bin, 100 bin (savaş), 300 bin, 1 milyon, 2 milyon (fetih), 3 milyon
-- Şehir adlı kaleler (225 yer, en çok 30/devlet); puanla kale başka halkın ana yurduna kurulmaz
-- Savaş: kale haraca bağlanır. Fetih: bir seferde tek kale. Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar)
-- Kuşatma sonrası 1 gün koruma; yeniden kurulan beyliğe 3 gün; 3 gün desteksiz kalanın koruması kalkar
-- Saray düşerse 1 gün yanar, bey çıkmazsa toprak kazananın
-- Halk kendiliğinden azalmaz; yalnız haraçtaki kalenin 100 kişisi erir (5 dakikada 5), bitince kale saldırana geçer
-- `teslim`: büyük devletin fethine karşı hükümdar orduyu kurtarır ya da haraca bağlanır
-- Panelde yapay zekâ sesi aç/kapa, hediye tablosu, saldırı/savunma ve üstünlük tablosu (`data/settings.json`);
-  devletlerin asker dökümü (`apps/admin/src/balance.tsx`)
-- Kurallar sitesi `/kurallar` (`apps/server/src/rules-page.ts`): her istekte güncel tablolardan üretilir
-- İşgal edilen payitaht sınıra taşınır ya da beylik olarak yeniden kurulur
-- Ekran: açılışta ve her 30 saniyede "ülkeni seç" paneli, ilk üç devlet ayrıntılı sıralama
-- Denizde ordular devlet renginde yelkenli kadırgalara biner (`War.tsx`; yalnız görsel, süre ve kurallar aynı)
-- Savaş hesabı: birim başına saldırı/savunma (`UNITS`); sur ayaktayken savunan 2 kat, yıkılınca bire bir; 10 top = 1 gedik (5 sn), 100 gedikte sur yıkılır; ilk 6 sn iniş ve kuşatma
-- Büyük taarruz: `!ordugah` ile hedefin yakınında toplanma, `saldır` ya da 60 sn sonra hücum
-- Hedef kaleye öteki garnizonlardan yürüyerek takviye (savaş/ordugâhta %25, fetihte %50)
-- Büyük ordu iki koldan yürür: karadan (suyu dolanarak) ve denizden (`scene/routes.ts`; yalnız görsel)
-- OpenAI ile Türkçe spiker (`gpt-live-1.1`, ücretli, kullanıcı onayladı), izleyici karşılama, savaş anlatımı
-- Eski kayıtlar açılışta yeni devletleri kazanır (`GameEngine.migrate`)
+- Ekonomi: 1 jeton = 1 altın (hazine) ve 10 puan; askeri yalnız hükümdar komutla alır (`UNIT_PRICES`, panelden
+  değişir); 3 beğeni = 1 asker
+- Devlet ayda bir seçilir; rütbeler (hükümdar, 2 vezir, serasker, 5 komutan), taht devirme
+- Seviye eşikleri: 25 bin, 100 bin (savaş), 300 bin, 1 milyon, 4,4 milyon (fetih, saray), 8,8 milyon
+- 5.000 puan 1 garnizon, 10 garnizon 1 kale, **kale sınırı yok** (225 yer); kale en çok garnizonu verenin adıyla;
+  her 500 jetonluk hediye izleyicinin adına garnizon
+- Savaş: kale haraca bağlanır. Fetih: tek kale. Beylikler arası çadır savaşı. Saray düşüp bey çıkmazsa kazanan
+  ikinci saray yükseltir
+- Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar), `teslim`; müttefikteki ordu evine döner
+- **Sezon = takvim ayı**: ay sonunda devletler sıfırlanır (XP kalır), ay kaydı `/sampiyonlar` sayfasında
+  (`apps/server/src/champions-page.ts`; izleyici adları kaçışlanır, sayfa betik çalıştırmaz)
+- Kurallar sitesi `/kurallar` (`apps/server/src/rules-page.ts`)
+- 1–5. seviye yapıları (çadırdan başlar, her devlete özgü) ve 6. seviyeden itibaren saray
+  (`blender/scripts/levels_east.py` / `levels_west.py` / `cultures.py`; `kingdoms.glb` düğümleri `seat1..seat5`)
+- Ekran: dikey (TikTok) ve geniş pencerede yatay masaüstü görünümü
+- Savaş hesabı: birim başına saldırı/savunma (`UNITS`); sur ayaktayken savunan 2 kat; 10 top = 1 gedik (5 sn),
+  100 gedikte sur yıkılır; büyük taarruz `!ordugah` + `saldır`
+- OpenAI ile Türkçe spiker (`gpt-live-1.1`, ücretli, kullanıcı onayladı)
+- Eski kayıtlar açılışta taşınır (`GameEngine.migrate`); sunucu kapalıyken süreler işlemez
 
-Her devletin kendi sarayı, sınır kalesi, piyadesi, okçusu ve süvarisi var (kullanıcı `docs/tasarim/`
-çizimlerini onayladı; `blender/scripts/cultures.py`). Mızraklı, gürzlü, tüfekli, muhafız, ağır süvari, araba,
-top ve ordugâh ortaktır. Saray yalnız 6. seviyeden (imparatorluk) itibaren görünür.
+Not: seviye yapılarının çizimleri kullanıcıya gösterildi ama açık bir “onaylıyorum” gelmeden oyuna alındı;
+kullanıcı beğenmezse geri alınabilir.
 
-**Onay bekliyor (oyuna eklenmedi):** 1–5. seviye yapıları (1. seviye çadır, her seviye ayrı tasarım; kullanıcı
-isteği: saray yalnız 6. seviyede). Modeller `blender/scripts/levels_east.py` / `levels_west.py`, çizimler
-`docs/tasarim/6_seviyeler_dogu.png`, `7_seviyeler_bati_kuzey.png` (`python blender/scripts/levels_render.py`).
-
-**Bilinen mantık hataları (düzeltilmedi):** `docs/KARSILASTIRMA.md` → “Mantık hataları”. En ağırı: müttefike
-yardıma giden ordu dönmüyor ve o sırada gelen hediyeler de onunla müttefikte kalıyor.
+**Denetimden açık kalanlar:** `docs/KARSILASTIRMA.md` → “Mantık hataları” → “Güncel durum”.
 
 Sırada: cami, kilise, savaş gemisi ve tekneler, lider devletin telifsiz müziği.
 
 Henüz yok / doğrulanmadı:
 - Gerçek bir TikTok yayınından olay akışı (kullanıcının canlı yayını gerekli, bkz. `docs/TIKTOK.md`)
-- Küçük ordular düz gider (denize denk gelen kısmı kadırgayla geçer); karayı dolanan yolu yalnız büyük ordu
-  arar. Sefer süresi her iki durumda düz mesafeden hesaplanır
-- Yeni haritada uzak sefer, kuşatma yakın planı ve 10 devletle uzun süreli yük ekranda denenmedi
+- İnternetten canlı izleme yok: sunucu yalnız `127.0.0.1` dinler. Açmadan önce barındırma (ücretli olabilir,
+  onay gerekir), panel parolası, salt izleyici modu ve ses maliyeti denetimi gerekir. TikTok yayınında site
+  adresi, bağlantı ya da QR kod gösterilmemeli (TikTok LIVE kuralları)
+- İkinci saray ekranda net olarak doğrulanmadı
+- Küçük ordular düz gider; karayı dolanan yolu yalnız büyük ordu arar
+- 10 devletle uzun süreli yük, OBS içinde deneme
 - PostgreSQL + Prisma (kayıt şu an `data/state.json`)
-- Panelde: oyuncu yönetimi, moderasyon, hediye eşleştirme, model yönetimi, ekonomi ayarı, yedekten dönme
-- LOD, doku atlası; uzun süreli çalışma testi; OBS içinde deneme
+- Panelde: oyuncu yönetimi, moderasyon, hediye eşleştirme, model yönetimi, yedekten dönme
+- LOD, doku atlası
+
+GitHub: https://github.com/tekser46/empire-live (**herkese açık** depo; `.env` ve `data/` girmez).
 
 ## Ortam
 | Araç | Durum |
@@ -67,7 +63,7 @@ Henüz yok / doğrulanmadı:
 - Monorepo: pnpm workspaces. Paketler TS kaynağını doğrudan dışa aktarır; sunucu `tsx` ile çalışır.
 - Oyun durumu yalnızca backend'de (`apps/server` + `packages/game-engine`). Frontend sadece görselleştirir.
 - TikTok bağlantısı değiştirilebilir adaptör (`packages/tiktok-connector`). Resmi API değildir.
-- Hediyeler asker ve puan verir; seviye, kale ve sıralama puandan gelir (kullanıcı kararı).
+- Hediyeler altın ve puan verir, askeri hükümdar alır; seviye, kale ve sıralama puandan gelir (kullanıcı kararı).
 - API anahtarları yalnızca `.env` veya Windows kullanıcı ortam değişkeninde; kaynak koda yazılmaz.
 - Ücretli API/servis kullanmadan önce kullanıcı onayı alınır.
 - Lisanssız veya ticari kullanıma uygun olmayan model kullanılmaz (tüm modeller `blender/scripts` ile üretildi).

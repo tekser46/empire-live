@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { armyStrength, capitalPoint, armyCount, armyAway, armyTotal, UNIT_GIFTS, borderSpread, claimant, capitalClaim, castleClaim, KINGDOM_IDS, landRoute, emptyArmy, armyOf, attackPower, defencePower, UNITS, UNIT_KINDS, STANDARD_STATS, WORLD, SIEGE_DEPLOY_SECONDS, type Army, type Fx, type KingdomId, type LiveEvent, type UnitKind } from '@empire/shared';
+import { armyStrength, capitalPoint, armyCount, armyAway, armyTotal, borderSpread, claimant, capitalClaim, castleClaim, KINGDOM_IDS, landRoute, emptyArmy, armyOf, attackPower, defencePower, UNITS, UNIT_KINDS, STANDARD_STATS, WORLD, SIEGE_DEPLOY_SECONDS, type Army, type Fx, type KingdomId, type LiveEvent, type UnitKind } from '@empire/shared';
 import { GameEngine, rules } from '../src/index';
+import { arm } from './fixtures';
 
 const COINS: Record<string, number> = { Rose: 1, 'Finger Heart': 5, Galaxy: 1000, 'Gerry the Giraffe': 1000, Lion: 29999, Universe: 44999 };
 
@@ -19,7 +20,10 @@ function setup() {
     time += 2500; // stay under the chat rate limit
     send(id, { type: 'comment', text });
   };
-  const gift = (id: string, giftName: string, count = 1) => send(id, { type: 'gift', giftName, count, coins: COINS[giftName] });
+  const gift = (id: string, giftName: string, count = 1) => {
+    send(id, { type: 'gift', giftName, count, coins: COINS[giftName] });
+    arm(engine, id, giftName, count);
+  };
   const run = (seconds: number) => {
     for (let i = 0; i < seconds; i++) {
       time += 1000;
@@ -40,34 +44,54 @@ function setup() {
   return { engine, send, say, gift, run, fx, kingdom, strength, count, results, keep };
 }
 
-test('gifts recruit soldiers: about 25 a coin, and a dearer gift is a bigger army', () => {
-  const { say, gift, count } = setup();
+test('gifts are gold in the treasury, and only the ruler spends it on soldiers', () => {
+  const { engine, say, send, kingdom, count, fx } = setup();
+  const pay = (id: string, coins: number) => send(id, { type: 'gift', giftName: 'Rose', count: coins, coins: 1 });
   say('a', '!turk');
-  gift('a', 'Rose', 3);
-  gift('a', 'Finger Heart');
-  assert.equal(count('turk', 'soldier'), 200);
-  gift('a', 'Lion');
-  assert.equal(count('turk', 'heavy'), 750_000);
-  gift('a', 'Universe');
-  assert.equal(count('turk', 'elite'), 1_125_000);
-  const weight = (g: (typeof UNIT_GIFTS)[number]) => armyStrength(armyOf(g.troops));
-  for (let i = 1; i < UNIT_GIFTS.length; i++) assert.ok(weight(UNIT_GIFTS[i]) > weight(UNIT_GIFTS[i - 1]), `${UNIT_GIFTS[i].gift} brings more`);
+  say('b', '!turk');
+  pay('a', 100);
+  pay('b', 40);
+  assert.equal(kingdom('turk').treasury, 140);
+  assert.equal(count('turk', 'soldier') + count('turk', 'cavalry'), 0, 'a gift brings no soldier by itself');
+  say('b', '!asker 100');
+  assert.equal(kingdom('turk').treasury, 140, 'a vizier cannot spend it');
+  say('a', '!asker 100'); // 10 soldiers a gold
+  say('a', '!süvari 100'); // 3 gold for 10
+  say('a', '!okçu 100');
+  say('a', '!mızraklı 100');
+  say('a', '!tüfekli 100');
+  assert.deepEqual(
+    (['soldier', 'cavalry', 'archer', 'spearman', 'musketeer'] as const).map((unit) => count('turk', unit)),
+    [100, 100, 100, 100, 100],
+  );
+  assert.equal(kingdom('turk').treasury, 140 - 10 - 30 - 10 - 20 - 50);
+  say('a', 'topçu 2');
+  assert.equal(count('turk', 'cannon'), 2);
+  assert.equal(kingdom('turk').treasury, 0);
+  say('a', '!topcu 1');
+  assert.equal(count('turk', 'cannon'), 2, 'no gold, no gun');
+  pay('a', 25);
+  say('a', '!asker hepsi');
+  assert.equal(count('turk', 'soldier'), 350);
+  pay('a', 9);
+  say('a', 'asker geliyor');
+  assert.equal(kingdom('turk').treasury, 9, 'chat is not an order');
+  assert.ok(fx.some((e) => e.kind === 'announce' && e.text.includes('altınla')));
+  assert.equal(engine.snapshot().prices.find((row) => row.kind === 'cannon')!.gold, 10);
 });
 
-test('the panel decides what a gift sends, and nonsense is left out', () => {
-  const { say, gift, count, engine } = setup();
+test('the panel decides what soldiers cost, and nonsense is left out', () => {
+  const { say, send, kingdom, count, engine } = setup();
   say('a', '!turk');
-  engine.setGifts([{ gift: 'Rose', troops: { cavalry: 10, cannon: 2, soldier: -5, archer: 'çok' } }, { gift: 'Uydurma', troops: { elite: 9 } }]);
-  gift('a', 'Rose');
-  assert.equal(count('turk', 'cavalry'), 10);
-  assert.equal(count('turk', 'cannon'), 2);
-  assert.equal(count('turk', 'soldier'), 0);
-  assert.equal(count('turk', 'elite'), 0);
-  assert.deepEqual(engine.snapshot().gifts.find((g) => g.gift === 'Rose'), { gift: 'Rose', coins: 1, troops: { cavalry: 10, cannon: 2 } });
-  assert.equal(engine.snapshot().gifts.length, UNIT_GIFTS.length);
-  engine.setGifts();
-  gift('a', 'Rose');
-  assert.equal(count('turk', 'soldier'), 25);
+  send('a', { type: 'gift', giftName: 'Rose', count: 100, coins: 1 });
+  engine.setPrices([{ kind: 'cavalry', per: 1, gold: 7 }, { kind: 'archer', gold: -5, per: 'çok' }]);
+  say('a', '!süvari 3');
+  assert.equal(count('turk', 'cavalry'), 3);
+  assert.equal(kingdom('turk').treasury, 79);
+  assert.deepEqual(engine.snapshot().prices.find((row) => row.kind === 'archer'), { kind: 'archer', command: 'okçu', per: 10, gold: 1 });
+  engine.setPrices();
+  say('a', '!süvari 10');
+  assert.equal(kingdom('turk').treasury, 76);
 });
 
 test('the panel decides how hard soldiers strike, and the war is fought with those figures', () => {
@@ -118,8 +142,8 @@ test('a garrison rises every 5,000 points and ten of them make a castle', () => 
   gift('a', 'Finger Heart', 50); // 500 coins of one viewer: a garrison in their name
   assert.deepEqual(posts(), [1, 1]);
   assert.equal(kingdom('turk').castles[1].bey?.nickname, 'a');
-  gift('c', 'Galaxy', 10); // 100,000 points and ten garrisons of c's own
-  assert.deepEqual(posts(), [10, 10, 2, 10], 'the open posts fill first, then c gets a castle');
+  gift('c', 'Galaxy', 10); // 100,000 points and twenty garrisons of c's own
+  assert.deepEqual(posts(), [10, 10, 2, 10, 10], 'the open posts fill first, then c gets two castles');
   const towns = kingdom('turk').castles.map((c) => c.code);
   assert.ok(towns.every((town) => WORLD.castleNames.includes(town)), `every post is named after a town: ${towns}`);
   assert.equal(new Set(towns).size, towns.length);
@@ -127,8 +151,25 @@ test('a garrison rises every 5,000 points and ten of them make a castle', () => 
   assert.ok(kingdom('turk').castles.every((c) => c.army.guard > 0), 'and shared out among them');
   assert.ok(fx.some((e) => e.kind === 'castle' && e.kingdom === 'turk' && e.bey?.nickname === 'c'));
   gift('c', 'Universe', 4);
-  assert.equal(kingdom('turk').castles.length, 30);
-  assert.ok(kingdom('turk').castles.every((c) => c.garrisons === 10));
+  assert.ok(kingdom('turk').castles.length > 30, 'there is no limit but the ground');
+});
+
+test('a castle is named after whoever raised the most garrisons in it', () => {
+  const { say, send, kingdom, engine } = setup();
+  const pay = (id: string, coins: number) => send(id, { type: 'gift', giftName: 'Rose', count: coins, coins: 1 });
+  say('a', '!turk');
+  say('b', '!turk');
+  pay('a', 1_000); // two garrisons of a's own
+  const post = () => kingdom('turk').castles.find((c) => c.bey)!;
+  assert.equal(post().bey?.nickname, 'a');
+  // with no ground left b has to add to a's post
+  const state = engine.serialize();
+  const own = state.castles.find((c) => c.bey === 'a')!;
+  engine['war']['raise'] = () => undefined;
+  state.castles = [own];
+  pay('b', 1_500);
+  assert.equal(post().bey?.nickname, 'b');
+  assert.equal(post().garrisons, 8, 'three from the points, three from b, on the two that were there');
 });
 
 test('castles rise on free land, never inside another state', () => {
@@ -220,16 +261,18 @@ test('a raid marches with half of each garrison and puts the nearest castle unde
   const [battle] = results();
   assert.ok(battle.kind === 'battle' && battle.code === town && battle.winner === 'turk');
   assert.deepEqual(kingdom('irak').castles.map((c) => c.tributeTo), ['turk'], 'the castle stays theirs and pays');
-  assert.equal(kingdom('turk').castles.length, 3);
+  assert.equal(kingdom('turk').castles.length, 4);
   assert.equal(kingdom('irak').overlord, undefined);
 });
 
 test('a small raid fails against the walls', () => {
   const { say, gift, run, kingdom, results } = setup();
   say('a', '!iran');
+  say('d', '!irak');
   gift('a', 'Finger Heart', 3);
+  gift('d', 'Finger Heart', 2);
   say('a', '!hedef irak');
-  run(150);
+  run(200);
   const [battle] = results();
   assert.ok(battle.kind === 'battle' && battle.winner === 'irak' && !battle.conquered);
   assert.equal(kingdom('irak').overlord, undefined);
@@ -256,13 +299,13 @@ test('a beaten state hands a fifth of every gift to its conqueror, and breaks fr
   say('a', '!hedef iran');
   run(120);
   assert.equal(kingdom('iran').overlord, 'turk');
-  const before = { turk: kingdom('turk').power, iran: kingdom('iran').power, mine: count('iran', 'soldier'), theirs: count('turk', 'soldier') };
+  const before = { turk: kingdom('turk').power, iran: kingdom('iran').power, mine: kingdom('iran').treasury, theirs: kingdom('turk').treasury };
   assert.equal(kingdom('iran').freeAt, before.iran + rules.INDEPENDENCE_POINTS);
-  gift('d', 'Finger Heart', 100); // 5,000 points and 12,500 soldiers
+  gift('d', 'Finger Heart', 100); // 5,000 points and 500 gold
   assert.equal(kingdom('iran').power, before.iran + 4000);
   assert.equal(kingdom('turk').power, before.turk + 1000);
-  assert.equal(count('iran', 'soldier'), before.mine + 10_000);
-  assert.equal(count('turk', 'soldier'), before.theirs + 2_500);
+  assert.equal(kingdom('iran').treasury, before.mine + 400);
+  assert.equal(kingdom('turk').treasury, before.theirs + 100);
   gift('d', 'Galaxy', 6); // 48,000 of the 60,000 points stay: past the bar
   run(1);
   assert.equal(kingdom('iran').overlord, undefined);
@@ -353,12 +396,13 @@ test('a save from before castles keeps its army and earns its castles back', () 
     k.level = 1;
     k.growth = 0;
   }
-  const restored = new GameEngine({ state: old });
+  // opened the same day it was saved: a later month would start every state afresh
+  const restored = new GameEngine({ state: old, now: () => old.savedAt + 1000 });
   restored.tick(1);
   const turk = restored.snapshot().kingdoms.find((k) => k.id === 'turk')!;
   assert.equal(turk.power, 3_750_000);
-  assert.equal(turk.level, 7);
-  assert.equal(turk.castles.length, 30);
+  assert.equal(turk.level, 5);
+  assert.ok(turk.castles.length > 30);
   assert.equal(turk.castles.reduce((sum, c) => sum + c.army.heavy, turk.army.heavy), 750_000);
 });
 
@@ -386,6 +430,7 @@ test('a state nobody has supported for three days loses its protection', () => {
   const state = (id: KingdomId) => engine.snapshot().kingdoms.find((k) => k.id === id)!;
   send('a', { type: 'comment', text: '!turk' });
   send('a', { type: 'gift', giftName: 'Universe', count: 1, coins: 44999 });
+  arm(engine, 'a', 'Universe');
   send('a', { type: 'comment', text: '!hedef kurdistan' });
   assert.equal(engine.snapshot().wars.length, 0, 'a beylik is protected while the three days run');
   time += rules.ABANDON_MS;
@@ -426,13 +471,14 @@ test('gifts found a principality, which falls with its castle and can be founded
   gift('kemal', 'Rose', 1001);
   const [own] = owned('kurdistan', 'kemal');
   assert.equal(own.garrisons, 3, 'a garrison for every 500 coins');
-  assert.ok(armyCount(own.army) > 0, 'the soldiers of the gift man the new post');
+  assert.equal(engine.snapshot().kingdoms.find((k) => k.id === 'kurdistan')!.treasury, 1500, 'the gift itself is gold');
   gift('kemal', 'Rose', 500);
   assert.equal(owned('kurdistan', 'kemal').length, 1, 'one principality each');
   assert.equal(owned('kurdistan', 'kemal')[0].garrisons, 4);
 
   send('ali', { type: 'comment', text: '!turk' });
   gift('ali', 'Universe', 44999);
+  arm(engine, 'ali', 'Universe');
   while (engine.snapshot().kingdoms.find((k) => k.id === 'turk')!.level < rules.CONQUEST_LEVEL) engine.testLevelUp('turk');
   time += 2500;
   // only the viewer's own post is left to take, of a state big enough to be at war
@@ -850,12 +896,6 @@ test('a horseman is worth two soldiers, a spearman two horsemen, a musketeer thr
   // and in a siege: the same horsemen take a castle held by soldiers, not one held by spears
   assert.equal(siege({ cavalry: 30_000 }, { soldier: 10_000 }).winner, 'turk');
   assert.equal(siege({ cavalry: 30_000 }, { spearman: 10_000 }).winner, 'iran');
-});
-
-test('no gift brings more than five hundred guns', () => {
-  assert.equal(rules.giftTroops('Motorcycle', 2988).cannon, 500);
-  const dearer = rules.giftTroops('Bilinmeyen', 10_000);
-  assert.deepEqual([dearer.cannon, dearer.guard], [500, (10_000 - 2988) * 25]);
 });
 
 test('cannons in an old save are cut to the new count, once', () => {
