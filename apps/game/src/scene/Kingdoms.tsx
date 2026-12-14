@@ -11,6 +11,7 @@ import { flagGeometry, flagMaterial } from './flags';
 import { DRACO } from './Landscape';
 import { InstancedModel, adopt, compose, partsOf } from './materials';
 import { Puffs, type Source } from './particles';
+import { mastGeometry, mastMaterial } from './towers';
 
 interface Marker {
   kind: 'flag' | 'smoke';
@@ -145,6 +146,11 @@ function Capital({ id }: { id: KingdomId }) {
   const moved = useSnapshot((s) => s?.kingdoms.find((k) => k.id === id)?.seat?.join(','));
   const top = moved ? Math.min(MOVED_LAYERS, level) : level;
   const [x, y, z] = capitalPosition(id);
+  // a state that pays tribute flies its collector's flag beside its own, on the gate towers
+  const overlord = useSnapshot((s) => {
+    const k = s?.kingdoms.find((other) => other.id === id);
+    return k?.overlord && !k.annexed ? k.overlord : undefined;
+  });
   // every level has a seat of its own at the heart of the town; only an empire's is a palace
   const shown = useMemo(
     () => [...parts.layers.filter((l) => l.level <= Math.max(1, top)), ...(level >= PALACE_LEVEL ? parts.palace : parts.seats[Math.max(1, level) - 1])],
@@ -166,8 +172,23 @@ function Capital({ id }: { id: KingdomId }) {
         ))}
       </group>
       <Puffs sources={smoke} color="#d9d4cc" rise={1.4} />
+      {overlord && <Tributary own={id} to={overlord} {...(top >= WALL_LEVEL ? GATE_TOWERS : ROADSIDE)} />}
       <Label id={id} />
     </group>
+  );
+}
+
+/** Two masts before a gate: the palace's own flag on the left, its collector's on the right. */
+function Tributary({ own, to, aside, ahead, height, size = 0.95 }: { own: KingdomId; to: KingdomId; aside: number; ahead: number; height: number; size?: number }) {
+  return (
+    <>
+      {[own, to].map((flag, side) => (
+        <group key={flag} position={[side ? aside : -aside, 0, ahead]}>
+          <mesh geometry={mastGeometry} material={mastMaterial} scale={[1.6, height, 1.6]} />
+          <mesh position={[0, height, 0]} scale={size} geometry={flagGeometry} material={flagMaterial(flag)} castShadow />
+        </group>
+      ))}
+    </>
   );
 }
 
@@ -178,7 +199,7 @@ function Town({ id }: { id: KingdomId }) {
 }
 
 /** A second palace, taken in conquest: the winner's own, a size smaller, where the fallen one stood. */
-function SecondPalace({ id, x, y, z }: { id: KingdomId; x: number; y: number; z: number }) {
+function SecondPalace({ id, x, y, z, to }: { id: KingdomId; x: number; y: number; z: number; to?: KingdomId }) {
   const { scene } = useGLTF(`/kingdoms/${id}.glb`, DRACO);
   // the capital already holds the model: this is a copy of its palace
   const palace = useMemo(() => {
@@ -187,19 +208,22 @@ function SecondPalace({ id, x, y, z }: { id: KingdomId; x: number; y: number; z:
   }, [scene]);
   if (!palace) return null;
   return (
-    <group position={[x, y + 0.02, z]} scale={SECOND_PALACE_SCALE}>
-      <Layer layer={palace} kingdom={id} rise />
+    <group position={[x, y + 0.02, z]}>
+      <group scale={SECOND_PALACE_SCALE}>
+        <Layer layer={palace} kingdom={id} rise />
+      </group>
+      {to && <Tributary own={id} to={to} {...BY_PALACE} />}
     </group>
   );
 }
 
 function SecondPalaces({ data }: { data: TerrainData }) {
-  const list = useSnapshot((s) => (s?.kingdoms ?? []).flatMap((k) => k.castles.filter((c) => c.palace).map((c) => `${k.id}:${c.x}:${c.z}`)).join(' '));
+  const list = useSnapshot((s) => (s?.kingdoms ?? []).flatMap((k) => k.castles.filter((c) => c.palace).map((c) => `${k.id}:${c.x}:${c.z}:${c.tributeTo ?? ''}`)).join(' '));
   return (
     <>
       {(list ? list.split(' ') : []).map((entry) => {
-        const [id, x, z] = entry.split(':') as [KingdomId, string, string];
-        return <SecondPalace key={entry} id={id} x={Number(x)} y={Math.max(heightAt(data, Number(x), Number(z)), 0.05)} z={Number(z)} />;
+        const [id, x, z, to] = entry.split(':') as [KingdomId, string, string, KingdomId | ''];
+        return <SecondPalace key={`${id}:${x}:${z}`} id={id} x={Number(x)} y={Math.max(heightAt(data, Number(x), Number(z)), 0.05)} z={Number(z)} to={to || undefined} />;
       })}
     </>
   );
@@ -293,6 +317,12 @@ function Ruin({ id, data }: { id: KingdomId; data: TerrainData }) {
 const CAPITAL_SCALE = 0.5;
 const SECOND_PALACE_SCALE = 0.38;
 const MOVED_LAYERS = 3;
+/** the level at which a capital has its walls */
+const WALL_LEVEL = 4;
+/** where the two tribute masts stand: on the gate towers (kingdoms.py), beside the road, or by a second palace */
+const GATE_TOWERS = { aside: 2.47, ahead: 3.4, height: 2.9 };
+const ROADSIDE = { aside: 1.5, ahead: 2.3, height: 2.1 };
+const BY_PALACE = { aside: 1.3, ahead: 1.2, height: 1.9, size: 0.7 };
 const BUILDING_SCALE = 0.6;
 const BUILDING_NODES = [...KINGDOM_IDS.map((k) => `house_${k}`), 'farm', 'lumber', 'quarry', 'mine', 'market', 'tower', 'academy', 'scaffold'];
 

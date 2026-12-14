@@ -202,3 +202,8 @@
 - [x] İstanbul, Londra, Bağdat ve Şam biraz kaydırıldı; 54 kıyı kalesi en çok 1,4 birim içeri alındı
 - [x] Kale yeri 225 → 222 (İstanbul'un yeni yerine denk gelenler); kayıtlı kaleler korundu
 - [x] Testler: motor 129, sunucu 15, ekran 8; gerçek sunucu yeni haritayla yeniden başlatıldı
+
+## 2026-12-14 — Haraçta iki bayrak
+- [x] Haraç ödeyen kalenin iki yan burcunda kendi bayrağı ve haraç alanın bayrağı (haraç bitince eski tek bayrak)
+- [x] Haraçgüzar payitaht ve haraç ödeyen ikinci saray da iki bayrak asıyor
+- [x] Testler: ekran 9; derlendi; deneme sayfasında haraç verisi taklit edilerek gözle bakıldı

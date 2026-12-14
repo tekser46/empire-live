@@ -14,6 +14,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Seviye eşikleri: 25 bin, 100 bin (savaş), 300 bin, 1 milyon, 4,4 milyon (fetih, saray), 8,8 milyon
 - 5.000 puan 1 garnizon, 10 garnizon 1 kale, **kale sınırı yok** (222 yer); kale en çok garnizonu verenin adıyla;
   her 500 jetonluk hediye izleyicinin adına garnizon
+- Haraç ödeyen kale, saray ve payitaht iki bayrak asar (kendi devleti ve haraç alan): kalede iki yan burca
+  (`apps/game/src/scene/towers.ts`), payitaht ve ikinci sarayda kapı önüne (`Kingdoms.tsx` `Tributary`).
+  10 garnizonu olmayan ordugâhta burç tek olduğu için alt alta
 - Savaş: kale haraca bağlanır. Fetih: tek kale. Beylikler arası çadır savaşı. Saray düşüp bey çıkmazsa kazanan
   ikinci saray yükseltir
 - Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar), `teslim`; müttefikteki ordu evine döner
@@ -62,7 +65,7 @@ Henüz yok / doğrulanmadı:
 - Gerçek bir TikTok yayınından olay akışı (kullanıcının canlı yayını gerekli, bkz. `docs/TIKTOK.md`)
 - Canlı izleme internete açılmadı: tünel ya da barındırma (kullanıcı kararı; ücretliyse onay), HTTPS ve
   aydınlatma metni gerekiyor. TikTok yayınında site adresi, bağlantı ya da QR kod gösterilmemeli
-- İkinci saray ekranda net olarak doğrulanmadı
+- İkinci saray gerçek bir fetihten sonra ekranda görülmedi (çizimi deneme verisiyle doğrulandı)
 - 10 devletle uzun süreli yük, OBS içinde deneme
 - PostgreSQL + Prisma (kayıt şu an `data/state.json`)
 - Panelde: oyuncu yönetimi, moderasyon, hediye eşleştirme, model yönetimi, yedekten dönme

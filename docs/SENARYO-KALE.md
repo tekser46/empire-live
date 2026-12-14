@@ -82,6 +82,7 @@ beyliklere, beylikler devletlere dokunamaz. Yenilen 10 dakika korunur.
 2. Kuşatma en az 60, en çok 180 saniye sürer; spiker durumu anlatır. Süre dolunca ayakta kalan kale kurtulur.
 3. Kale düşerse **haraca bağlanır**: sahibinde kalır, devlete gelen her hediyenin bir kale payı kazanana gider
    (toplam en çok yarısı). Kalenin devleti 50.000 puan daha toplayınca ya da savaşı geri kazanınca kurtulur.
+   Haraç sürdükçe burçlarında iki bayrak dalgalanır: kendi devletininki ve haraç verdiği devletinki.
 4. Yolun denize denk gelen kısmını ordu devlet renginde yelkenli kadırgalarla geçer; kıyıdaki kuşatmada
    gemiler surların açığında bekler. Büyük ordu (50.000 güç üstü ya da ordugâhlı sefer) iki koldan ilerler:
    biri suyu dolanıp karadan, biri kıyıdan gemiyle. İki kol aynı anda varır; bu yalnız görüntüdür.

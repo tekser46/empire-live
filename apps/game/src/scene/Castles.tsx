@@ -12,12 +12,16 @@ import { flagGeometry, flagMaterial } from './flags';
 import { DRACO } from './Landscape';
 import { InstancedModel, compose, partsOf, type Part } from './materials';
 import { SIZE, TOWER, around, type Piece } from './posts';
+import { mastGeometry, mastMaterial, towerTops } from './towers';
 
 const CAPACITY = 240;
 const RISE_SECONDS = 1.8;
 /** labels would bury the map from high up: only castles this near the camera carry one */
 const LABEL_DISTANCE = 105;
 const LABELS = 12;
+/** the poles a tributary castle raises on its towers, and the size of the flags on them */
+const PENNON_POLE = 0.55;
+const PENNON_SIZE = 0.6;
 /** principalities named at once; with more of them they take turns */
 const LORDS = 6;
 const TURN_SECONDS = 8;
@@ -82,14 +86,21 @@ export function Castles({ data }: { data: TerrainData }) {
     // every state builds in its own style; the flag hangs where that castle's marker says
     const castles = {} as Record<KingdomId, InstancedModel>;
     const poles = {} as Record<KingdomId, THREE.Vector3>;
+    const towers = {} as Record<KingdomId, [THREE.Vector3, THREE.Vector3]>;
     for (const id of KINGDOM_IDS) {
       const node = scene.getObjectByName(`castle_${id}`)!;
       castles[id] = make(`castle_${id}`);
+      towers[id] = towerTops(bake(node).map((part) => part.geometry));
       poles[id] = node.children.find((child) => child.name.startsWith('flag'))!.position.clone();
     }
+    const pennonPoles = new THREE.InstancedMesh(mastGeometry, mastMaterial, CAPACITY * 2);
+    pennonPoles.frustumCulled = false;
+    pennonPoles.count = 0;
     return {
       castles,
       poles,
+      towers,
+      pennonPoles,
       bazaar: make('bazaar'),
       caravanserai: make('caravanserai'),
       tent: make('tent', CAPACITY * 10),
@@ -119,6 +130,7 @@ export function Castles({ data }: { data: TerrainData }) {
     const all = [...Object.values(models.castles), models.bazaar, models.caravanserai, models.tent, models.tower];
     for (const model of all) model.begin();
     const counts: Partial<Record<KingdomId, number>> = {};
+    let masts = 0;
 
     for (const kingdom of snapshot.kingdoms) {
       for (const castle of kingdom.castles) {
@@ -149,23 +161,39 @@ export function Castles({ data }: { data: TerrainData }) {
           const py = heightAt(data, piece.x, piece.z);
           models[piece.kind].push(compose(matrix, piece.x, py, piece.z, facing, SIZE, Math.max(0.02, SIZE * rise), SIZE), piece.kind === 'tent' ? cloth[kingdom.id] : undefined);
         }
-        // a camp flies over its tower; a castle from the pole of its own design, which turns with it
-        const pole = models.poles[kingdom.id];
-        const px = done ? castle.x + (pole.x * Math.cos(facing) + pole.z * Math.sin(facing)) * SIZE : castle.x;
-        const pz = done ? castle.z + (pole.z * Math.cos(facing) - pole.x * Math.sin(facing)) * SIZE : castle.z;
-        const top = done ? pole.y : 2.0;
-        const hoist = (id: KingdomId, height: number, size: number) => {
+        // a point of the model, carried to where this castle stands and the way it faces
+        const placed = (point: THREE.Vector3): [number, number] => [
+          castle.x + (point.x * Math.cos(facing) + point.z * Math.sin(facing)) * SIZE,
+          castle.z + (point.z * Math.cos(facing) - point.x * Math.sin(facing)) * SIZE,
+        ];
+        const hoist = (id: KingdomId, [fx, fz]: [number, number], height: number, size: number) => {
           const slot = counts[id] ?? 0;
           if (slot >= CAPACITY) return;
-          models.flags[id].setMatrixAt(slot, compose(matrix, px, y + height * SIZE * rise, pz, 0, size));
+          models.flags[id].setMatrixAt(slot, compose(matrix, fx, y + height * rise, fz, 0, size));
           counts[id] = slot + 1;
         };
-        hoist(kingdom.id, top, done ? 0.62 : 0.5);
-        // a castle under tribute flies its collector's flag over its own
-        if (castle.tributeTo) hoist(castle.tributeTo, top + (done ? 0.75 : 0.7), done ? 0.5 : 0.42);
+        if (done && castle.tributeTo) {
+          // a castle under tribute flies two flags on its towers for as long as it pays: its own and its collector's
+          [kingdom.id, castle.tributeTo].forEach((flag, side) => {
+            const top = models.towers[kingdom.id][side]!;
+            const at = placed(top);
+            const foot = top.y * SIZE - 0.04;
+            models.pennonPoles.setMatrixAt(masts++, compose(matrix, at[0], y + foot * rise, at[1], 0, 1, PENNON_POLE * rise, 1));
+            hoist(flag, at, foot + PENNON_POLE, PENNON_SIZE);
+          });
+        } else {
+          // a camp flies over its tower; a castle from the pole of its own design, which turns with it
+          const pole = models.poles[kingdom.id];
+          const at: [number, number] = done ? placed(pole) : [castle.x, castle.z];
+          const top = done ? pole.y : 2.0;
+          hoist(kingdom.id, at, top * SIZE, done ? 0.62 : 0.5);
+          if (castle.tributeTo) hoist(castle.tributeTo, at, (top + 0.7) * SIZE, 0.42);
+        }
       }
     }
     for (const model of all) model.end();
+    models.pennonPoles.count = masts;
+    models.pennonPoles.instanceMatrix.needsUpdate = true;
     for (const id of KINGDOM_IDS) {
       models.flags[id].count = counts[id] ?? 0;
       models.flags[id].instanceMatrix.needsUpdate = true;
@@ -221,6 +249,7 @@ export function Castles({ data }: { data: TerrainData }) {
       {[...Object.values(models.castles), models.bazaar, models.caravanserai, models.tent, models.tower].map((model) => (
         <primitive key={model.group.uuid} object={model.group} />
       ))}
+      <primitive object={models.pennonPoles} />
       {KINGDOM_IDS.map((id) => (
         <primitive key={id} object={models.flags[id]} />
       ))}
