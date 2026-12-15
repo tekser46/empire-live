@@ -383,6 +383,10 @@ VRoid Studio'da (ücretsiz) yapıp VRM olarak verir. Dosya `data/avatar/sunucu.v
   açılır), dosya yoksa düğme kapalı. Karakterin altında “Yapay zekâ sunucu” yazısı sabit
 - [x] Deneme: küre ve kutulardan yapılmış sahte bir VRM 1.0 ile yükleme, kamera kadrajı, ağız, panel düğmesi görüldü;
   ses çözümleyicisi sentetik sesle denendi (sunucu 21, oyun 10 test geçti, tür denetimi temiz)
-- [ ] Gerçek karakter dosyası yok: kullanıcı VRoid Studio'da yapıp `data/avatar/sunucu.vrm` olarak koyacak; modelle kadraj ve
-  ışık yeniden bakılır. VRM 0.x ve 1.0 desteklenir
+- [x] Karakter: kullanıcı “internette bul” dedi; VRoid'in resmî yardım sayfası CC0 saydığı `HairSample_Male` (OpenGameArt,
+  “VRoid Studio CC0 models”, 15,5 MB zip) onayla indirildi ve `data/avatar/sunucu.vrm` olarak konuldu (git'e girmez). Dosyanın
+  kendi künyesi de CC0, ticari kullanım serbest, anma gerekmez. Anime tarzı, kullanıcıya benzemez. `Base_Male` da denendi,
+  okul üniformalıydı, seçilmedi. VRM 0.x ve 1.0 desteklenir
+- [x] Kol indirme modelin dinlenme duruşuna göre ayarlanır (0.x modelde kollar havaya kalkıyordu; düzeltildi)
+- [ ] Gerçek karakterle düzeltilen sürüm yayındaki ekrana henüz alınmadı
 - [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)

@@ -77,6 +77,11 @@ function Actor({ vrm }: { vrm: VRM }) {
   const state = useRef({ nextBlink: 1.5, blinkAt: -1, smile: 0, anger: 0 });
   const look = useMemo(() => new Vector3(), []);
   const scratch = useMemo(() => new Vector3(), []);
+  // which way each arm points in the rest pose differs between VRM 0.x and 1.0 models: lower it from there
+  const sides = useMemo(() => {
+    const out = (name: 'leftLowerArm' | 'rightLowerArm', fallback: number) => Math.sign(vrm.humanoid.getNormalizedBoneNode(name)?.position.x ?? fallback) || fallback;
+    return { left: out('leftLowerArm', 1), right: out('rightLowerArm', -1) };
+  }, [vrm]);
 
   // stand the bust in the frame: the head sits a little above the middle, the shoulders below
   useEffect(() => {
@@ -110,12 +115,12 @@ function Actor({ vrm }: { vrm: VRM }) {
     const breath = Math.sin(t * 1.5);
     const leftArm = bone('leftUpperArm');
     const rightArm = bone('rightUpperArm');
-    if (leftArm) leftArm.rotation.z = -1.2 + breath * 0.012;
-    if (rightArm) rightArm.rotation.z = 1.2 - breath * 0.012;
+    if (leftArm) leftArm.rotation.z = -sides.left * (1.2 - breath * 0.01);
+    if (rightArm) rightArm.rotation.z = -sides.right * (1.2 + breath * 0.01);
     const leftLower = bone('leftLowerArm');
     const rightLower = bone('rightLowerArm');
-    if (leftLower) leftLower.rotation.y = -0.12;
-    if (rightLower) rightLower.rotation.y = 0.12;
+    if (leftLower) leftLower.rotation.y = -sides.left * 0.12;
+    if (rightLower) rightLower.rotation.y = -sides.right * 0.12;
     const chest = bone('chest') ?? bone('spine');
     if (chest) {
       chest.rotation.x = breath * 0.012;
