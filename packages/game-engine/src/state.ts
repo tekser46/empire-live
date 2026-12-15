@@ -53,6 +53,8 @@ export interface Kingdom {
   /** likes its own viewers gave this month, and how many garrisons they have already raised */
   likes?: number;
   likeMarks?: number;
+  /** garrisons its soldier count has raised: the army's size at first reaching each multiple of SOLDIERS_PER_GARRISON */
+  soldierMarks?: number;
   /** gold from its viewers' gifts, which the ruler spends on soldiers */
   treasury: number;
   /** when its own viewers last liked, shared or gifted */

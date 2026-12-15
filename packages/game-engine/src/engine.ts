@@ -954,6 +954,7 @@ export class GameEngine {
     }
     this.state.alliances = this.state.alliances.filter((a) => a.endsAt > t);
     this.war.tick(dt);
+    for (const k of this.state.kingdoms) this.soldierGarrisons(k);
     this.tickQuest(t);
     if (t >= this.state.tournament.endsAt) this.finishTournament();
     this.tickCalendar(t);
@@ -981,6 +982,20 @@ export class GameEngine {
     const k = this.kingdom(id);
     k.supportedAt = this.now();
     k.forsaken = false;
+  }
+
+  /**
+   * A state whose army reaches another SOLDIERS_PER_GARRISON soldiers raises one more garrison (the like rule's
+   * garrisons come on top). The garrisons make castles and so the land grows. A garrison that cannot stand yet waits.
+   */
+  private soldierGarrisons(k: Kingdom): void {
+    const due = Math.floor(this.war.soldiers(k.id) / R.SOLDIERS_PER_GARRISON) - (k.soldierMarks ?? 0);
+    if (due <= 0) return;
+    const { raised, built } = this.war.raiseGarrisons(k.id, due);
+    if (!raised) return;
+    k.soldierMarks = (k.soldierMarks ?? 0) + raised;
+    this.log(lines(this.lang).soldierGarrison(this.title(k.id), raised, k.soldierMarks * R.SOLDIERS_PER_GARRISON), k.id);
+    if (built.length) this.announceCastles(k.id, built);
   }
 
   /** People gather to a state. Past a certain size some of the newcomers take up arms. */
@@ -1569,6 +1584,7 @@ export class GameEngine {
       k.likePoints ??= 0;
       k.likes ??= 0;
       k.likeMarks ??= 0;
+      k.soldierMarks ??= 0;
       k.supportedAt ??= this.now();
       k.treasury ??= 0;
       k.level = Math.max(levelFor(k.points), k.empire ? PALACE_LEVEL : 1);
@@ -1674,6 +1690,7 @@ export class GameEngine {
       likePoints: 0,
       likes: 0,
       likeMarks: 0,
+      soldierMarks: 0,
       treasury: 0,
       granted: { garrisons: 0 },
       supportedAt: this.now(),

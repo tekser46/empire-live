@@ -251,7 +251,9 @@ test('a raid marches with half of each garrison and puts the nearest castle unde
   gift('m', 'Finger Heart', 50);
   gift('n', 'Finger Heart', 50);
   assert.equal(kingdom('irak').castles.length, 1);
+  run(1); // the army the Galaxies bought raises its garrisons first (5,000 soldiers each)
   const before = strength('turk');
+  const castlesBefore = kingdom('turk').castles.length;
   say('a', '!hedef irak');
   const [war] = engine.snapshot().wars;
   const town = kingdom('irak').castles[0].code;
@@ -261,7 +263,7 @@ test('a raid marches with half of each garrison and puts the nearest castle unde
   const [battle] = results();
   assert.ok(battle.kind === 'battle' && battle.code === town && battle.winner === 'turk');
   assert.deepEqual(kingdom('irak').castles.map((c) => c.tributeTo), ['turk'], 'the castle stays theirs and pays');
-  assert.equal(kingdom('turk').castles.length, 4);
+  assert.equal(kingdom('turk').castles.length, castlesBefore, 'a raid takes no castle');
   assert.equal(kingdom('irak').overlord, undefined);
 });
 

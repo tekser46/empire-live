@@ -15,6 +15,8 @@ type Lines = {
   likeGoal: (likes: number, given: { k: string; soldiers: number }[]) => string;
   /** a won attack paid its state's treasury */
   attackPrize: (k: string, gold: number) => string;
+  /** a state's army grew to another multiple of 5,000 and raised garrisons */
+  soldierGarrison: (k: string, garrisons: number, soldiers: number) => string;
   /** a state's likes raised garrisons and brought soldiers */
   likeGarrison: (k: string, garrisons: number, soldiers: number) => string;
   /** ten garrisons from likes (a castle's worth) bring guns and men */
@@ -122,6 +124,8 @@ const tr: Lines = {
           : 'Sıradaki hedefe!'
     }`,
   attackPrize: (k, gold) => `🪙 ${genitive(k)} hazinesine saldırı ödülü: ${gold} altın.`,
+  soldierGarrison: (k, garrisons, soldiers) =>
+    `⛺ ${genitive(k)} ordusu ${soldiers.toLocaleString('tr-TR')} askere ulaştı: ${garrisons > 1 ? `${garrisons} yeni garnizon` : 'yeni garnizon'} kuruldu.`,
   likeGarrison: (k, garrisons, soldiers) =>
     `❤️ ${genitive(k)} halkının beğenisi ${garrisons > 1 ? `${garrisons} garnizon` : 'bir garnizon'} kurdu: ${soldiers.toLocaleString('tr-TR')} asker geldi!`,
   castleGift: (k, cannons, cavalry, riflemen) =>
@@ -232,6 +236,8 @@ const en: Lines = {
           : 'On to the next one!'
     }`,
   attackPrize: (k, gold) => `🪙 Attack prize for the treasury of ${k}: ${gold} gold.`,
+  soldierGarrison: (k, garrisons, soldiers) =>
+    `⛺ The army of ${k} reached ${soldiers.toLocaleString('en-US')} soldiers: ${garrisons > 1 ? `${garrisons} new garrisons` : 'a new garrison'} stand.`,
   likeGarrison: (k, garrisons, soldiers) =>
     `❤️ The likes of ${k} raised ${garrisons > 1 ? `${garrisons} garrisons` : 'a garrison'}: ${soldiers.toLocaleString('en-US')} soldiers arrive!`,
   castleGift: (k, cannons, cavalry, riflemen) =>

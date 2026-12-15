@@ -298,6 +298,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   <h2>Garnizon, kale ve saray</h2>
   <ul class="plain">
     <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. <b>Kale sayısının sınırı yok:</b> boş toprak oldukça yeni kale kurulur. Beğenilerden gelen puan seviyeyi yükseltir ama garnizon saymaz: beğeniler kendi garnizonunu kurar (yukarıda).</li>
+    <li><b>Ordu büyüdükçe de garnizon kurulur:</b> devletin askeri (ekrandaki ⚔ sayısı) her ${n(R.SOLDIERS_PER_GARRISON)}'e ulaştığında bir garnizon daha kurulur. Garnizon, asker ölse de geri alınmaz; bir sonrakisi için asker sayısının sonraki ${n(R.SOLDIERS_PER_GARRISON)}'e ulaşması gerekir. Garnizonlar kale, kaleler toprağı büyütür.</li>
     <li>Kale, kurulduğu tarihî şehrin adıyla anılır ve üstünde en çok garnizon veren izleyicinin adı yazar.</li>
     <li>Kazanılan her saldırı, seferi yöneten devletin hazinesine <b>${R.ATTACK_GOLD} altın</b> yazar (bir seferde bir kez; müttefike yardım yürüyüşü saldırı sayılmaz).</li>
     <li>Bir devlet <b>günde ${R.SIEGES_PER_DAY} kez</b> kuşatılabilir. İki kuşatma arasında ${minutes(R.SHIELD_MS)} dakika korunur; ${R.SIEGES_PER_DAY}. kuşatmadan sonra gece yarısına kadar kimse saldıramaz. Savunanın onda birinden küçük bir ordunun saldırısı sayılmaz.</li>

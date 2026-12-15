@@ -486,6 +486,17 @@ export class Warfare {
     return done;
   }
 
+  /** Everyone under a state's banner, counted as the screen counts them: at the palace, in its camps and on the road. */
+  soldiers(id: KingdomId): number {
+    let count = armyCount(this.host.kingdom(id).army) + armyCount(this.abroad(id));
+    for (const c of this.castlesOf(id)) count += armyCount(c.army);
+    for (const war of this.host.warState().wars) {
+      if (war.attacker === id) count += armyCount(war.army);
+      for (const convoy of war.convoys ?? []) if (id === (convoy.defending ? war.target : war.attacker)) count += armyCount(convoy.army);
+    }
+    return Math.round(count);
+  }
+
   /** A fallen state raises nothing until a bey has come forward, or enough of its people have. */
   private mayRaise(id: KingdomId): boolean {
     const k = this.host.kingdom(id);

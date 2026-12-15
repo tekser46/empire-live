@@ -107,6 +107,12 @@ export const LIKE_GOAL_SOLDIERS = 100;
  */
 export const LIKES_PER_GARRISON = 5_000;
 export const LIKE_GARRISON_SOLDIERS = 5_000;
+/**
+ * A state's army raises garrisons too: every time the soldiers it has (the number the screen shows: palace, camps
+ * and the road) first reach another multiple of this, one more garrison stands. Garrisons are never taken back when
+ * soldiers fall; the next one waits for the next multiple.
+ */
+export const SOLDIERS_PER_GARRISON = 5_000;
 /** what every ten garrisons the likes raise (50,000 likes, a castle's worth) bring their state */
 export const CASTLE_GIFT = { cannon: 10, cavalry: 1_000, musketeer: 1_000 } as const;
 /** a goal out of reach is brought closer after this long */

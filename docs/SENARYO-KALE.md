@@ -63,6 +63,12 @@ yerleri sonradan yitirse de kalır (saray düşüp devlet fethedilirse gider).
   (`Kingdom.likes`, `likeMarks`) ve ay sonunda devletle sıfırlanır. Beğeniden gelen puan (3 beğeni = 10 puan) seviyeyi yükseltir
   ama garnizon saymaz (`Kingdom.likePoints`, `war.ts` `build`): yoksa kale 50 bin değil yaklaşık 11 bin beğenide gelirdi.
   3 beğeni = 1 asker aynen sürer. Puanla (gelen hediyeyle) kurulan kalelere bu hediye verilmez.
+- **Asker sayısıyla garnizon** (kullanıcı kararı, 15.12.2026; beğeniyle gelen garnizona ek olarak, ikisi birlikte çalışır): devletin askeri
+  (ekrandaki ⚔ sayısı: saray, kamplar ve yoldakiler, her tür birim bir sayılır) her **5.000**'e ilk ulaştığında bir garnizon kurulur
+  (`rules.ts` `SOLDIERS_PER_GARRISON`, `engine.ts` `soldierGarrisons`, `war.ts` `soldiers`). Garnizon asker ölünce geri alınmaz; bir
+  sonrakisi askerin sonraki 5.000'e ulaşmasını bekler (`Kingdom.soldierMarks`). 10 garnizon kale olur, kale toprağı büyütür. Dikkat:
+  altınla alınan asker de sayıldığı için kale çok ucuzlar (1 altın = 100 asker iken 500 altın bir kale) ve Universe gibi büyük
+  alımlar yerin elverdiği kadar kale kurdurur; kale hediyesi (10 top…) yalnız beğeni garnizonlarına verilir.
 - Her **5.000 puan** bir garnizon. Aynı yerde **10 garnizon bir kale** olur. **Kale sayısının sınırı yoktur**;
   boş toprak oldukça yeni kale kurulur (haritada 222 yer).
 - Garnizon önce en dolu yarım yere gider; hepsi kale olunca yeni bir yer açılır.

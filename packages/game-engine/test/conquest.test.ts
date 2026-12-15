@@ -81,6 +81,7 @@ test('a conquest takes one castle a war, three wars a day, and the palace only w
   gift('a', 'Universe', 3);
   raise('kurdistan', 4);
   keep('kurdistan', 3);
+  run(1); // the army the Universes bought raises its garrisons first (5,000 soldiers each)
   const mine = kingdom('turk').castles.length;
   const march = () => {
     say('a', '!fetih kurdistan');

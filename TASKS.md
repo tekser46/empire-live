@@ -441,3 +441,10 @@ Kullanıcı kararı: her başarılı saldırıda 10 altın kazanılır.
 - [x] `war.ts` `finish`: kazanılan saldırı seferi yöneten devletin hazinesine `rules.ts` `ATTACK_GOLD` (10) altın yazar; bir seferde bir kez, yardım yürüyüşü sayılmaz; panel akışında satır (anlatıcı konuşmaz)
 - [x] Test: `war.test.ts` (kazanılan saldırı +10, yenilen devlete bir şey yok); motor 150 test geçti; kurallar sayfası, SENARYO-KALE.md, CLAUDE.md güncellendi
 - [ ] Canlı sunucuda yok: yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)
+
+## 2026-12-15 — Asker sayısıyla garnizon
+Kullanıcı kararı: beğeniyle garnizon kalsın, bir de asker sayısı 5.000e her ulaştığında garnizon kurulsun (ikisi birlikte); 10 garnizon kale, toprak büyür.
+- [x] `war.ts` `soldiers` (ekrandaki ⚔ sayısı), `engine.ts` `soldierGarrisons`, `Kingdom.soldierMarks`, `rules.ts` `SOLDIERS_PER_GARRISON`; garnizon asker ölünce geri alınmaz
+- [x] Testler: `soldiergarrison.test.ts` (3); iki eski savaş testi (`conquest`, `war`) büyük ordunun kurduğu garnizonu hesaba katacak biçimde güncellendi; motor 153 test geçti
+- [ ] Dikkat (kullanıcıya söylendi): altınla alınan asker de sayıldığı için kale çok ucuzlar; Universe tek seferde yerin elverdiği kadar kale kurdurur
+- [ ] Canlı sunucuda yok: yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)
