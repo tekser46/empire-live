@@ -216,6 +216,9 @@ export const wholeArmy = (a: Army): Army => armyOf(Object.fromEntries(UNIT_KINDS
 export class Warfare {
   constructor(private readonly host: WarHost) {}
 
+  /** when the bound states next pay their soldiers (not saved: after a restart the first payment is at once) */
+  private nextLevy = 0;
+
   // ---- queries ---------------------------------------------------------------
 
   castlesOf(id: KingdomId): CastleState[] {
@@ -1364,6 +1367,10 @@ export class Warfare {
     this.settleLands(t);
     this.drain(t);
     this.movePalaces();
+    if (t >= this.nextLevy) {
+      this.nextLevy = t + R.TRIBUTE_SOLDIER_MS;
+      this.collectSoldiers();
+    }
     for (const k of KINGDOM_IDS.map((id) => this.host.kingdom(id))) {
       if (k.overlord && !k.annexed && t >= k.tributeUntil) {
         const overlord = k.overlord;
@@ -1706,6 +1713,45 @@ export class Warfare {
       const count = paying.filter((c) => c.tribute!.to === to).length;
       return count ? [{ to, share: (whole * count) / paying.length }] : [];
     });
+  }
+
+  /**
+   * Every TRIBUTE_SOLDIER_MS each state bound to another pays it TRIBUTE_SOLDIERS soldiers: a state under an overlord
+   * pays it, and each collector its castles pay is paid once more. They come from the palace reserve first, then from
+   * the camps (never one under siege), and only as many as there are.
+   */
+  private collectSoldiers(): void {
+    const fed = new Set<KingdomId>();
+    for (const payer of KINGDOM_IDS) {
+      const k = this.host.kingdom(payer);
+      const collectors = new Set<KingdomId>();
+      if (k.overlord) collectors.add(k.overlord);
+      for (const c of this.castlesOf(payer)) if (c.tribute) collectors.add(c.tribute.to);
+      collectors.delete(payer);
+      for (const collector of collectors) {
+        const taken = this.levySoldiers(payer, R.TRIBUTE_SOLDIERS);
+        if (!taken) continue;
+        this.host.kingdom(collector).army.soldier += taken;
+        fed.add(collector);
+      }
+    }
+    for (const id of fed) this.settle(id);
+  }
+
+  /** Takes up to `wanted` foot soldiers from a state's reserve, then from its camps; says how many it got. */
+  private levySoldiers(id: KingdomId, wanted: number): number {
+    const camps = this.castlesOf(id)
+      .filter((c) => !this.siegeOf(id, c.id))
+      .sort((a, b) => b.army.soldier - a.army.soldier);
+    let left = wanted;
+    for (const army of [this.host.kingdom(id).army, ...camps.map((c) => c.army)]) {
+      const take = Math.min(left, Math.floor(army.soldier));
+      if (take <= 0) continue;
+      army.soldier -= take;
+      left -= take;
+      if (left <= 0) break;
+    }
+    return wanted - left;
   }
 
   /** A fallen castle flies the winner's flag and its land goes with it. */

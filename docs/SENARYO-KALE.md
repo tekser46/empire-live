@@ -91,6 +91,10 @@ beyliklere, beylikler devletlere dokunamaz. Yenilen 10 dakika korunur.
 3. Kale düşerse **haraca bağlanır**: sahibinde kalır, devlete gelen her hediyenin bir kale payı kazanana gider
    (toplam en çok yarısı). Kalenin devleti 50.000 puan daha toplayınca ya da savaşı geri kazanınca kurtulur.
    Haraç sürdükçe burçlarında iki bayrak dalgalanır: kendi devletininki ve haraç verdiği devletinki.
+   **Asker vergisi** (kullanıcı kararı, 15.12.2026): haraca bağlı her devlet (başka devletin altında, ya da kaleleri haraçta olan),
+   haraç aldığı devlete **her 5 saniyede 5 asker** verir (`rules.ts` `TRIBUTE_SOLDIERS`, `TRIBUTE_SOLDIER_MS`; `war.ts`
+   `collectSoldiers`). Askerler önce sarayın yedeğinden, sonra kuşatılmayan kamplardan alınır; ne varsa o kadar. Hem devlet hem
+   kale aynı devlete bağlıysa tek ödeme sayılır; iki ayrı devlete bağlıysa ikisine de ödenir.
 4. Yolun denize denk gelen kısmını ordu devlet renginde yelkenli kadırgalarla geçer; kıyıdaki kuşatmada
    gemiler surların açığında bekler. Büyük ordu (50.000 güç üstü ya da ordugâhlı sefer) iki koldan ilerler:
    biri suyu dolanıp karadan, biri kıyıdan gemiyle. İki kol aynı anda varır; bu yalnız görüntüdür.

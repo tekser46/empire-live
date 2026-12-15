@@ -208,6 +208,9 @@ export const COMMENTARY_MS = 18_000;
 export const RAID_SHARE = 0.5;
 /** castles under tribute send their share of every gift, never more than this altogether */
 export const TRIBUTE_CAP = 0.5;
+/** a state bound to another (under its overlord, or with castles under its tribute) also pays it this many soldiers this often */
+export const TRIBUTE_SOLDIERS = 5;
+export const TRIBUTE_SOLDIER_MS = 5_000;
 /** a beaten state hands this share of every gift to its conqueror */
 export const GIFT_TRIBUTE = 0.2;
 /** behind standing walls every defender counts this many times over; once they are down it is man for man */

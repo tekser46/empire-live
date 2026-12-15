@@ -309,6 +309,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
     <li>O devlete gelen her hediyenin altını ve puanından bir kale payı kazanana gider (toplamda en çok ${percent(R.TRIBUTE_CAP)}).</li>
     <li>Kalede <b>${R.CASTLE_FOLK} kişi</b> kalır; her <b>${minutes(R.CASTLE_FOLK_LOSS_MS)} dakikada ${R.CASTLE_FOLK_LOSS} kişi</b> gider. O devlete gelen beğeni ve destek kaleyi yeniden doldurur.</li>
     <li>Halk <b>sıfır olursa kale düşer</b> ve saldıran devlete geçer.</li>
+    <li>Haraca bağlı her devlet (başka devletin altındaki ya da haraçtaki kalesi olan), haraç aldığı devlete <b>her ${R.TRIBUTE_SOLDIER_MS / 1000} saniyede ${R.TRIBUTE_SOLDIERS} asker</b> verir. Askerler sarayın yedeğinden, sonra kuşatılmayan kamplardan alınır; ne varsa o kadar.</li>
     <li>Devlet ${n(R.INDEPENDENCE_POINTS)} puan daha toplarsa ya da savaşı geri kazanırsa kale haraçtan kurtulur; her kalenin eşiği ayrıdır.</li>
   </ul>
   <h3>Saray düşerse</h3>

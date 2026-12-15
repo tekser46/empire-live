@@ -23,6 +23,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Haraç ödeyen kale, saray ve payitaht iki bayrak asar (kendi devleti ve haraç alan): kalede iki yan burca
   (`apps/game/src/scene/towers.ts`), payitaht ve ikinci sarayda kapı önüne (`Kingdoms.tsx` `Tributary`).
   10 garnizonu olmayan ordugâhta burç tek olduğu için alt alta
+- **Asker vergisi** (kullanıcı kararı, 15.12.2026): haraca bağlı her devlet (başka devletin altında ya da kaleleri haraçta), haraç
+  aldığı devlete her 5 saniyede 5 asker verir (`rules.ts` `TRIBUTE_SOLDIERS`/`TRIBUTE_SOLDIER_MS`, `war.ts` `collectSoldiers`;
+  askerler önce saray yedeğinden, sonra kuşatılmayan kamplardan; ne varsa o kadar)
 - Savaş: kale haraca bağlanır. Fetih: tek kale. Beylikler arası çadır savaşı. Saray düşüp bey çıkmazsa kazanan
   ikinci saray yükseltir
 - Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar), `teslim`; müttefikteki ordu evine döner
