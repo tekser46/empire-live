@@ -8,3 +8,5 @@ logs/
 __pycache__/
 blender/models/*.blend
 *.log
+EmpireLive.exe
+launcher/simge.ico

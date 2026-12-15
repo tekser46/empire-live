@@ -407,3 +407,16 @@ Kullanıcı: karakter oyunun içinde değil, LIVE Studio'da kamera olarak görü
 - [ ] LIVE Studio'da “Pencere yakalama” kaynağının eklenmesi (yönetici yetkisiyle çalıştığı için kullanıcıda); gerçek yayında
   spiker sesiyle ağız oynaması görülmedi
 - [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)
+
+## 2026-12-15 — Tek tıkla başlatıcı (`EmpireLive.exe`)
+Kullanıcı: sunucuyu, yönetim panelini ve canlı yayın ekranını otomatik açan bir exe istedi.
+- [x] `launcher/EmpireLive.cs` (Windows'un kendi C# derleyicisiyle derlenir, ek program gerekmez; `launcher/derle.cmd` →
+  proje köküne `EmpireLive.exe`). Exe ve simge (`launcher/simge.ico`, logodan) git'e girmez
+- [x] Sunucu kapalıysa `pnpm start` ile gizli başlatır (çıktı `logs/sunucu-konsol.log`), hazır olunca oyun penceresini
+  (yayın profili, 574x1032), yapay zekâ sunucu penceresini (model dosyası varsa) ve yönetim panelini açar; açık olanı yeniden açmaz
+- [x] Sistem tepsisinde durur (menü: panel, oyun penceresi, sunucu penceresi, çıkış); küçülen yayın pencerelerini geri getirir
+  (`yayin-bekci.ps1` işini yapar). Çıkışta sunucu da kapatılsın mı diye sorar (yalnız kendi başlattığıysa)
+- [x] TikTok'a **bağlanmaz**: bağlantı yalnız panelden “Bağlan” ile
+- [x] Denendi: `--port=3005 --sadece-sunucu` ile deneme sunucusu 3 sn'de açıldı, hazır olunca çıkış kodu 0, sunucu ayakta kaldı
+- [ ] Tam mod (tepsi + pencereler) henüz denenmedi: yayın penceresi profilini etkilediği için kullanıcı onayı bekliyor
+

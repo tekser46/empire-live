@@ -185,6 +185,8 @@ pnpm assets       # Blender ile GLB üretimi (kingdoms | props | terrain | <devl
 python blender/scripts/geography.py   # harita verisi (world.json); ardından terrain üretilir
 pnpm build sonrası sunucu yeniden başlatılmalı: 3001 adresi derlenmiş dosyaları sunar.
 ```
+`launcher\derle.cmd` → `EmpireLive.exe`: tek tıkla sunucu + yönetim paneli + yayın penceresi + sunucu penceresi (TikTok'a bağlanmaz;
+exe git'e girmez, kaynağı `launcher/EmpireLive.cs`).
 Claude tarayıcı önizlemesi için sunucu tanımları: `D:\Projeler\tiktok\.claude\launch.json`.
 
 ## Kod haritası
