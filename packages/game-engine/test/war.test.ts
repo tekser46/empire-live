@@ -923,3 +923,16 @@ test('a share brings one cannon along with its soldiers', () => {
   const turk = kingdom('turk');
   assert.equal(turk.army.cannon + turk.castles.reduce((sum, c) => sum + c.army.cannon, 0), rules.SHARE_CANNONS);
 });
+
+test('a won attack puts 10 gold in the treasury of the state that led it', () => {
+  const { say, gift, run, kingdom, results, engine } = setup();
+  say('a', '!turk');
+  gift('a', 'Universe'); // overwhelming
+  say('a', '!hedef irak');
+  const before = kingdom('turk').treasury;
+  const [war] = engine.snapshot().wars;
+  run(Math.ceil((war.arrivesAt - war.startedAt) / 1000) + SIEGE_DEPLOY_SECONDS + rules.SIEGE_MIN_SECONDS + 10);
+  assert.equal(results().length, 1);
+  assert.equal(kingdom('turk').treasury, before + rules.ATTACK_GOLD);
+  assert.equal(kingdom('irak').treasury, 0, 'the beaten state is paid nothing');
+});

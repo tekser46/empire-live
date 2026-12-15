@@ -208,6 +208,8 @@ export const COMMENTARY_MS = 18_000;
 export const RAID_SHARE = 0.5;
 /** castles under tribute send their share of every gift, never more than this altogether */
 export const TRIBUTE_CAP = 0.5;
+/** gold that goes to the treasury of a state for every attack it wins (one a campaign: the ruler who led it) */
+export const ATTACK_GOLD = 10;
 /** a state bound to another (under its overlord, or with castles under its tribute) also pays it this many soldiers this often */
 export const TRIBUTE_SOLDIERS = 5;
 export const TRIBUTE_SOLDIER_MS = 5_000;

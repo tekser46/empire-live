@@ -435,3 +435,9 @@ Kullanıcı kararı: haraca bağlanan her devletten her 5 saniyede 5 asker vergi
 - [x] `war.ts` `collectSoldiers` / `levySoldiers`, `rules.ts` `TRIBUTE_SOLDIERS`, `TRIBUTE_SOLDIER_MS`; devlet (overlord) ve haraçtaki kale aynı devlete bağlıysa tek ödeme
 - [x] Testler: `packages/game-engine/test/soldiertax.test.ts` (3); motor 149, sunucu 21 test geçti; kurallar sayfası, SENARYO-KALE.md, CLAUDE.md güncellendi
 - [ ] Canlı sunucuda yok: yeniden başlatılana kadar eski kural sürer (kullanıcı onayı). Süre ve miktar `rules.ts` sabitleri
+
+## 2026-12-15 — Saldırı ödülü
+Kullanıcı kararı: her başarılı saldırıda 10 altın kazanılır.
+- [x] `war.ts` `finish`: kazanılan saldırı seferi yöneten devletin hazinesine `rules.ts` `ATTACK_GOLD` (10) altın yazar; bir seferde bir kez, yardım yürüyüşü sayılmaz; panel akışında satır (anlatıcı konuşmaz)
+- [x] Test: `war.test.ts` (kazanılan saldırı +10, yenilen devlete bir şey yok); motor 150 test geçti; kurallar sayfası, SENARYO-KALE.md, CLAUDE.md güncellendi
+- [ ] Canlı sunucuda yok: yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)

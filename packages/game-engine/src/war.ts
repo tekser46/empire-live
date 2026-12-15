@@ -1611,6 +1611,11 @@ export class Warfare {
       this.host.celebrate(war.target, 'Surlar dayandı', 1);
       return;
     }
+    // a won attack pays the treasury of the ruler who led it, once a campaign (a march to help an ally is no attack)
+    if (war.kind !== 'relief') {
+      this.host.kingdom(leader).treasury += R.ATTACK_GOLD;
+      this.host.log(say.attackPrize(this.host.title(leader), R.ATTACK_GOLD), leader);
+    }
     // one prize a campaign: the other armies of it stand down and share in the victory
     for (const other of [...this.host.warState().wars]) {
       if (other === war || other.target !== war.target || homeward(other)) continue;

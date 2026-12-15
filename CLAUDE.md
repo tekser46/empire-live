@@ -26,6 +26,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - **Asker vergisi** (kullanıcı kararı, 15.12.2026): haraca bağlı her devlet (başka devletin altında ya da kaleleri haraçta), haraç
   aldığı devlete her 5 saniyede 5 asker verir (`rules.ts` `TRIBUTE_SOLDIERS`/`TRIBUTE_SOLDIER_MS`, `war.ts` `collectSoldiers`;
   askerler önce saray yedeğinden, sonra kuşatılmayan kamplardan; ne varsa o kadar)
+- **Saldırı ödülü** (kullanıcı kararı, 15.12.2026): kazanılan her saldırı seferi yöneten devletin hazinesine 10 altın yazar
+  (`rules.ts` `ATTACK_GOLD`, `war.ts` `finish`; bir seferde bir kez, yardım yürüyüşü sayılmaz)
 - Savaş: kale haraca bağlanır. Fetih: tek kale. Beylikler arası çadır savaşı. Saray düşüp bey çıkmazsa kazanan
   ikinci saray yükseltir
 - Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar), `teslim`; müttefikteki ordu evine döner

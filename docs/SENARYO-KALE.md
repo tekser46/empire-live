@@ -101,6 +101,9 @@ beyliklere, beylikler devletlere dokunamaz. Yenilen 10 dakika korunur.
 5. Düşmanın hiç kalesi yoksa saraya yürünür; saray düşerse yenilen 10 dakika haraçgüzar olur ve her hediyenin
    **1/5'i** kazanana gider.
 6. Ortak seferde de bir savaşta **tek ödül** vardır: biri kazanınca öteki ordular evine döner.
+7. **Saldırı ödülü** (kullanıcı kararı, 15.12.2026): kazanılan her saldırı, seferi yöneten devletin **hazinesine 10 altın** yazar
+   (`rules.ts` `ATTACK_GOLD`, `war.ts` `finish`). Haraç, fetih, ordugâh ve çadır savaşı sayılır; ortak seferde tek ödül
+   seferi yönetene gider; müttefike yardım yürüyüşü saldırı sayılmaz; yenilen saldırı ya da savunmada ödül yok.
 
 ## 7. Fetih (`!fetih irak`, 4. seviye)
 1. **Bütün askerler** yola çıkar.
