@@ -208,7 +208,7 @@ function Banners() {
           <div className="likegoal">
             <i style={{ width: `${Math.min(100, (goal.count / goal.target) * 100)}%` }} />
             <span>
-              ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca her devlete {goal.soldiers} asker
+              ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca beğeniyi veren devlete asker
             </span>
             <span>➕ Takip et, savaşları kaçırma</span>
           </div>

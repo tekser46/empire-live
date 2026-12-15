@@ -114,7 +114,7 @@ export interface EngineState extends WarState {
   /** the war hour now running (`until`) and when the next one is due */
   warHour?: { until: number; next: number; warned?: boolean };
   /** the shared like goal: `since` when it began, `checked` when it was last brought closer */
-  likeGoal?: { target: number; count: number; since: number; checked: number };
+  likeGoal?: { target: number; count: number; since: number; checked: number; /** likes each state's viewers have given towards it */ by?: Partial<Record<KingdomId, number>> };
   /** viewers kept out of the game for typing code, newest first */
   banned?: BannedViewer[];
   /** how each past month ended, newest first */

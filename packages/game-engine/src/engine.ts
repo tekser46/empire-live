@@ -783,7 +783,7 @@ export class GameEngine {
     this.state.totalLikes += count;
     player.likes += count;
     // every like fills the shared goal, with or without a country
-    if (accepted) this.cheer(accepted, t);
+    if (accepted) this.cheer(accepted, t, player.kingdom);
     if (!player.kingdom) {
       if (this.ready('choose-hint', 45_000, t))
         this.emit({ kind: 'card', title: 'Beğenin boşa gitmesin', lines: [`Ülkeni yaz: ${KINGDOM_WORDS}`], user: this.publicUser(player) });
@@ -841,14 +841,27 @@ export class GameEngine {
     return (this.state.likeGoal ??= { target: R.LIKE_GOAL_MIN, count: 0, since: t, checked: t });
   }
 
-  /** Fills the goal; when it is full every state in play is reinforced alike, and a new goal begins. */
-  private cheer(likes: number, t: number): void {
+  /**
+   * Fills the goal. Everyone's likes fill it, but when it is full the soldiers go only to the states whose viewers
+   * gave the likes, by each one's share (a viewer with no country fills the bar and earns no state anything).
+   * The pool is LIKE_GOAL_SOLDIERS for every state that gave; then a new goal begins.
+   */
+  private cheer(likes: number, t: number, id?: KingdomId): void {
     const goal = this.likeGoal(t);
     goal.count += likes;
+    if (id) goal.by = { ...goal.by, [id]: (goal.by?.[id] ?? 0) + likes };
     if (goal.count < goal.target) return;
-    const states = KINGDOM_IDS.filter((id) => this.members(id, t).active > 0);
-    for (const id of states) this.war.recruit(id, armyOf({ soldier: R.LIKE_GOAL_SOLDIERS }), undefined, false);
-    this.announce(lines(this.lang).likeGoal(goal.target, states.length ? R.LIKE_GOAL_SOLDIERS : 0));
+    const by = (Object.entries(goal.by ?? {}) as [KingdomId, number][]).sort((a, b) => b[1] - a[1]);
+    const total = by.reduce((sum, [, n]) => sum + n, 0);
+    const pool = R.LIKE_GOAL_SOLDIERS * by.length;
+    const given: { k: string; soldiers: number }[] = [];
+    for (const [state, n] of by) {
+      const soldiers = Math.round((pool * n) / total);
+      if (!soldiers) continue;
+      this.war.recruit(state, armyOf({ soldier: soldiers }), undefined, false);
+      given.push({ k: this.title(state), soldiers });
+    }
+    this.announce(lines(this.lang).likeGoal(goal.target, given));
     this.emit({ kind: 'likegoal', target: goal.target });
     const minutes = Math.max(0.25, (t - goal.since) / 60_000);
     this.state.likeGoal = { target: nextLikeGoal(goal.target / minutes, goal.target), count: 0, since: t, checked: t };

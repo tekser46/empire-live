@@ -261,7 +261,9 @@ engel kaldırılır. TikTok yayınından çıkarmak yayıncının TikTok’taki 
 
 ## 20. Beğeni hedefi, takip ve yayın hızı
 - **Ortak beğeni hedefi:** ülke yazsın yazmasın herkesin beğenisi tek çubuğu doldurur (izleyici başına dakikada
-  en çok 120). Dolunca oyundaki (aktif halkı olan) her devlete 100 asker gelir, havai fişek atılır. İlk hedef 500;
+  en çok 120). Dolunca asker **yalnız beğeniyi veren devlete** gelir (kullanıcı kararı, 15.12.2026; eskiden oyundaki her devlete
+  100 asker gelirdi): beğeni veren her devlet için 100 asker havuza girer, havuz devletlerin beğeni payına bölünür; ülkesi olmayanın
+  beğenisi çubuğu doldurur ama kimseye asker yazmaz. Havai fişek atılır. İlk hedef 500;
   sonraki, yaklaşık 3 dakikada dolacak biçimde büyür (en çok 3 kat). 10 dakika dolmazsa hedef yaklaştırılır.
 - **Takip:** ekranda “Takip et” satırı; takip edenlere adlarıyla toplu teşekkür (ekran ve spiker). Oyun avantajı
   verilmez.

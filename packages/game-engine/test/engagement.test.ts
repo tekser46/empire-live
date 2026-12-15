@@ -25,19 +25,41 @@ function setup(pace?: number) {
   return { engine, send, run, turk, men, fx };
 }
 
-test('every like fills the shared goal, and a full goal reinforces the states in play', () => {
+test('every like fills the shared goal, and the soldiers go to the state whose viewers gave the likes', () => {
   const { engine, send, men, fx } = setup();
+  const iran = () => {
+    const k = engine.snapshot().kingdoms.find((s) => s.id === 'iran')!;
+    return k.castles.reduce((sum, c) => sum + armyStrength(c.army), armyStrength(k.army));
+  };
   send('ayse', { type: 'comment', text: '!turk' });
+  send('veli', { type: 'comment', text: '!iran' }); // here, but never likes
   send('ayse', { type: 'like', count: 3 });
   const before = men();
+  const iranBefore = iran();
   // viewers who never named a country
   for (let i = 0; i < 4; i++) send(`misafir${i}`, { type: 'like', count: 120 });
   assert.equal(engine.snapshot().likeGoal.count, 483);
   send('misafir9', { type: 'like', count: 20 });
   assert.ok(fx.some((e) => e.kind === 'likegoal' && e.target === rules.LIKE_GOAL_MIN));
   assert.equal(men(), before + rules.LIKE_GOAL_SOLDIERS);
+  assert.equal(iran(), iranBefore, 'a state that gave no like gets nothing');
   const goal = engine.snapshot().likeGoal;
   assert.deepEqual([goal.count, goal.target], [0, 1500], 'filled in seconds: the next is three times as big, no more');
+});
+
+test('the goal soldiers are shared between the states by the likes each gave', () => {
+  const { send, fx } = setup();
+  for (let i = 0; i < 3; i++) {
+    send(`t${i}`, { type: 'comment', text: '!turk' });
+    send(`t${i}`, { type: 'like', count: 120 });
+  }
+  send('k0', { type: 'comment', text: '!kurdistan' });
+  send('k0', { type: 'like', count: 120 });
+  send('misafir', { type: 'like', count: 20 }); // 360 + 120 + 20 = 500: the goal is full
+  const soldiers = (kingdom: string) => fx.filter((e) => e.kind === 'recruit' && e.kingdom === kingdom && e.unit === 'soldier').map((e) => (e.kind === 'recruit' ? e.count : 0));
+  // two states gave, so the pool is 2 x 100, split 3 : 1
+  assert.ok(soldiers('turk').includes(150), String(soldiers('turk')));
+  assert.ok(soldiers('kurdistan').includes(50), String(soldiers('kurdistan')));
 });
 
 test('the goal follows the pace of the likes, and comes closer when it is out of reach', () => {

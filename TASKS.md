@@ -428,3 +428,4 @@ Kullanıcı kararı: her 5.000 beğeni 1 garnizon + 5.000 asker; 50.000 beğeni 
 - [x] Puanla kurulan kalelere hediye verilmez (ilk denemede Universe 9 kale = 90 top + 18 bin asker verip 2 savaş testini bozdu)
 - [x] Testler: `packages/game-engine/test/likegarrison.test.ts` (4), motorun tamamı 145 geçti; kurallar sayfası, SENARYO-KALE.md, CLAUDE.md güncellendi
 - [ ] Canlı sunucuda yok: derlenmiş oyun ve sunucu yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)
+- [x] Ortak beğeni hedefinin askeri yalnız beğeniyi veren devlete gider (eskiden oyundaki her devlete 100 asker): beğeni veren her devlet için 100 asker havuza girer, beğeni payına bölünür; ülkesiz izleyicinin beğenisi çubuğu doldurur ama kimseye asker yazmaz (`engine.ts` `cheer`, anlatıcı, ekran yazısı, kurallar sayfası, testler; motor 146 test geçti)

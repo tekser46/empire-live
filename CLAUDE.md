@@ -49,7 +49,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Savaş hesabı: birim başına saldırı/savunma (`UNITS`); sur ayaktayken savunan 2 kat; 10 top = 1 gedik (5 sn),
   100 gedikte sur yıkılır; büyük taarruz `!ordugah` + `saldır`
 - OpenAI ile Türkçe spiker (`gpt-live-1.1`, ücretli, kullanıcı onayladı); TikTok yayıncısı üslubu, hediye istemez
-- Ortak beğeni hedefi (her beğeni sayılır; dolunca oyundaki her devlete 100 asker, hedef beğeni hızına göre
+- Ortak beğeni hedefi (her beğeni sayılır; dolunca asker **yalnız beğeniyi veren devlete**: beğeni veren her devlet için 100 asker
+  havuza girer, beğeni payına bölünür — `engine.ts` `cheer`; kullanıcı kararı 15.12.2026, hedef beğeni hızına göre
   büyür), takip edene toplu teşekkür, panelde puan çarpanı ×1/2/5/10 (`pace`, varsayılan ×1)
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - TikTok kurallarına uyum (`docs/TIKTOK.md` → “Yayın kuralları”): spiker beğeni/takip/hediyeyi seyrek ister

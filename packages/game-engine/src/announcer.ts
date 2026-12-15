@@ -11,7 +11,8 @@ type Lines = {
   daily: (k: string) => string;
   season: (k: string) => string;
   banned: () => string;
-  likeGoal: (likes: number, soldiers: number) => string;
+  /** the goal is full: the soldiers went to the states whose viewers gave the likes */
+  likeGoal: (likes: number, given: { k: string; soldiers: number }[]) => string;
   /** a state's likes raised garrisons and brought soldiers */
   likeGarrison: (k: string, garrisons: number, soldiers: number) => string;
   /** ten garrisons from likes (a castle's worth) bring guns and men */
@@ -110,7 +111,14 @@ const tr: Lines = {
   daily: (k) => `${k} günün şampiyonu oldu!`,
   season: (k) => `${k} ayın büyük şampiyonu! Yeni ay başladı: ülkeni yeniden seç.`,
   banned: () => '⛔ Yayında kod yazan bir izleyici oyundan engellendi.',
-  likeGoal: (likes, soldiers) => `❤️ Beğeni hedefi tuttu: ${likes.toLocaleString('tr-TR')} beğeni! ${soldiers ? `Oyundaki her devlete ${soldiers} asker.` : 'Sıradaki hedefe!'}`,
+  likeGoal: (likes, given) =>
+    `❤️ Beğeni hedefi tuttu: ${likes.toLocaleString('tr-TR')} beğeni! ${
+      given.length === 1
+        ? `${given[0]!.k} ${given[0]!.soldiers.toLocaleString('tr-TR')} asker aldı.`
+        : given.length
+          ? `Beğeniyi verenlere payına göre asker: ${given.map((g) => `${g.k} ${g.soldiers.toLocaleString('tr-TR')}`).join(' · ')}.`
+          : 'Sıradaki hedefe!'
+    }`,
   likeGarrison: (k, garrisons, soldiers) =>
     `❤️ ${genitive(k)} halkının beğenisi ${garrisons > 1 ? `${garrisons} garnizon` : 'bir garnizon'} kurdu: ${soldiers.toLocaleString('tr-TR')} asker geldi!`,
   castleGift: (k, cannons, cavalry, riflemen) =>
@@ -212,7 +220,14 @@ const en: Lines = {
   daily: (k) => `${k} is champion of the day!`,
   season: (k) => `${k} is champion of the month! A new month begins: choose your country again.`,
   banned: () => '⛔ A viewer who typed code has been banned from the game.',
-  likeGoal: (likes, soldiers) => `❤️ Like goal reached: ${likes.toLocaleString('en-US')} likes! ${soldiers ? `${soldiers} soldiers to every state in play.` : 'On to the next one!'}`,
+  likeGoal: (likes, given) =>
+    `❤️ Like goal reached: ${likes.toLocaleString('en-US')} likes! ${
+      given.length === 1
+        ? `${given[0]!.k} receives ${given[0]!.soldiers.toLocaleString('en-US')} soldiers.`
+        : given.length
+          ? `Soldiers to the states that gave the likes, by share: ${given.map((g) => `${g.k} ${g.soldiers.toLocaleString('en-US')}`).join(' · ')}.`
+          : 'On to the next one!'
+    }`,
   likeGarrison: (k, garrisons, soldiers) =>
     `❤️ The likes of ${k} raised ${garrisons > 1 ? `${garrisons} garrisons` : 'a garrison'}: ${soldiers.toLocaleString('en-US')} soldiers arrive!`,
   castleGift: (k, cannons, cavalry, riflemen) =>
