@@ -63,6 +63,7 @@ Kaynaklar: [LIVE para kazanma kuralları](https://www.tiktok.com/live/creators/e
 | Yalnız karşıt taraflar gösterip hediye/yorum istemek; tartışmalı konuyu kışkırtmak; gerçek çatışma | **Açık risk:** devletler gerçek halk adları taşıyor; kullanıcı adların kalmasına karar verdi (14.12.2026). Yayında siyaset konuşmayın |
 | Nefret söylemi | Küfür ve nefret sözcüklü adlar gizlenir; panelden ek sözcük ve elle engelleme |
 | Yapay zekâ içeriği belli edilmeli (kural gerçekçi görüntüler için yazılmış, ses açıkça geçmiyor) | Yapay ses açıkken ekranda “Yapay zekâ sesi” yazar (14.12.2026’da kaldırılmıştı, 15.12.2026’da kullanıcı geri istedi) |
+| Kamera yerine yapay zekâ sunucu (3B karakter) | Panelden açılır; karakterin altında “Yapay zekâ sunucu” yazısı sabit durur; gerçek bir kişinin görüntüsü ya da sesi gibi sunulmaz (15.12.2026) |
 | QR kod, bağlantı, başka platform gösterilmez | Duyuru ve kapanış yazısında reddedilir |
 | Kumar tanıtımı olmaz | Şans ya da ödül yok; `/kurallar` bunu yazar |
 | Üçüncü taraf araçlardan yayıncı sorumlu | Panel ve engelleme ile izleyin |

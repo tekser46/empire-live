@@ -28,6 +28,7 @@ import {
 } from '@empire/shared';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flagCanvas } from '../scene/flags';
+import { speakWritten, watchHostAudio } from '../hostVoice';
 import { duck } from '../sound';
 import { Avatar } from './Avatar';
 import { Covered } from './Covered';
@@ -494,6 +495,7 @@ function Narrator() {
     // the game's own music and noise step back while the host is heard
     audio.addEventListener('play', () => duck('spiker', true));
     for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck('spiker', false));
+    const unwatch = watchHostAudio(audio);
     let hide: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
       if (fx.kind !== 'speech') return;
@@ -502,6 +504,8 @@ function Narrator() {
         setLine(fx.text);
         clearTimeout(hide);
         hide = setTimeout(() => setLine(''), 3000 + fx.text.length * 70);
+        // the presenter's mouth follows the recording; a remark nobody hears is read by the mouth instead
+        if (!(fx.audio && !PREVIEW)) speakWritten(fx.text);
       }
       // the panel's silent preview stays silent, the host's voice included
       if (fx.audio && !PREVIEW) {
@@ -514,6 +518,7 @@ function Narrator() {
     });
     return () => {
       stop();
+      unwatch();
       clearTimeout(hide);
       audio.pause();
     };

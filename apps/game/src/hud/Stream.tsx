@@ -1,8 +1,11 @@
 /** What belongs to the broadcast rather than the game: its heroes, the war hour, the camera, the goodbye. */
-import { KINGDOMS, WAR_HOUR_PURCHASE, WAR_HOUR_RECRUITS, kingdomTitle, type Supporter } from '@empire/shared';
-import { useEffect, useState } from 'react';
+import { KINGDOMS, SCREEN_DEFAULTS, WAR_HOUR_PURCHASE, WAR_HOUR_RECRUITS, kingdomTitle, type Supporter } from '@empire/shared';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { serverNow, useSnapshot } from '../store';
 import { Avatar } from './Avatar';
+
+// the 3D model code is only fetched once the presenter is switched on
+const Presenter = lazy(() => import('./Presenter'));
 
 const number = (n: number) => n.toLocaleString('tr-TR');
 
@@ -70,7 +73,16 @@ export function Heroes() {
 /** A frame kept free for the streamer's own camera, laid over it in OBS or TikTok LIVE Studio. */
 export function CameraFrame() {
   const side = useSnapshot((s) => (s?.spectator ? 'off' : (s?.screen?.camera ?? 'off')));
-  return side === 'off' ? null : <div className={`camera ${side}`} />;
+  const presenter = useSnapshot((s) => !s?.spectator && (s?.screen?.presenter ?? SCREEN_DEFAULTS.presenter));
+  return side === 'off' ? null : (
+    <div className={`camera ${side}${presenter ? ' presented' : ''}`}>
+      {presenter && (
+        <Suspense fallback={null}>
+          <Presenter />
+        </Suspense>
+      )}
+    </div>
+  );
 }
 
 function Podium({ title, list }: { title: string; list: Supporter[] }) {

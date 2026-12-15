@@ -62,6 +62,11 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   “DEV HEDİYE” ekranı, konfeti ve isim bağırışı kaldırıldı (`Shout.tsx`, `shout.ts`, panelin kutlama bölümü
   silindi). Terfi, taht ve beğeni hedefi havai fişekleri hediyeden doğmaz, kalır. Hediyeye yeniden efekt
   eklenmeden önce TikTok kurallarına bakın
+- **Yapay zekâ sunucu** (15.12.2026, kullanıcının bilgisayarında kamera yok): kamera alanında duran 3B VRM karakter
+  (`apps/game/src/hud/Presenter.tsx`, `three-vrm`), panelden açılır (`screen.presenter`, varsayılan kapalı), spikerin sesiyle
+  ağzını oynatır (`hostVoice.ts`), altında “Yapay zekâ sunucu” yazar. Model kullanıcının kendi dosyasıdır:
+  `data/avatar/sunucu.vrm` (VRoid Studio'da yapılır, **git'e girmez**; yüz fotoğrafı ve karakterin kendisi depoya konmaz).
+  Sunucu dosyayı `/avatar/sunucu.vrm` adresinden yalnız yerel kapıdan verir. Gerçek kişi görüntüsü taklit edilmez
 - Panelde **Kazanç** sekmesi: tahmini izleyici ödemesi, TikTok+mağaza payı, size kalan; oranlar düzenlenir
   (14 Aralık 2026: 1 jeton ≈ 0,88 TL uygulama / 0,67 TL web, 0,005 $ yayıncıya, 51,2 TL/$; TikTok oran açıklamaz).
   Yalnız TikTok'tan gelen hediyeler sayılır (`apps/server/src/earnings.ts`, `data/kazanc.json`)

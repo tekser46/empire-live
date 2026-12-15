@@ -698,10 +698,14 @@ export interface ScreenSettings {
   calls: Calls;
   /** the guide board comes and goes; false: shut until the streamer opens it again */
   board: boolean;
+  /** an AI presenter (a VRM character, `data/avatar/sunucu.vrm`) stands in the camera frame and speaks the host's words */
+  presenter: boolean;
 }
 export const CALLS = ['rare', 'normal', 'off'] as const;
 export type Calls = (typeof CALLS)[number];
-export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3, calls: 'rare', board: true };
+export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3, calls: 'rare', board: true, presenter: false };
+/** where the presenter's model is served from (the file lives in the git-ignored `data/avatar/`) */
+export const PRESENTER_URL = '/avatar/sunucu.vrm';
 /** how long the ranking is up, and how long it is away, when it comes and goes */
 export const CYCLE_SECONDS = 5;
 
@@ -867,6 +871,8 @@ export interface AdminState {
   lastEventAt?: number;
   money: { rates: MoneySettings; coins: CoinTally };
   camera: CameraHold | null;
+  /** the presenter's model file is in place (`data/avatar/sunucu.vrm`) */
+  presenterFile: boolean;
 }
 
 /** The rates money is estimated with; none of them is published by TikTok, so they are editable. */

@@ -369,3 +369,20 @@
   (motor 140, sunucu 21, oyun 10 test geçti; sunucudan bir test çıktı çünkü kaldırılan bağırış testiydi)
 - [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)
 - Not: `openai.ts` içindeki “bağırarak söyle” ses biçimi (`VoiceStyle 'shout'`) artık hiçbir yerden çağrılmıyor
+
+## 2026-12-15 — Yapay zekâ sunucu (kamera yerine 3B karakter)
+Kullanıcının bilgisayarında kamera yok; kamera alanına spikerin sesiyle konuşan bir karakter konur.
+Elle çizilen Blender modeli beğenilmedi (kaba kaldı, kullanıcıya benzemedi) ve bırakıldı; karakteri kullanıcı
+VRoid Studio'da (ücretsiz) yapıp VRM olarak verir. Dosya `data/avatar/sunucu.vrm` (git'e girmez).
+- [x] `@pixiv/three-vrm` (MIT) eklendi; `apps/game/src/hud/Presenter.tsx` yalnız panelden açılınca ayrı parça olarak yüklenir
+- [x] Sunucu `/avatar/sunucu.vrm` adresinden dosyayı verir (yalnız yerel kapı; izleme kapısından verilmez), yoksa 404;
+  `PRESENTER_FILE` ile yer değiştirilebilir (deneme için)
+- [x] Ağız spikerin sesine göre oynar (`apps/game/src/hostVoice.ts`: ses elemanına çözümleyici; tarayıcı tıklama
+  beklerken ses elemanına dokunulmaz, ağız yazıdan oynar), göz kırpar, nefes alır, başı yavaşça döner, önemli anlarda güler
+- [x] Panel: Yayın sekmesinde “Yapay zekâ sunucu” düğmesi (`screen.presenter`, varsayılan kapalı; açınca kamera alanı da
+  açılır), dosya yoksa düğme kapalı. Karakterin altında “Yapay zekâ sunucu” yazısı sabit
+- [x] Deneme: küre ve kutulardan yapılmış sahte bir VRM 1.0 ile yükleme, kamera kadrajı, ağız, panel düğmesi görüldü;
+  ses çözümleyicisi sentetik sesle denendi (sunucu 21, oyun 10 test geçti, tür denetimi temiz)
+- [ ] Gerçek karakter dosyası yok: kullanıcı VRoid Studio'da yapıp `data/avatar/sunucu.vrm` olarak koyacak; modelle kadraj ve
+  ışık yeniden bakılır. VRM 0.x ve 1.0 desteklenir
+- [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)

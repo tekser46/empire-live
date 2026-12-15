@@ -101,10 +101,24 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
             <option value="right">Sağda</option>
           </select>
         </label>
+        <button
+          type="button"
+          className={screen.presenter ? 'on' : 'ghost'}
+          disabled={!admin.presenterFile && !screen.presenter}
+          title={admin.presenterFile ? undefined : 'data/avatar/sunucu.vrm dosyası yok'}
+          onClick={() => set(screen.presenter ? { presenter: false } : { presenter: true, camera: screen.camera === 'off' ? 'left' : screen.camera })}
+        >
+          🤖 Yapay zekâ sunucu: {screen.presenter ? 'açık' : admin.presenterFile ? 'kapalı' : 'model dosyası yok'}
+        </button>
       </div>
       <p className="note">
         Seyrek: spiker en çok 10 dakikada bir bir şey ister. TikTok, tekrar tekrar hediye ya da etkileşim isteyen yayınları para kazanma dışında bırakıyor. Hiç:
         spiker ve anlatıcı bir şey istemez, ekrandaki beğeni hedefi, “Takip et” ve “beğen, hediye gönder” yazıları kalkar. TikTok uyarı verdiyse bunu seçin.
+      </p>
+      <p className="note">
+        Yapay zekâ sunucu, kamera alanında duran 3B bir karakterdir: spikerin sesiyle ağzını oynatır, göz kırpar, önemli anlarda güler. Modeli siz verirsiniz:
+        VRoid Studio’da (ücretsiz) yapıp “VRM olarak dışa aktar” ile kaydedin ve <b>data/avatar/sunucu.vrm</b> adıyla koyun (klasör GitHub’a gitmez). Açıkken ekranda
+        “Yapay zekâ sunucu” yazar; TikTok yapay zekâ ürünlerinin belirtilmesini ister.
       </p>
       <p className="note">
         TikTok yerleşimi açıkken sıralama ve komutlar, sohbetin örtmediği kısma alınır. Kamera alanı boş bir çerçevedir: kameranızı OBS ya da TikTok LIVE Studio’da

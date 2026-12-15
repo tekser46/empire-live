@@ -1,10 +1,11 @@
+import { existsSync } from 'node:fs';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, isOffensive, leadsAway, type EngineState } from '@empire/game-engine';
-import { CAMERA_IDLE_MS, CAMERA_LIMITS, KINGDOM_IDS, CALLS, MONEY_DEFAULTS, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type CameraHold, type LiveEvent, type MoneySettings, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { CAMERA_IDLE_MS, CAMERA_LIMITS, KINGDOM_IDS, CALLS, MONEY_DEFAULTS, PRESENTER_URL, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type CameraHold, type LiveEvent, type MoneySettings, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
@@ -23,6 +24,8 @@ import { MIME, sendFile, serveFile } from './static';
 import { createVoice, silent } from './voice';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+/** the streamer's own character model; kept out of git (`data/` is ignored) */
+const PRESENTER_FILE = process.env.PRESENTER_FILE || join(root, 'data', 'avatar', 'sunucu.vrm');
 await readEnv(join(root, '.env'));
 
 const port = Number(process.env.SERVER_PORT) || SERVER_PORT;
@@ -231,6 +234,13 @@ function serve(req: IncomingMessage, res: ServerResponse): void {
     sendFile(spoken, res);
     return;
   }
+  // the presenter's model is the streamer's own file: served from here only, never built into the screen
+  if (url.pathname === PRESENTER_URL) {
+    if (!existsSync(PRESENTER_FILE)) return void res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': 'model/gltf-binary', 'cache-control': 'no-store' });
+    sendFile(PRESENTER_FILE, res);
+    return;
+  }
   const admin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
   if (url.pathname === '/admin') {
     res.writeHead(301, { location: '/admin/' });
@@ -276,6 +286,7 @@ function adminState(): AdminState {
     watching,
     lastEventAt: insights.lastEventAt(),
     camera: heldCamera(),
+    presenterFile: existsSync(PRESENTER_FILE),
     money: { rates: rates(), coins: earnings.coins() },
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
   };
@@ -452,6 +463,7 @@ io.on('connection', (socket: Socket) => {
       music: volume(p.music, now.music),
       calls: CALLS.includes(p.calls) ? p.calls : now.calls,
       board: typeof p.board === 'boolean' ? p.board : now.board,
+      presenter: typeof p.presenter === 'boolean' ? p.presenter : now.presenter,
     };
     engine.asking = settings.screen.calls !== 'off';
     await settingsStore.save(settings);
