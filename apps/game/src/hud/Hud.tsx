@@ -30,12 +30,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flagCanvas } from '../scene/flags';
 import { duck } from '../sound';
 import { Avatar } from './Avatar';
-import { Shout } from './Shout';
 import { Covered } from './Covered';
 import { isTroopNews } from './news';
 import { PREVIEW, Sound } from './Sound';
 import { CameraFrame, Finale, Heroes, WarHour } from './Stream';
-import { live, onFx, serverNow, useSnapshot, useSpotlight } from '../store';
+import { live, onFx, serverNow, useSnapshot } from '../store';
 
 const number = (n: number) => n.toLocaleString('tr-TR');
 
@@ -497,8 +496,6 @@ function Narrator() {
     for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck('spiker', false));
     let hide: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
-      // a big gift is being shouted: the host stops mid-word
-      if (fx.kind === 'shout') audio.pause();
       if (fx.kind !== 'speech') return;
       // the game's own news is already in the banners: only the host's remarks are written out
       if (fx.comment) {
@@ -576,20 +573,18 @@ function Lordship() {
   );
 }
 
+/** A gift is only a line of text: no show, no sound, no shouting (TikTok restricts those). */
 function Spotlights() {
-  const gift = useSpotlight();
+  const gift = useQueue((fx) => (fx.kind === 'gift' ? fx : null), 3500);
   return (
     <div className="spotlights">
       {gift && (
         <div key={gift.id} className="gift">
-          <Avatar user={gift.user} size={104} color={gift.kingdom ? KINGDOMS[gift.kingdom].color : undefined} />
-          <div>
-            <b>{gift.user.nickname}</b>
-            <span>
-              {gift.giftName}
-              {gift.count > 1 && ` × ${gift.count}`} gönderdi!{gift.gold ? ` 🪙 +${number(gift.gold)}` : ''}
-            </span>
-          </div>
+          <b>{gift.user.nickname}</b>
+          <span>
+            {gift.giftName}
+            {gift.count > 1 && ` × ${gift.count}`} gönderdi{gift.gold ? ` · 🪙 +${number(gift.gold)}` : ''}
+          </span>
         </div>
       )}
     </div>
@@ -918,7 +913,6 @@ export function Hud() {
       <Throne />
       <Lordship />
       <Spotlights />
-      <Shout />
       <Footer />
       <CameraFrame />
       <Finale />

@@ -788,8 +788,6 @@ export type Fx = { id: number; ts: number } & (
   | { kind: 'help'; user: LiveUser }
   /** the streamer began or stopped talking into the panel's microphone */
   | { kind: 'talking'; id: number; ts: number; on: boolean }
-  /** a big gift celebrated: the name across the screen, shouted if there is `audio`, for `ms` */
-  | { kind: 'shout'; id: number; ts: number; name: string; avatarUrl?: string; kingdom?: KingdomId; coins: number; gift: string; audio?: string; ms: number }
   /** the host saying something aloud; `comment` marks its own remarks, not the game's news */
   | { kind: 'speech'; text: string; audio?: string; comment: boolean }
   | { kind: 'focus'; kingdom: KingdomId; priority: number }
@@ -867,20 +865,9 @@ export interface AdminState {
   watching?: number;
   /** when a viewer last did anything */
   lastEventAt?: number;
-  shout: ShoutSettings;
   money: { rates: MoneySettings; coins: CoinTally };
   camera: CameraHold | null;
 }
-
-/** The celebration of a big gift. */
-export interface ShoutSettings {
-  on: boolean;
-  /** gifts of this many coins and more are celebrated */
-  coins: number;
-  /** the name is shouted by the synthetic voice (paid, when that voice is OpenAI's) */
-  voice: boolean;
-}
-export const SHOUT_DEFAULTS: ShoutSettings = { on: true, coins: 200, voice: true };
 
 /** The rates money is estimated with; none of them is published by TikTok, so they are editable. */
 export interface MoneySettings {

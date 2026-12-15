@@ -260,17 +260,6 @@ export const cheer = (size: 0 | 1 | 2) =>
     if (!sample(file, { at: t, from, length, level, hush: 0.5 })) swell(t, 3.4, 0.35, 800);
   });
 
-/** a goal in a stadium, for a big gift: two blasts, drums, the crowd and fireworks */
-export const celebrate = (coins: number): void => {
-  const huge = coins >= 1000;
-  cheer(huge ? 2 : 1);
-  fireworks(huge ? 4 : 2);
-  play((t) => {
-    [0, 0.42].forEach((d) => [233, 294].forEach((pitch) => tone(effects, t + d, pitch, d ? 0.8 : 0.34, 0.13, 'sawtooth', undefined, 0.02, 2400)));
-    [0, 0.42].forEach((d) => drum(effects, t + d, 0.7));
-  });
-};
-
 // ---- an army at the walls -----------------------------------------------------------
 
 let army: { source: AudioBufferSourceNode; gain: GainNode } | undefined;

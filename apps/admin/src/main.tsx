@@ -11,7 +11,7 @@ import { MoneyPanel } from './money';
 import { Overview } from './overview';
 import { PlayerCard } from './player';
 import { useAlertSound } from './sound';
-import { ScreenPanel, ShoutPanel, StreamPanel } from './stream';
+import { ScreenPanel, StreamPanel } from './stream';
 import { Flagged, Players, Words, type Ask } from './viewers';
 import './admin.css';
 
@@ -207,7 +207,6 @@ function App() {
           </p>
         </section>
 
-        {admin?.shout && <ShoutPanel admin={admin} send={send} />}
         {admin?.screen && <Checklist admin={admin} />}
         {admin?.stream && <StreamPanel admin={admin} send={send} />}
         {admin?.screen && <ScreenPanel admin={admin} send={send} />}

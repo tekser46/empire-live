@@ -6,32 +6,14 @@ import { live, onFx, useSnapshot } from '../store';
 
 export const PREVIEW = new URLSearchParams(window.location.search).has('onizleme');
 
-/** every gift is celebrated, the bigger the louder */
-function gift(effect: Extract<Fx, { kind: 'gift' }>['effect']): void {
-  if (effect === 'universe' || effect === 'lion') {
-    sound.fanfare(true);
-    sound.cheer(2);
-    sound.fireworks(7);
-  } else if (effect === 'galaxy') {
-    sound.sparkle();
-    sound.cheer(1);
-    sound.fireworks(3);
-  } else {
-    sound.coins();
-    if (effect !== 'hearts') return;
-    sound.cheer(0);
-    sound.fireworks(1);
-  }
-}
-
+/** A gift makes no sound at all: TikTok restricts celebrating them. */
 function heard(fx: Fx): void {
   if (fx.kind === 'war' && fx.war !== 'relief' && !fx.joins) sound.warDrums();
   else if (fx.kind === 'battle' && fx.war !== 'relief') {
     if (fx.winner !== fx.attacker) return sound.horn();
     sound.fanfare(fx.conquered);
     if (fx.conquered) sound.fireworks(4);
-  } else if (fx.kind === 'gift') gift(fx.effect);
-  else if (fx.kind === 'likegoal') {
+  } else if (fx.kind === 'likegoal') {
     sound.fanfare();
     sound.cheer(0);
   } else if (fx.kind === 'levelup' || fx.kind === 'throne') sound.fanfare();
@@ -68,7 +50,6 @@ export function Sound() {
 
   useEffect(() => {
     if (silent) return;
-    let coinAt = 0;
     let hushed: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
       if (fx.kind === 'talking') {
@@ -77,11 +58,6 @@ export function Sound() {
         // the panel repeats itself while it lasts: silence from it means it is over
         if (fx.on) hushed = setTimeout(() => sound.duck('yayinci', false), 5000);
         return;
-      }
-      // a flood of roses is one jingle, not fifty
-      if (fx.kind === 'gift' && fx.effect !== 'universe' && fx.effect !== 'lion') {
-        if (Date.now() - coinAt < 500) return;
-        coinAt = Date.now();
       }
       heard(fx);
     });

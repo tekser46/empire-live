@@ -49,7 +49,7 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   büyür), takip edene toplu teşekkür, panelde puan çarpanı ×1/2/5/10 (`pace`, varsayılan ×1)
 - Takipçi/beğeni analizi ve simülasyon: `docs/BUYUME-ANALIZI.md`
 - TikTok kurallarına uyum (`docs/TIKTOK.md` → “Yayın kuralları”): spiker beğeni/takip/hediyeyi seyrek ister
-  (panelde `screen.calls`: seyrek/sık/hiç), yapay ses açıkken ekranda “Yapay zekâ sesi” yazar (sağ üst kutunun altında, kutlamada ve
+  (panelde `screen.calls`: seyrek/sık/hiç), yapay ses açıkken ekranda “Yapay zekâ sesi” yazar (sağ üst kutunun altında ve
   yayın sonunda; 15.12.2026’da kullanıcı geri istedi), duyuru ve kapanış yazısında
   bağlantı reddedilir (`moderation.ts` `leadsAway`), `/kurallar` sayfasında 18 yaş ve “ödül yok” notu
 - Panel sekmeli. İlk sekme **Canlı** (yayın sırasında): uyarılar, yayın sayıları, teşekkür sırası, canlı akış,
@@ -57,9 +57,11 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   oyuncu kartı (`apps/server/src/insights.ts`, `engine.profile`). Diğerlerinde yayın öncesi kontrol listesi,
   oyuncu arama/engelleme, ek yasaklı sözcükler, yedek alma ve geri yükleme (`apps/server/src/backups.ts`;
   açılışta ve saatte bir otomatik, son 24)
-- **Büyük hediye kutlaması** (varsayılan 200 jeton ve üstü): ekranı kaplayan isim, tezahürat ve ücretli sesin
-  spiker gibi bağırması (kullanıcı “gol” gibi futbol nidası istemiyor) (`apps/server/src/shout.ts`, `apps/game/src/hud/Shout.tsx`); panelde eşik, aç/kapa, dene.
-  Ücretli ses spiker kapalıyken de bunun için kullanılır
+- **Hediyenin kutlaması yok** (kullanıcı kararı, 15.12.2026: TikTok engelliyor): hediye gelince ekranda yalnız
+  bir yazı satırı çıkar (`Hud.tsx` `Spotlights`, 3,5 sn; sıraya girer). 3B hediye gösterisi, hediye sesi,
+  “DEV HEDİYE” ekranı, konfeti ve isim bağırışı kaldırıldı (`Shout.tsx`, `shout.ts`, panelin kutlama bölümü
+  silindi). Terfi, taht ve beğeni hedefi havai fişekleri hediyeden doğmaz, kalır. Hediyeye yeniden efekt
+  eklenmeden önce TikTok kurallarına bakın
 - Panelde **Kazanç** sekmesi: tahmini izleyici ödemesi, TikTok+mağaza payı, size kalan; oranlar düzenlenir
   (14 Aralık 2026: 1 jeton ≈ 0,88 TL uygulama / 0,67 TL web, 0,005 $ yayıncıya, 51,2 TL/$; TikTok oran açıklamaz).
   Yalnız TikTok'tan gelen hediyeler sayılır (`apps/server/src/earnings.ts`, `data/kazanc.json`)

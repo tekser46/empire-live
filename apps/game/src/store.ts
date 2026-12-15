@@ -5,9 +5,6 @@ import { io } from 'socket.io-client';
 
 export const live = { snapshot: null as Snapshot | null, clockOffset: 0 };
 
-type GiftFx = Extract<Fx, { kind: 'gift' }>;
-let spotlight: GiftFx | null = null;
-
 const listeners = new Set<() => void>();
 const fxListeners = new Set<(fx: Fx) => void>();
 const notify = () => listeners.forEach((l) => l());
@@ -34,14 +31,4 @@ export function onFx(listener: (fx: Fx) => void): () => void {
 /** `select` must return a primitive or a reference taken from the snapshot. */
 export function useSnapshot<T>(select: (s: Snapshot | null) => T): T {
   return useSyncExternalStore(subscribe, () => select(live.snapshot));
-}
-
-/** The gift currently being animated, so the banner and the 3D effect stay in step. */
-export function setSpotlight(gift: GiftFx | null): void {
-  spotlight = gift;
-  notify();
-}
-
-export function useSpotlight(): GiftFx | null {
-  return useSyncExternalStore(subscribe, () => spotlight);
 }

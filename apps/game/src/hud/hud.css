@@ -27,7 +27,6 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 .aitag { position: absolute; right: 22px; bottom: 6px; font-size: 22px; font-weight: 800; padding: 2px 14px; border-radius: 20px; background: rgba(12, 15, 27, 0.88); border: 2px solid var(--line); color: #fff; white-space: nowrap; }
 .wide .aitag { bottom: -32px; }
 .safe .aitag { right: 0; bottom: 8px; font-size: 25px; }
-.shoutcard em { font-size: 26px; font-style: normal; font-weight: 700; text-shadow: 0 2px 6px #000; }
 .side.emperor { flex-direction: row; align-items: center; gap: 10px; padding-left: 8px; padding-right: 8px; }
 .side.emperor div { display: flex; flex-direction: column; min-width: 0; }
 .side.emperor strong { font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -65,11 +64,10 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 
 .spotlights { position: absolute; left: 28px; right: 28px; bottom: calc(var(--foot) + 20px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .avatar { border-radius: 50%; border: 3px solid; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: #27304a; font-weight: 700; flex: none; }
-.gift { display: flex; gap: 22px; align-items: center; padding: 16px 40px 16px 20px; border-radius: 80px; border: 3px solid var(--gold);
-  background: linear-gradient(100deg, rgba(60, 30, 80, 0.94), rgba(120, 60, 20, 0.94)); box-shadow: 0 0 40px rgba(242, 193, 78, 0.6); animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.gift div { display: flex; flex-direction: column; }
-.gift b { font-size: 40px; font-family: var(--serif); }
-.gift span { font-size: 27px; color: #ffe6a8; }
+/* a gift is only a line of text: no show, no sound, no celebration (TikTok restricts them) */
+.gift { max-width: 100%; padding: 12px 34px; border-radius: 50px; background: rgba(9, 12, 23, 0.86); border: 2px solid rgba(255, 255, 255, 0.2); font-size: 32px; text-align: center; overflow-wrap: anywhere; }
+.gift b { font-family: var(--serif); font-weight: 700; margin-right: 10px; }
+.gift span { color: #ffe6a8; }
 
 footer { position: absolute; inset: auto 0 0 0; height: 786px; padding: 34px 22px 10px; background: linear-gradient(180deg, rgba(9, 12, 23, 0), rgba(9, 12, 23, 0.93) 46px, rgba(9, 12, 23, 0.97)); }
 footer { transition: opacity 0.45s ease, transform 0.45s ease; }
@@ -366,24 +364,6 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .wide .covered { display: none; }
 .covered i { position: absolute; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 22px; font-weight: 700; color: #fff; background: rgba(150, 150, 160, 0.42); border-radius: 14px; }
 
-/* a big gift has the whole screen for a few seconds */
-.shout { position: absolute; inset: 0; z-index: 30; overflow: hidden; }
-.shout::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 45% at 50% 38%, rgba(8, 10, 24, 0.82), rgba(8, 10, 24, 0.45) 60%, transparent); }
-.shout .rays { position: absolute; left: 50%; top: 720px; width: 2000px; height: 2000px; margin: -1000px; background: repeating-conic-gradient(color-mix(in srgb, var(--team) 60%, transparent) 0 8deg, transparent 8deg 20deg); -webkit-mask: radial-gradient(circle, #000 0 15%, transparent 48%); mask: radial-gradient(circle, #000 0 15%, transparent 48%); animation: shout-spin 9s linear infinite; }
-.shoutcard { position: absolute; left: 96px; right: 96px; top: 410px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; animation: shout-pop 0.7s cubic-bezier(0.15, 1.8, 0.35, 1), shout-shake 0.45s 0.7s 4; }
-.shoutcard small { font-size: 52px; letter-spacing: 10px; font-weight: 900; color: #ffd76a; text-shadow: 0 5px 0 #4a2a00, 0 0 34px rgba(255, 190, 60, 0.95); }
-.shoutcard strong { font-family: var(--serif); max-width: 100%; line-height: 1.08; overflow-wrap: anywhere; color: #fff; -webkit-text-stroke: 8px #4a2200; paint-order: stroke fill; text-shadow: 0 8px 0 #4a2200, 0 0 50px var(--team); animation: shout-throb 0.45s ease-in-out infinite alternate; }
-.shoutcard b { font-size: 38px; font-weight: 900; color: #3a1c00; background: linear-gradient(90deg, #ffdf7e, #ff9d3c); border-radius: 44px; padding: 8px 34px; box-shadow: 0 0 34px rgba(255, 180, 60, 0.8); }
-.shoutcard span { font-size: 34px; font-weight: 900; text-shadow: 0 3px 10px #000; }
-.confetti { position: absolute; top: -40px; width: 16px; height: 28px; border-radius: 3px; animation: shout-fall 3.4s linear infinite; }
-.hud:has(.shout) .spotlights, .hud:has(.shout) .narrator, .hud:has(.shout) .howto { visibility: hidden; }
-.wide .shoutcard { left: 200px; right: 760px; top: 90px; }
-.wide .shout .rays { left: 36%; top: 440px; }
-@keyframes shout-spin { to { rotate: 360deg; } }
-@keyframes shout-pop { from { transform: scale(0.1); opacity: 0; } }
-@keyframes shout-shake { 25% { transform: translateX(-16px) rotate(-1.2deg); } 75% { transform: translateX(16px) rotate(1.2deg); } }
-@keyframes shout-throb { to { transform: scale(1.07); } }
-@keyframes shout-fall { to { transform: translate(var(--drift), 2000px) rotate(760deg); } }
 
 /* ---- the guide on an upright stream ------------------------------------------------ */
 /* A phone shows the stage at a third of its size: the guide is a full-width band with big type, one thing
@@ -451,4 +431,3 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 .stage:not(.wide) .hud:has(.spotlights .gift) .notice { top: 128px; }
 .stage.safe .hud:has(.throne, .warbanner, .lordship) .notice { top: auto; bottom: 600px; }
 .hud:has(.finale) .notice { display: none; }
-.hud:has(.shout) .notice { visibility: hidden; }

@@ -361,3 +361,11 @@
 ## 2026-12-15 — Hediyesiz de yönetime girilir
 - [x] Nüfuz: beğeni, yorum, paylaşım ve jeton toplanır; en nüfuzlu hükümdar olur (motor 140, sunucu 22 test geçti)
 - [x] Beğeni ve paylaşımın devlete yazdığı puan artırıldı (3 beğeni 10 puan, paylaşım 500)
+
+## 2026-12-15 — Hediye efektleri kaldırıldı (TikTok engelliyor)
+- [x] Hediye gelince yalnız ekranda yazı satırı: 3B gösteriler (gül, kalp, galaksi, aslan, evren), hediye sesleri,
+  büyük hediye “DEV HEDİYE” ekranı, konfeti ve yapay zekâ isim bağırışı, panelin “Büyük hediye kutlaması” bölümü silindi
+- [x] Deneme sunucusunda görüldü: gül, aslan ve 29.999 jetonluk hediye yazı satırı olarak çıktı; kutlama öğesi yok
+  (motor 140, sunucu 21, oyun 10 test geçti; sunucudan bir test çıktı çünkü kaldırılan bağırış testiydi)
+- [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)
+- Not: `openai.ts` içindeki “bağırarak söyle” ses biçimi (`VoiceStyle 'shout'`) artık hiçbir yerden çağrılmıyor

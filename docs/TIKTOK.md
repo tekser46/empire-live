@@ -59,6 +59,7 @@ Kaynaklar: [LIVE para kazanma kuralları](https://www.tiktok.com/live/creators/e
 | Kayıttan ya da döngüye alınmış görüntü olmaz | Oyun gerçek zamanlı |
 | Mekanik, tekrar tekrar hediye/etkileşim istemek “hediye yemi” | Spiker en çok 10 dakikada bir ister (panelden “hiç” yapılabilir); karşılamalardaki baskılı sözler kaldırıldı |
 | Hediye, takip karşılığı söz vermek olmaz | Spikere yasak; siz de vermeyin |
+| Hediyeyi kutlamak, ekranda gösteriyle öne çıkarmak “hediye yemi” sayılabilir | Hediye efektleri kaldırıldı (15.12.2026, kullanıcı kararı): yalnız ekranda yazı satırı çıkar; ses, gösteri ve bağırış yok |
 | Yalnız karşıt taraflar gösterip hediye/yorum istemek; tartışmalı konuyu kışkırtmak; gerçek çatışma | **Açık risk:** devletler gerçek halk adları taşıyor; kullanıcı adların kalmasına karar verdi (14.12.2026). Yayında siyaset konuşmayın |
 | Nefret söylemi | Küfür ve nefret sözcüklü adlar gizlenir; panelden ek sözcük ve elle engelleme |
 | Yapay zekâ içeriği belli edilmeli (kural gerçekçi görüntüler için yazılmış, ses açıkça geçmiyor) | Yapay ses açıkken ekranda “Yapay zekâ sesi” yazar (14.12.2026’da kaldırılmıştı, 15.12.2026’da kullanıcı geri istedi) |

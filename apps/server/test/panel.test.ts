@@ -11,8 +11,6 @@ import { createFeed } from '../src/feed';
 import { createFlags } from '../src/flags';
 import { createInsights } from '../src/insights';
 import { createEarnings } from '../src/earnings';
-import { createShouter, sayable } from '../src/shout';
-import type { Fx } from '@empire/shared';
 import { startHost } from '../src/host';
 
 const event = (id: string, body: Record<string, unknown>) => ({ id: 'x', ts: 0, user: { userId: id, uniqueId: id, nickname: id }, ...body }) as LiveEvent;
@@ -129,32 +127,6 @@ test('the overview counts minute by minute and queues each giver once until than
   time += 61 * 60_000;
   insights.add(event('b', { type: 'follow' }));
   assert.equal(insights.activity(62).reduce((sum, m) => sum + m.coins, 0), 0, 'older than an hour is forgotten');
-});
-
-test('only a big enough gift is shouted, one at a time, and a foul name is never said aloud', async () => {
-  const shown: Extract<Fx, { kind: 'shout' }>[] = [];
-  const said: string[] = [];
-  const settings = { on: true, coins: 200, voice: true };
-  const shouter = createShouter({
-    settings: () => settings,
-    voice: { render: async (text) => (said.push(text), { url: '/tts/1.wav', seconds: 2 }), file: () => undefined },
-    publish: (fx) => shown.push(fx),
-    hold: () => {},
-  });
-  const gift = { userId: 'a', nickname: '⭐ Zozan ⭐', coins: 199, gift: 'Rose' };
-  shouter.add(gift);
-  shouter.add({ ...gift, coins: 1000 });
-  shouter.add({ ...gift, userId: 'b', nickname: 'Mehmet', coins: 500 });
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(shown.length, 1, 'the small gift is passed over and the second waits its turn');
-  assert.equal(shown[0]!.audio, '/tts/1.wav');
-  assert.ok(said[0]!.includes('Zozan') && !said[0]!.includes('⭐'), 'ornaments are not read out');
-  assert.equal(said.length, 1);
-  assert.equal(sayable('Gizli Yurttaş'), undefined);
-  assert.equal(sayable('🔥🔥'), undefined);
-  settings.on = false;
-  shouter.add({ ...gift, userId: 'c', coins: 5000 });
-  assert.equal(said.length, 1);
 });
 
 test('real coins add up by broadcast and by month; a new broadcast keeps the month', () => {

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JsonFileStore } from '@empire/database';
 import { GameEngine, isOffensive, leadsAway, type EngineState } from '@empire/game-engine';
-import { CAMERA_IDLE_MS, CAMERA_LIMITS, KINGDOM_IDS, CALLS, MONEY_DEFAULTS, SCREEN_DEFAULTS, SHOUT_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type CameraHold, type LiveEvent, type MoneySettings, type ScreenSettings, type ShoutSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
+import { CAMERA_IDLE_MS, CAMERA_LIMITS, KINGDOM_IDS, CALLS, MONEY_DEFAULTS, SCREEN_DEFAULTS, SERVER_PORT, WEATHERS, type AdminState, type Finale, type FlaggedViewer, type CameraHold, type LiveEvent, type MoneySettings, type ScreenSettings, type Snapshot, type LogEntry, type PriceRow, type UnitStats, type Weather } from '@empire/shared';
 import { Simulator, TikTokLiveAdapter, type SimRequest } from '@empire/tiktok-connector';
 import { Server, type Socket } from 'socket.io';
 import { createAdminGate, ownHost } from './admin-gate';
@@ -13,7 +13,6 @@ import { createFeed } from './feed';
 import { createFlags } from './flags';
 import { createInsights } from './insights';
 import { createEarnings, type EarningsData } from './earnings';
-import { createShouter } from './shout';
 import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
@@ -54,7 +53,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !adminPassword) {
 const stateFile = process.env.STATE_FILE || join(root, 'data', 'state.json');
 const store = new JsonFileStore<EngineState>(stateFile);
 /** what the panel switches, kept beside the save */
-type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number; words?: string[]; shout?: ShoutSettings; money?: MoneySettings };
+type Settings = { aiVoice: boolean; prices?: PriceRow[]; units?: UnitStats; pace?: number; screen?: ScreenSettings; warHour?: number; words?: string[]; money?: MoneySettings };
 const settingsStore = new JsonFileStore<Settings>(join(dirname(stateFile), 'settings.json'));
 const settings: Settings = { aiVoice: true, ...(await settingsStore.load().catch(() => undefined)) };
 let saved: EngineState | undefined;
@@ -143,24 +142,7 @@ function receive(event: LiveEvent): void {
   if (engine.banned().some((b) => b.id === event.user.userId)) return;
   feed.add(event, flags.add(event, settings.words));
   insights.add(event);
-  if (event.type !== 'gift') return;
-  // as the game knows them: the name already cleaned, the state already chosen
-  const giver = engine.getPlayer(event.user.userId);
-  if (giver) {
-    const coins = (Number(event.coins) || 0) * (Number(event.count) || 0);
-    shouter.add({ userId: giver.id, nickname: giver.nickname, avatarUrl: giver.avatarUrl, kingdom: giver.kingdom, coins, gift: String(event.giftName) });
-  }
 }
-const shoutSettings = (): ShoutSettings => ({ ...SHOUT_DEFAULTS, ...settings.shout });
-const shouter = createShouter({
-  settings: shoutSettings,
-  voice,
-  publish: (fx) => {
-    io.to('viewers').emit('fx', fx);
-    spectators?.send(fx);
-  },
-  hold: (ms) => aiHost?.hold(ms),
-});
 
 let speed = 1;
 setInterval(() => {
@@ -293,7 +275,6 @@ function adminState(): AdminState {
     thanks: insights.thanks(),
     watching,
     lastEventAt: insights.lastEventAt(),
-    shout: shoutSettings(),
     camera: heldCamera(),
     money: { rates: rates(), coins: earnings.coins() },
     clients: (io.sockets.adapter.rooms.get('viewers')?.size ?? 0) - (io.sockets.adapter.rooms.get('admins')?.size ?? 0),
@@ -383,19 +364,6 @@ io.on('connection', (socket: Socket) => {
     if (p.id === undefined) flags.clear();
     else flags.drop(String(p.id));
   });
-  command('admin:shout', async (p) => {
-    const now = shoutSettings();
-    settings.shout = {
-      on: typeof p.on === 'boolean' ? p.on : now.on,
-      voice: typeof p.voice === 'boolean' ? p.voice : now.voice,
-      coins: Number.isFinite(Number(p.coins)) && Number(p.coins) >= 1 ? Math.min(100_000, Math.floor(Number(p.coins))) : now.coins,
-    };
-    await settingsStore.save(settings);
-  });
-  // a made-up giver, so that the look and the voice can be tried
-  command('admin:shoutTest', () =>
-    shouter.add({ userId: 'deneme', nickname: 'Deneme Yurttaş', kingdom: 'turk', coins: shoutSettings().coins, gift: 'Galaxy' }, true),
-  );
   // sent every couple of seconds while the streamer talks: no answer and no news to the panel
   socket.on('admin:talking', (p: { on?: unknown }) => {
     if (!socket.rooms.has('admins')) return;
