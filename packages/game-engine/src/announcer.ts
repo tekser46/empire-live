@@ -12,6 +12,10 @@ type Lines = {
   season: (k: string) => string;
   banned: () => string;
   likeGoal: (likes: number, soldiers: number) => string;
+  /** a state's likes raised garrisons and brought soldiers */
+  likeGarrison: (k: string, garrisons: number, soldiers: number) => string;
+  /** ten garrisons from likes (a castle's worth) bring guns and men */
+  castleGift: (k: string, cannons: number, cavalry: number, riflemen: number) => string;
   warHourSoon: () => string;
   warHourStart: (minutes: number, recruits: number, bought: number) => string;
   warHourEnd: () => string;
@@ -107,6 +111,10 @@ const tr: Lines = {
   season: (k) => `${k} ayın büyük şampiyonu! Yeni ay başladı: ülkeni yeniden seç.`,
   banned: () => '⛔ Yayında kod yazan bir izleyici oyundan engellendi.',
   likeGoal: (likes, soldiers) => `❤️ Beğeni hedefi tuttu: ${likes.toLocaleString('tr-TR')} beğeni! ${soldiers ? `Oyundaki her devlete ${soldiers} asker.` : 'Sıradaki hedefe!'}`,
+  likeGarrison: (k, garrisons, soldiers) =>
+    `❤️ ${genitive(k)} halkının beğenisi ${garrisons > 1 ? `${garrisons} garnizon` : 'bir garnizon'} kurdu: ${soldiers.toLocaleString('tr-TR')} asker geldi!`,
+  castleGift: (k, cannons, cavalry, riflemen) =>
+    `🏰 ${k} kale hediyesi: ${cannons} top, ${cavalry.toLocaleString('tr-TR')} süvari, ${riflemen.toLocaleString('tr-TR')} tüfekli!`,
   alliance: (a, b) => `${a} ile ${b} ittifak kurdu!`,
   quest: (k) => `${k} için toparlanma görevi açıldı!`,
   questDone: (k) => `${k} görevi tamamladı, üretim hızlandı!`,
@@ -205,6 +213,10 @@ const en: Lines = {
   season: (k) => `${k} is champion of the month! A new month begins: choose your country again.`,
   banned: () => '⛔ A viewer who typed code has been banned from the game.',
   likeGoal: (likes, soldiers) => `❤️ Like goal reached: ${likes.toLocaleString('en-US')} likes! ${soldiers ? `${soldiers} soldiers to every state in play.` : 'On to the next one!'}`,
+  likeGarrison: (k, garrisons, soldiers) =>
+    `❤️ The likes of ${k} raised ${garrisons > 1 ? `${garrisons} garrisons` : 'a garrison'}: ${soldiers.toLocaleString('en-US')} soldiers arrive!`,
+  castleGift: (k, cannons, cavalry, riflemen) =>
+    `🏰 Castle gift for ${k}: ${cannons} cannons, ${cavalry.toLocaleString('en-US')} cavalry, ${riflemen.toLocaleString('en-US')} riflemen!`,
   alliance: (a, b) => `${a} and ${b} formed an alliance!`,
   quest: (k) => `A recovery quest opened for ${k}!`,
   questDone: (k) => `${k} completed the quest, production is up!`,

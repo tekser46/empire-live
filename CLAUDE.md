@@ -16,6 +16,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Seviye eşikleri: 25 bin, 100 bin (savaş), 300 bin, 1 milyon, 4,4 milyon (fetih, saray), 8,8 milyon
 - 5.000 puan 1 garnizon, 10 garnizon 1 kale, **kale sınırı yok** (222 yer); kale en çok garnizonu verenin adıyla;
   her 500 jetonluk hediye izleyicinin adına garnizon
+- **Beğeniyle garnizon** (kullanıcı kararı, 15.12.2026): devletin halkından her 5.000 beğeni 1 garnizon ve 5.000 asker; 50.000 beğeni
+  1 kale, her 10 beğeni garnizonunda 10 top + 1.000 süvari + 1.000 tüfekli (`rules.ts` `LIKES_PER_GARRISON`, `CASTLE_GIFT`;
+  `engine.ts` `likeMilestones`, `war.ts` `raiseGarrisons`). Beğeniden gelen puan seviye verir ama garnizon saymaz (`Kingdom.likePoints`).
+  Puanla kurulan kalelere hediye verilmez (Universe tek seferde 9 kale kurar, hediye patlardı)
 - Haraç ödeyen kale, saray ve payitaht iki bayrak asar (kendi devleti ve haraç alan): kalede iki yan burca
   (`apps/game/src/scene/towers.ts`), payitaht ve ikinci sarayda kapı önüne (`Kingdoms.tsx` `Tributary`).
   10 garnizonu olmayan ordugâhta burç tek olduğu için alt alta

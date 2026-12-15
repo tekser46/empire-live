@@ -101,6 +101,14 @@ export const LURKER_KEPT_MS = 24 * 60 * 60_000;
 export const LIKE_GOAL_MIN = 500;
 export const LIKE_GOAL_MINUTES = 3;
 export const LIKE_GOAL_SOLDIERS = 100;
+/**
+ * A state's own likes raise its garrisons: every LIKES_PER_GARRISON of them stand up one and bring soldiers, so ten
+ * garrisons (a castle) are 50,000 likes. The points the likes earn still lift the levels, but they pay no garrisons.
+ */
+export const LIKES_PER_GARRISON = 5_000;
+export const LIKE_GARRISON_SOLDIERS = 5_000;
+/** what every ten garrisons the likes raise (50,000 likes, a castle's worth) bring their state */
+export const CASTLE_GIFT = { cannon: 10, cavalry: 1_000, musketeer: 1_000 } as const;
 /** a goal out of reach is brought closer after this long */
 export const LIKE_GOAL_STALE_MS = 10 * 60_000;
 export const SHARE_SOLDIERS = 10;

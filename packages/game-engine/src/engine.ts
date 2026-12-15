@@ -794,11 +794,12 @@ export class GameEngine {
     this.support(player.kingdom);
     this.attract(player.kingdom, accepted * R.FOLK_PER_LIKE);
     this.strive(player, accepted * R.STANDING.like, t);
+    this.likeMilestones(player.kingdom, accepted);
     const pending = (this.likeLeft.get(player.id) ?? 0) + accepted;
     const recruits = Math.floor(pending / R.LIKES_PER_SOLDIER);
     this.likeLeft.set(player.id, pending % R.LIKES_PER_SOLDIER);
     if (recruits) {
-      this.earn(player.kingdom, recruits * R.POINTS.perLikes);
+      this.earn(player.kingdom, recruits * R.POINTS.perLikes, true);
       const shared = (player.sharedUntil ?? 0) > t ? R.SHARE_BOOST : 1;
       this.war.recruit(player.kingdom, armyOf({ soldier: recruits * shared * (this.fighting(t) ? WAR_HOUR_RECRUITS : 1) }), player.castle, false);
     }
@@ -808,6 +809,32 @@ export class GameEngine {
     if (!packs) return;
     this.grant(player, packs);
     this.produce(this.kingdom(player.kingdom), { food: 5 * packs, gold: 3 * packs });
+  }
+
+  /**
+   * A state's own viewers' likes: every LIKES_PER_GARRISON of them raise a garrison and bring soldiers, so ten
+   * garrisons (a castle) are 50,000 likes. A garrison that cannot stand yet (no ground, state fallen) waits.
+   */
+  private likeMilestones(id: KingdomId, likes: number): void {
+    const k = this.kingdom(id);
+    k.likes = (k.likes ?? 0) + likes;
+    const due = Math.floor(k.likes / R.LIKES_PER_GARRISON) - (k.likeMarks ?? 0);
+    if (due <= 0) return;
+    const { raised, built } = this.war.raiseGarrisons(id, due);
+    if (!raised) return;
+    const before = k.likeMarks ?? 0;
+    k.likeMarks = before + raised;
+    const soldiers = raised * R.LIKE_GARRISON_SOLDIERS;
+    this.war.recruit(id, armyOf({ soldier: soldiers }), undefined, false);
+    const say = lines(this.lang);
+    this.announce(say.likeGarrison(this.title(id), raised, soldiers), id);
+    if (built.length) this.announceCastles(id, built);
+    // every ten garrisons the likes raise (50,000 likes, a castle's worth) bring guns and men, wherever they stand
+    const gifts = Math.floor(k.likeMarks / CASTLE_GARRISONS) - Math.floor(before / CASTLE_GARRISONS);
+    if (gifts <= 0) return;
+    const gift = R.CASTLE_GIFT;
+    this.war.recruit(id, armyOf({ cannon: gift.cannon * gifts, cavalry: gift.cavalry * gifts, musketeer: gift.musketeer * gifts }), undefined, false);
+    this.announce(say.castleGift(this.title(id), gift.cannon * gifts, gift.cavalry * gifts, gift.musketeer * gifts), id);
   }
 
   private likeGoal(t: number) {
@@ -956,9 +983,12 @@ export class GameEngine {
   }
 
   /** Points earned by viewers' support, at the pace the panel set. */
-  private earn(id: KingdomId, points: number): void {
+  private earn(id: KingdomId, points: number, fromLikes = false): void {
     const k = this.kingdom(id);
-    k.points += points * this.pace;
+    const added = points * this.pace;
+    k.points += added;
+    // likes lift the level like any support, but raise their own garrisons (`likeMilestones`)
+    if (fromLikes) k.likePoints = (k.likePoints ?? 0) + added;
     this.grow(k);
   }
 
@@ -1523,6 +1553,9 @@ export class GameEngine {
       const held = state.castles.filter((c) => c.kingdom === k.id).reduce((sum, c) => sum + armyStrength(c.army), 0);
       k.points ??= Math.round(armyStrength(k.army) + held);
       k.granted ??= { garrisons: 0 };
+      k.likePoints ??= 0;
+      k.likes ??= 0;
+      k.likeMarks ??= 0;
       k.supportedAt ??= this.now();
       k.treasury ??= 0;
       k.level = Math.max(levelFor(k.points), k.empire ? PALACE_LEVEL : 1);
@@ -1625,6 +1658,9 @@ export class GameEngine {
       defense: 10,
       level: 1,
       points: 0,
+      likePoints: 0,
+      likes: 0,
+      likeMarks: 0,
       treasury: 0,
       granted: { garrisons: 0 },
       supportedAt: this.now(),

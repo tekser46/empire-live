@@ -168,7 +168,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   <ol class="steps">
     <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır; sonra ilk yazdığı ülke onun seçimi olur.</li>
     <li><b>Kod yazmak yasak.</b> Adında ya da yorumunda kod (betik, etiket, sorgu) yazan izleyici oyundan engellenir; beğenisi ve hediyesi sayılmaz.</li>
-    <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes * pace} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
+    <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes * pace} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır). Devletinin halkından gelen her <b>${n(R.LIKES_PER_GARRISON)} beğeni</b> ayrıca bir garnizon kurar ve ${n(R.LIKE_GARRISON_SOLDIERS)} asker getirir; ${n(R.LIKES_PER_GARRISON * CASTLE_GARRISONS)} beğeni bir kale eder ve ${R.CASTLE_GIFT.cannon} top, ${n(R.CASTLE_GIFT.cavalry)} süvari, ${n(R.CASTLE_GIFT.musketeer)} tüfekli hediye getirir.</li>
     <li><b>Yorum yaz.</b> ${R.STANDING_COMMENT_MS / 1000} saniyede bir yorumun sana ${R.STANDING.comment} nüfuz getirir.</li>
     <li><b>Beğeni hedefi.</b> Yayındaki herkesin beğenisi tek çubuğu doldurur. Dolunca oyundaki her devlete ${R.LIKE_GOAL_SOLDIERS} asker gelir ve yeni hedef başlar.</li>
     <li><b>Hediye gönder.</b> Her jeton devletinin hazinesine ${GOLD_PER_COIN} altın ve ${R.POINTS.perCoin * pace} puan yazar. Askeri hazineden <b>hükümdar</b> alır.</li>
@@ -297,7 +297,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
 <section id="kale">
   <h2>Garnizon, kale ve saray</h2>
   <ul class="plain">
-    <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. <b>Kale sayısının sınırı yok:</b> boş toprak oldukça yeni kale kurulur.</li>
+    <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. <b>Kale sayısının sınırı yok:</b> boş toprak oldukça yeni kale kurulur. Beğenilerden gelen puan seviyeyi yükseltir ama garnizon saymaz: beğeniler kendi garnizonunu kurar (yukarıda).</li>
     <li>Kale, kurulduğu tarihî şehrin adıyla anılır ve üstünde en çok garnizon veren izleyicinin adı yazar.</li>
     <li>Bir devlet <b>günde ${R.SIEGES_PER_DAY} kez</b> kuşatılabilir. İki kuşatma arasında ${minutes(R.SHIELD_MS)} dakika korunur; ${R.SIEGES_PER_DAY}. kuşatmadan sonra gece yarısına kadar kimse saldıramaz. Savunanın onda birinden küçük bir ordunun saldırısı sayılmaz.</li>
     <li>Savaşta alınan <b>${R.EMPIRE_CASTLES} kale ya da ordugâh</b> elinde olan devlet, puanı ne olursa olsun <b>imparatorluk</b> olur (${R.CONQUEST_LEVEL}. seviyeden itibaren fetih açılır).</li>

@@ -468,23 +468,53 @@ export class Warfare {
   build(id: KingdomId): CastleState[] {
     const k = this.host.kingdom(id);
     const done: CastleState[] = [];
-    // a fallen state raises nothing until a bey has come forward, or enough of its people have
-    if (k.landless && !(k.points >= R.REFOUND_POINTS && this.restore(id))) return done;
-    const due = Math.floor(k.points / GARRISON_POINTS);
+    if (!this.mayRaise(id)) return done;
+    // what the likes earned pays no garrisons: they raise their own (see `raiseGarrisons`)
+    const due = Math.floor((k.points - (k.likePoints ?? 0)) / GARRISON_POINTS);
     let raised = false;
     while (k.granted.garrisons < due) {
-      const mine = this.castlesOf(id);
-      let post: CastleState | undefined = mine.filter((c) => !isCastle(c.garrisons)).sort((a, b) => b.garrisons - a.garrisons)[0];
-      // a state holds as many castles as it has ground for
-      post ??= this.raise(id);
+      const post = this.stand(id);
       if (!post) break;
-      post.garrisons++;
       k.granted.garrisons++;
       raised = true;
       if (isCastle(post.garrisons)) done.push(post);
     }
     if (raised) this.settle(id);
     return done;
+  }
+
+  /** A fallen state raises nothing until a bey has come forward, or enough of its people have. */
+  private mayRaise(id: KingdomId): boolean {
+    const k = this.host.kingdom(id);
+    return !k.landless || (k.points >= R.REFOUND_POINTS && this.restore(id));
+  }
+
+  /** One more garrison, at the post closest to becoming a castle; a new post opens when all are castles. */
+  private stand(id: KingdomId): CastleState | undefined {
+    const mine = this.castlesOf(id);
+    let post: CastleState | undefined = mine.filter((c) => !isCastle(c.garrisons)).sort((a, b) => b.garrisons - a.garrisons)[0];
+    // a state holds as many castles as it has ground for
+    post ??= this.raise(id);
+    if (post) post.garrisons++;
+    return post;
+  }
+
+  /**
+   * Garrisons that the state's likes paid for, not its points. Returns how many stood up (fewer than asked when
+   * the state has no ground or is fallen: the rest wait) and the castles that were finished.
+   */
+  raiseGarrisons(id: KingdomId, count: number): { raised: number; built: CastleState[] } {
+    const built: CastleState[] = [];
+    if (!this.mayRaise(id)) return { raised: 0, built };
+    let raised = 0;
+    while (raised < count) {
+      const post = this.stand(id);
+      if (!post) break;
+      raised++;
+      if (isCastle(post.garrisons)) built.push(post);
+    }
+    if (raised) this.settle(id);
+    return { raised, built };
   }
 
   private raise(id: KingdomId): CastleState | undefined {
@@ -1757,6 +1787,7 @@ export class Warfare {
       this.settle(winnerId);
       loser.army = emptyArmy();
       loser.points = 0;
+      loser.likePoints = 0;
       loser.level = 1;
       loser.empire = false;
       loser.granted = { garrisons: 0 };

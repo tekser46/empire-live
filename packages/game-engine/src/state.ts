@@ -48,6 +48,11 @@ export interface Kingdom {
   points: number;
   /** garrisons the points have already raised */
   granted: { garrisons: number };
+  /** points that came from likes: they lift the level, but the likes raise garrisons of their own */
+  likePoints?: number;
+  /** likes its own viewers gave this month, and how many garrisons they have already raised */
+  likes?: number;
+  likeMarks?: number;
   /** gold from its viewers' gifts, which the ruler spends on soldiers */
   treasury: number;
   /** when its own viewers last liked, shared or gifted */

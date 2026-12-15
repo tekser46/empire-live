@@ -57,6 +57,12 @@ Savaşta alınmış **5 kale ya da ordugâhı** elinde tutan devlet puanına bak
 yerleri sonradan yitirse de kalır (saray düşüp devlet fethedilirse gider).
 
 ## 4. Garnizon, kale, saray, sınır
+- **Beğeniyle garnizon** (15.12.2026, kullanıcı kararı): bir devletin halkından gelen her **5.000 beğeni** bir garnizon kurar ve
+  5.000 asker getirir (`rules.ts` `LIKES_PER_GARRISON`, `LIKE_GARRISON_SOLDIERS`); **50.000 beğeni bir kale** eder ve her 10
+  beğeni garnizonunda **10 top, 1.000 süvari, 1.000 tüfekli** hediye gelir (`CASTLE_GIFT`). Sayaç devletindir
+  (`Kingdom.likes`, `likeMarks`) ve ay sonunda devletle sıfırlanır. Beğeniden gelen puan (3 beğeni = 10 puan) seviyeyi yükseltir
+  ama garnizon saymaz (`Kingdom.likePoints`, `war.ts` `build`): yoksa kale 50 bin değil yaklaşık 11 bin beğenide gelirdi.
+  3 beğeni = 1 asker aynen sürer. Puanla (gelen hediyeyle) kurulan kalelere bu hediye verilmez.
 - Her **5.000 puan** bir garnizon. Aynı yerde **10 garnizon bir kale** olur. **Kale sayısının sınırı yoktur**;
   boş toprak oldukça yeni kale kurulur (haritada 222 yer).
 - Garnizon önce en dolu yarım yere gider; hepsi kale olunca yeni bir yer açılır.

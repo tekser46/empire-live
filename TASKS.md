@@ -420,3 +420,11 @@ Kullanıcı: sunucuyu, yönetim panelini ve canlı yayın ekranını otomatik a�
 - [x] Denendi: `--port=3005 --sadece-sunucu` ile deneme sunucusu 3 sn'de açıldı, hazır olunca çıkış kodu 0, sunucu ayakta kaldı
 - [ ] Tam mod (tepsi + pencereler) henüz denenmedi: yayın penceresi profilini etkilediği için kullanıcı onayı bekliyor
 
+
+## 2026-12-15 — Beğeniyle garnizon ve kale hediyesi
+Kullanıcı kararı: her 5.000 beğeni 1 garnizon + 5.000 asker; 50.000 beğeni 1 kale; her 10 beğeni garnizonunda 10 top + 1.000 süvari + 1.000 tüfekli.
+- [x] Devlet beğeni sayacı (`Kingdom.likes`, `likeMarks`), `war.raiseGarrisons`, `engine.likeMilestones`, anlatıcı satırları (tr, en)
+- [x] Beğeniden gelen puan seviye verir ama garnizon saymaz (`likePoints`); yoksa kale ~11 bin beğenide gelirdi
+- [x] Puanla kurulan kalelere hediye verilmez (ilk denemede Universe 9 kale = 90 top + 18 bin asker verip 2 savaş testini bozdu)
+- [x] Testler: `packages/game-engine/test/likegarrison.test.ts` (4), motorun tamamı 145 geçti; kurallar sayfası, SENARYO-KALE.md, CLAUDE.md güncellendi
+- [ ] Canlı sunucuda yok: derlenmiş oyun ve sunucu yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)
