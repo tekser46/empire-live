@@ -84,3 +84,19 @@ test('the panel can speed a small stream up; gold and the test button are left a
   fast.engine.testLevelUp('turk');
   assert.equal(fast.turk().power, LEVEL_POINTS[1]);
 });
+
+test('sharing the stream makes the likes bring three times the soldiers for a while', () => {
+  const { send, run, men } = setup();
+  send('ayse', { type: 'comment', text: '!turk' });
+  send('ayse', { type: 'like', count: 3 });
+  const from = (count: number) => {
+    const before = men();
+    send('ayse', { type: 'like', count });
+    return men() - before;
+  };
+  assert.equal(from(30), 10);
+  send('ayse', { type: 'share' });
+  assert.equal(from(30), 10 * rules.SHARE_BOOST);
+  run(rules.SHARE_BOOST_MS / 1000 + 1);
+  assert.equal(from(30), 10);
+});

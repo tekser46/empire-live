@@ -339,3 +339,8 @@
 ## 2026-12-15 — Savaşta sade ekran
 - [x] Savaş ve fetih sürerken güç sıralaması, anlatım sayfaları, kahramanlar ve görev şeridi gizlenir; deneme
   sunucusunda görüldü, yayındaki ekrana henüz alınmadı
+
+## 2026-12-15 — Fiyatlar ve paylaşım ödülü
+- [x] Hediye altınıyla alınan asker 10 katına çıkarıldı (çalışan oyunda panel ayarı)
+- [x] Paylaşımdan sonra 5 dakika beğeniler 3 kat asker getirir; motor 139, sunucu 22 test geçti. Çalışan
+  sunucuya henüz alınmadı (yeniden başlatma ister)

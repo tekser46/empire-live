@@ -27,6 +27,8 @@ export interface Player {
   /** chosen castle code */
   castle?: string;
   followed: boolean;
+  /** likes bring more soldiers until then: the reward for sharing the stream */
+  sharedUntil?: number;
   achievements: string[];
   firstSeen: number;
   lastSeen: number;

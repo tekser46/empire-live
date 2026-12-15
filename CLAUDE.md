@@ -23,6 +23,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Savaş sayısı (kullanıcı kararı): bir devlet **günde 3 kez** kuşatılır (`SIEGES_PER_DAY`), arada 3 dakika, üçüncüden
   sonra gece yarısına kadar korunur. Yenilen yeniden sefere çıkarsa saldırmazlık biter: koruması kalkar, yeneni de
   ona savaş açabilir (`war.ts` `spendSiege`, `bare`, `defiant`)
+- Asker fiyatları (kullanıcı kararı, 15.12.2026): varsayılanın **10 katı** (1 altın = 100 asker, 10 altın = 10 top).
+  Koddaki varsayılan değil, panel ayarıdır (`data/settings.json`); “varsayılana dön” eski fiyata götürür.
+  Yayını paylaşan izleyicinin beğenileri 5 dakika 3 kat asker getirir (`SHARE_BOOST`)
 - Fetih **4. seviyede** açılır; savaşta alınmış 5 kale/ordugâh (`EMPIRE_CASTLES`) devleti puansız imparatorluk
   (6. seviye, saray) yapar (kullanıcı kararı; `Kingdom.empire`, `CastleState.won`)
 - **Sezon = takvim ayı**: ay sonunda devletler sıfırlanır (XP kalır), ay kaydı `/sampiyonlar` sayfasında

@@ -95,6 +95,9 @@ export const LIKE_GOAL_SOLDIERS = 100;
 export const LIKE_GOAL_STALE_MS = 10 * 60_000;
 export const SHARE_SOLDIERS = 10;
 export const SHARE_CANNONS = 1;
+/** after sharing the stream a viewer's likes bring this many times the soldiers, for this long */
+export const SHARE_BOOST = 3;
+export const SHARE_BOOST_MS = 5 * 60_000;
 
 /** A state's people: what each act of support adds to them, */
 export const FOLK_START = 200;

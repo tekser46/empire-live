@@ -301,7 +301,9 @@ export class GameEngine {
       case 'share':
         if (this.ready(`share:${player.id}`, 10 * 60_000, t)) {
           this.grant(player, 15);
+          player.sharedUntil = t + R.SHARE_BOOST_MS;
           if (player.kingdom) {
+            this.card(player, 'Paylaşımın orduya güç kattı', [`${R.SHARE_BOOST_MS / 60_000} dakika beğenilerin ${R.SHARE_BOOST} kat asker getirir`]);
             this.enlist(player, t);
             this.kingdom(player.kingdom).trade += 1;
             this.support(player.kingdom);
@@ -778,7 +780,8 @@ export class GameEngine {
     this.likeLeft.set(player.id, pending % R.LIKES_PER_SOLDIER);
     if (recruits) {
       this.earn(player.kingdom, recruits * R.POINTS.perLikes);
-      this.war.recruit(player.kingdom, armyOf({ soldier: recruits * (this.fighting(t) ? WAR_HOUR_RECRUITS : 1) }), player.castle, false);
+      const shared = (player.sharedUntil ?? 0) > t ? R.SHARE_BOOST : 1;
+      this.war.recruit(player.kingdom, armyOf({ soldier: recruits * shared * (this.fighting(t) ? WAR_HOUR_RECRUITS : 1) }), player.castle, false);
     }
     const total = (this.likeRemainder.get(player.id) ?? 0) + accepted;
     const packs = Math.floor(total / 10);
