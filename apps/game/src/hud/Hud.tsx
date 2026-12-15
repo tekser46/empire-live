@@ -129,11 +129,15 @@ function Header() {
   );
 }
 
+/** Off in the panel: the screen asks for nothing but the state a newcomer has to name to play. */
+const useAsking = () => useSnapshot((s) => (s?.screen?.calls ?? SCREEN_DEFAULTS.calls) !== 'off');
+
 /** The game greets a first-time viewer with a card that asks for their state: it gets a notification of its own. */
 const isWelcome = (fx: Extract<Fx, { kind: 'card' }>) => fx.title.startsWith('Hoş geldin ');
 
 /** Slides in from the top when somebody new arrives, big enough to be read on a phone. */
 function Welcome() {
+  const asking = useAsking();
   const card = useQueue((fx) => (fx.kind === 'card' && isWelcome(fx) ? fx : null), 8000);
   if (!card) return null;
   return (
@@ -150,7 +154,7 @@ function Welcome() {
           </span>
         ))}
       </div>
-      <p className="then">sonra ❤️ beğen · 🌹 gül at</p>
+      {asking && <p className="then">sonra ❤️ beğen · 🌹 gül at</p>}
     </div>
   );
 }
@@ -178,13 +182,13 @@ function Banners() {
             </a>
           </div>
         )}
-        {goal && (
+        {goal && calls !== 'off' && (
           <div className="likegoal">
             <i style={{ width: `${Math.min(100, (goal.count / goal.target) * 100)}%` }} />
             <span>
               ❤️ Beğeni hedefi <b>{number(goal.count)} / {number(goal.target)}</b> · dolunca her devlete {goal.soldiers} asker
             </span>
-            {calls !== 'off' && <span>➕ Takip et, savaşları kaçırma</span>}
+            <span>➕ Takip et, savaşları kaçırma</span>
           </div>
         )}
         <WarHour />
@@ -319,7 +323,7 @@ const ORDERS: [string, [string, string][]][] = [
     [
       ['!süvari 100', 'hazineden asker al'],
       ['!savaş irak', 'kaleyi haraca bağla'],
-      ['!fetih irak', 'kaleyi al (imparatorluk)'],
+      ['!fetih irak', 'kaleyi al (4. seviye)'],
       ['!ordugah irak', 'büyük taarruz hazırla'],
       ['saldır', 'ordugâhtan hücum · takviye'],
       ['geri çekil', 'orduyu döndür'],
@@ -354,6 +358,9 @@ const HOWTO_EVERY = 30_000;
 function HowTo() {
   const [shown, setShown] = useState<Page | null>(null);
   const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
+  const asking = useAsking();
+  const asks = useRef(asking);
+  asks.current = asking;
   // a gathering army and the first half minute of a siege are the show: the guide does not cover them
   const storming = useSnapshot((s) => s?.wars.some((w) => w.phase === 'muster' || (w.phase === 'battle' && s.serverTime - w.arrivesAt < 30_000)) ?? false);
   useEffect(() => {
@@ -364,7 +371,11 @@ function HowTo() {
       clearTimeout(hide);
       hide = setTimeout(() => setShown(null), HOWTO_FOR);
     };
-    const next = () => show(PAGES[turn++ % PAGES.length]!);
+    // the page on growing is all likes and gifts: left out when the screen asks for nothing
+    const next = () => {
+      const pages = asks.current ? PAGES : PAGES.filter((p) => p !== 'steps');
+      show(pages[turn++ % pages.length]!);
+    };
     const first = setTimeout(next, 1500);
     const every = setInterval(next, HOWTO_EVERY);
     // and at once when a viewer asks how it is played
@@ -380,7 +391,7 @@ function HowTo() {
   if (shown === 'prices')
     return (
       <div className="howto">
-        <h2>Hediye altın olur, hükümdar asker alır</h2>
+        <h2>{asking ? 'Hediye altın olur, hükümdar asker alır' : 'Hükümdar altınla asker alır'}</h2>
         <div className="gifts">
           {prices.map((row) => (
             <div key={row.kind}>
@@ -792,6 +803,7 @@ function useComeAndGo(on: boolean): boolean {
 }
 
 function Footer() {
+  const asking = useAsking();
   const feed = useSnapshot((s) => s?.feed);
   const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
   // coming and going is for the TikTok stream, where room is short: a wide window keeps it (hud.css), and so do web watchers
@@ -820,14 +832,30 @@ function Footer() {
           ))}
         </div>
         <p>
-          Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🎁 hediye: hazineye altın</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en cömert: <b>👑 hükümdar</b>
+          {asking ? (
+            <>
+              Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🎁 hediye: hazineye altın</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en cömert: <b>👑 hükümdar</b>
+            </>
+          ) : (
+            <>
+              Ülkeni yaz → <b>⚔ devletin savaşsın</b> → <b>🏯 toprak al</b> → <b>👑 imparator ol</b>
+            </>
+          )}
         </p>
         <p>
           Hükümdar <kbd>!savaş</kbd> <kbd>!fetih</kbd> <kbd>!ordugah</kbd> · Kuşatmada <kbd>saldır</kbd> <kbd>savunma</kbd> <kbd>geri çekil</kbd> <kbd>teslim</kbd> · Müttefik <kbd>!katıl</kbd>
         </p>
         {/* the one line the narrow TikTok panel has room for */}
         <p className="brief">
-          Ülkeni yaz → <b>❤️ beğen</b> → <b>🎁 hediye gönder</b> → <b>👑 en cömert hükümdar olur</b>
+          {asking ? (
+            <>
+              Ülkeni yaz → <b>❤️ beğen</b> → <b>🎁 hediye gönder</b> → <b>👑 en cömert hükümdar olur</b>
+            </>
+          ) : (
+            <>
+              Ülkeni yaz → <b>⚔ savaş</b> → <b>🏯 toprak al</b> → <b>👑 imparator ol</b>
+            </>
+          )}
         </p>
         <p className="legend">
           <em>Hükümdar asker alır:</em>{' '}

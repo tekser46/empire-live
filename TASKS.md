@@ -327,3 +327,11 @@
 - [x] Yenilen devlet ayaklanırsa yeneni de ona karşı savaş açabilir
 - [x] Kurallar sayfası ve senaryo güncellendi; motor 138, sunucu 22 test geçti. Çalışan sunucuya henüz alınmadı
   (yeniden başlatma ister)
+
+## 2026-12-15 — Fetih ve toprakla imparatorluk
+- [x] Fetih 4. seviyede açılır (önce 6); savaşta alınmış 5 kale ya da ordugâhı tutan devlet imparatorluk olur
+
+## 2026-12-15 — TikTok etkileşim uyarısı
+- [x] “Beğeni, takip ve hediye çağrıları: Hiç” artık beğeni hedefi çubuğunu, “beğen/paylaş/hediye” yazılarını,
+  spikerin yorum sorularını, anlatıcının isteyen ipuçlarını ve kapanıştaki “takip et”i de kaldırır. Yayındaki
+  sunucu ve ekrana henüz alınmadı

@@ -92,6 +92,7 @@ function Podium({ title, list }: { title: string; list: Supporter[] }) {
 export function Finale() {
   const finale = useSnapshot((s) => s?.finale);
   const level = useSnapshot((s) => (s?.finale ? (s.kingdoms.find((k) => k.id === s.finale!.champion)?.level ?? 1) : 1));
+  const asking = useSnapshot((s) => s?.screen?.calls !== 'off');
   if (!finale) return null;
   const { stats, top, champion, next } = finale;
   return (
@@ -112,7 +113,7 @@ export function Finale() {
           📅 Sonraki yayın: <b>{next}</b>
         </p>
       )}
-      <p className="bye">Takip et, sıradaki savaşı kaçırma. İyi geceler!</p>
+      <p className="bye">{asking ? 'Takip et, sıradaki savaşı kaçırma. İyi geceler!' : 'İyi geceler, sıradaki savaşta görüşelim!'}</p>
       {/* the licences ask for the makers' names; no address on the broadcast */}
       <p className="credit">
         Müzik: Kevin MacLeod (CC BY 4.0) – Old Road, Return of the Mummy, Mystery Bazaar, Ibn Al-Noor, Song of the Volga

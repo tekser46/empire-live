@@ -63,6 +63,8 @@ export interface Kingdom {
   target?: Target;
   /** who this state pays tribute to */
   overlord?: KingdomId;
+  /** made an empire by conquest: the rank outlasts a restart of the server */
+  empire?: boolean;
   /** points at which a beaten state declares its independence */
   freeAt?: number;
   /** fallen: it pays its conqueror until it grows back or breaks free */

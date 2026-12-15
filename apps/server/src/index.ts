@@ -102,6 +102,7 @@ function createEngine(state?: EngineState): GameEngine {
       log('info', 'oyun', `${record.month} bitti: devletler sıfırlandı, ay kaydı /sampiyonlar sayfasında`);
     },
   });
+  next.asking = (settings.screen?.calls ?? SCREEN_DEFAULTS.calls) !== 'off';
   next.onFx((fx) => {
     io?.to('viewers').emit('fx', fx);
     spectators?.send(fx);
@@ -483,6 +484,7 @@ io.on('connection', (socket: Socket) => {
       music: volume(p.music, now.music),
       calls: CALLS.includes(p.calls) ? p.calls : now.calls,
     };
+    engine.asking = settings.screen.calls !== 'off';
     await settingsStore.save(settings);
   });
   command('admin:warHour', async (p) => {

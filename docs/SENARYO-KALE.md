@@ -46,13 +46,15 @@ eksilmez.
 | 1 | 0 | Beylik | Yalnız beyliklerle çadır savaşı | çadır obası |
 | 2 | 25.000 | Beylik | | devlete özgü yapı |
 | 3 | 100.000 | **Devlet** | Savaş açar (`!savaş`) | devlete özgü yapı |
-| 4 | 300.000 | Devlet | | devlete özgü yapı |
+| 4 | 300.000 | Devlet | **Fetih** (`!fetih`) | devlete özgü yapı |
 | 5 | 1.000.000 | **Sultanlık / krallık** | Toprak boyanır, müttefikle ortak sefer | devlete özgü yapı |
-| 6 | 4.400.000 | **İmparatorluk** | **Fetih** (`!fetih`) | **saray** |
+| 6 | 4.400.000 ya da fetihle 5 yer | **İmparatorluk** | | **saray** |
 | 7 | 8.800.000 | **Büyük Medeniyet** | | saray |
 
 Her devletin unvanları, hükümdar sanları ve yedi kademe adı kendine özgüdür (`packages/shared/src/index.ts`).
 Bir Universe 449.990 puandır: imparatorluk için yaklaşık 10, son seviye için 10 tane daha gerekir.
+Savaşta alınmış **5 kale ya da ordugâhı** elinde tutan devlet puanına bakılmadan imparatorluk olur; unvan,
+yerleri sonradan yitirse de kalır (saray düşüp devlet fethedilirse gider).
 
 ## 4. Garnizon, kale, saray, sınır
 - Her **5.000 puan** bir garnizon. Aynı yerde **10 garnizon bir kale** olur. **Kale sayısının sınırı yoktur**;
@@ -90,7 +92,7 @@ beyliklere, beylikler devletlere dokunamaz. Yenilen 10 dakika korunur.
    **1/5'i** kazanana gider.
 6. Ortak seferde de bir savaşta **tek ödül** vardır: biri kazanınca öteki ordular evine döner.
 
-## 7. Fetih (`!fetih irak`, imparatorluk)
+## 7. Fetih (`!fetih irak`, 4. seviye)
 1. **Bütün askerler** yola çıkar.
 2. Bir seferde **tek kale** alınır ve toprağıyla birlikte saldıranın olur.
 3. Düşmanın hiç kalesi yoksa saraya yürünür. Saray düşerse devlet yıkılır: puanı sıfırlanır, saraydaki askerin

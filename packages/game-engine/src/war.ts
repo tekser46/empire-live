@@ -61,6 +61,8 @@ export interface CastleState {
   garrisons: number;
   army: Army;
   wallDamage: number;
+  /** taken from another state: enough of these make an empire */
+  won?: boolean;
   /** the viewer the castle is named after: whoever raised the most garrisons for it */
   bey?: string;
   /** garrisons each viewer's gifts raised here */
@@ -153,6 +155,8 @@ export interface WarHost {
   ready(key: string, ms: number): boolean;
   /** a viewer's principality is about to fall to another state */
   beyLost(bey: string, castle: CastleState, winner: KingdomId): void;
+  /** a state has taken enough land to call itself an empire */
+  crown(id: KingdomId): void;
 }
 
 export type DistributiveOmit<T, K extends keyof any> = T extends unknown ? Omit<T, K> : never;
@@ -1196,7 +1200,7 @@ export class Warfare {
     }
     if (target.conquest) {
       if (mine.overlord) return 'Bağımlı bir devlet fetih harekâtı açamaz.';
-      if (mine.level < R.CONQUEST_LEVEL) return `Fetih harekâtı için imparatorluk gerekir (${R.CONQUEST_LEVEL}. seviye).`;
+      if (mine.level < R.CONQUEST_LEVEL) return `Fetih harekâtı ${R.CONQUEST_LEVEL}. seviyede açılır.`;
     }
   }
 
@@ -1342,6 +1346,8 @@ export class Warfare {
       const forsaken = t - k.supportedAt >= R.ABANDON_MS;
       if (forsaken && !k.forsaken) this.host.announce(lines(this.host.lang).forsaken(this.host.title(k.id)), k.id);
       k.forsaken = forsaken;
+      // land taken in war makes an empire, whatever the points say
+      if (!k.empire && !k.landless && this.castlesOf(k.id).filter((c) => c.won).length >= R.EMPIRE_CASTLES) this.host.crown(k.id);
       if (!this.underSiege(k.id, undefined)) k.wallDamage = Math.max(0, k.wallDamage - R.WALL_REPAIR_PER_SECOND * dt);
     }
     // each castle is free once its own threshold is reached
@@ -1682,6 +1688,7 @@ export class Warfare {
     castle.wallDamage = 0;
     castle.n = this.freeNumber(winner);
     castle.kingdom = winner;
+    castle.won = true;
   }
 
   /**
@@ -1751,6 +1758,7 @@ export class Warfare {
       loser.army = emptyArmy();
       loser.points = 0;
       loser.level = 1;
+      loser.empire = false;
       loser.granted = { garrisons: 0 };
       loser.buildings.length = Math.min(3, loser.buildings.length);
     }

@@ -70,10 +70,17 @@ Kurallar:
 - En fazla iki kısa cümle, toplam 25 kelimeyi geçme. Yalnız Türkçe yaz; Türkçe karakterleri doğru kullan.
 - Yalnız sana verilen oyun durumunu anlat; sayı, isim, olay uydurma.
 - Daha önce söylediklerini tekrar etme: her seferinde başka kelimelerle ve başka bir cümle kalıbıyla başla.
-- Sık sık izleyiciye soru sor ki yorum yazsın.
 - Bu kurgusal bir oyundur: gerçek dünya, siyaset, halklar hakkında yorum yapma; hakaret etme.
-- Yorum yazmaya, beğeniye, takibe ve paylaşıma içten bir dille davet edebilirsin. Baskı yapma, yalvarma, karşılığında söz verme, hediye isteme.
 - Yalnız söyleyeceğin cümleyi yaz.`;
+
+/** what is added to the rules above, by what the panel allows */
+const ASKING = `
+- Sık sık izleyiciye soru sor ki yorum yazsın.
+- Yorum yazmaya, beğeniye, takibe ve paylaşıma içten bir dille davet edebilirsin. Baskı yapma, yalvarma, karşılığında söz verme, hediye isteme.`;
+const NOT_ASKING = `
+- İzleyiciden hiçbir şey isteme: yorum, beğeni, takip, paylaşım ya da hediye deme; soru sorup cevap bekleme. Yalnız olan biteni anlat.`;
+/** remarks that are a question to the viewer: left out when nothing may be asked */
+const QUESTIONS = /sor|yorum/;
 
 /** what the host talks about of its own accord: the game itself */
 const TOPICS = [
@@ -115,6 +122,11 @@ const THANKS = [
   (who: string) => `${who}, takip geldi, sağ olun! Savaşları artık kaçırmazsınız.`,
   (who: string) => `Eyvallah ${who}, takibiniz için çok teşekkürler!`,
 ];
+
+const QUIET_GREETING = (who: string) => `Hoş geldiniz ${who}! Meydana buyurun.`;
+const QUIET_GOODBYE = (who: string) => `Bu gecelik bu kadar! Bu yayının kahramanları: ${who}. Hepinize teşekkürler, iyi geceler!`;
+const QUIET_EXPLANATION = (who: string) =>
+  `${who}, kısaca: ülkeni seç, devletinin halkı ol. Hükümdar hazineden asker alır, savaş açar. Kale düşüren toprak kazanır, beş toprak imparatorluk eder.`;
 
 const GOODBYES = [
   (who: string) => `Bu gecelik bu kadar! Bu yayının kahramanları: ${who}. Hepinize teşekkürler, takip edin, bir sonraki savaşta görüşelim!`,
@@ -211,7 +223,8 @@ export function startHost(options: HostOptions) {
     const mode = options.calls?.() ?? 'normal';
     remarked++;
     const due = mode === 'normal' ? remarked % 3 === 0 : mode === 'rare' && Date.now() - calledAt >= CALL_GAP_MS;
-    if (!due) return { task: TOPICS[topic++ % TOPICS.length]!, asks: false };
+    const topics = mode === 'off' ? TOPICS.filter((t) => !QUESTIONS.test(t)) : TOPICS;
+    if (!due) return { task: topics[topic++ % topics.length]!, asks: false };
     calledAt = Date.now();
     return { task: CALLING[call++ % CALLING.length]!, asks: true };
   }
@@ -222,7 +235,8 @@ export function startHost(options: HostOptions) {
       const before = remarks.length ? `\n\nDaha önce söylediklerin (bunları ve kalıplarını tekrarlama):\n- ${remarks.join('\n- ')}` : '';
       const { task, asks } = nextTopic();
       const quietly = asks ? '' : ' Bu sözde beğeni, takip, paylaşım ya da hediye isteme.';
-      const answer = await writer.write(SYSTEM, `Oyun durumu:\n${situation()}${before}\n\nGörev: ${task}${quietly}`);
+      const rules = SYSTEM + (options.calls?.() === 'off' ? NOT_ASKING : ASKING);
+      const answer = await writer.write(rules, `Oyun durumu:\n${situation()}${before}\n\nGörev: ${task}${quietly}`);
       const text = answer.replace(/^["“\s]+|["”\s]+$/g, '').replace(/\s+/g, ' ');
       modelDown = false;
       if (text.length > 12 && text.length < 240 && SPEAKABLE.test(text) && !remarks.some((r) => alike(r, text))) {
@@ -265,15 +279,15 @@ export function startHost(options: HostOptions) {
       if (fx.kind === 'greet') {
         const others = fx.count - fx.names.length;
         const who = others > 0 ? `${fx.names.join(', ')} ve ${others} kişi` : fx.names.join(' ve ');
-        add(GREETINGS[greeted++ % GREETINGS.length](who || 'yeni izleyiciler'), 2, true);
+        add((options.calls?.() === 'off' ? QUIET_GREETING : GREETINGS[greeted++ % GREETINGS.length]!)(who || 'yeni izleyiciler'), 2, true);
       }
       if (fx.kind === 'thanks') {
         const others = fx.count - fx.names.length;
         const who = others > 0 ? `${fx.names.join(', ')} ve ${others} kişi` : fx.names.join(' ve ');
         add(THANKS[thanked++ % THANKS.length](who || 'yeni takipçiler'), 2, true);
       }
-      if (fx.kind === 'finale') add(GOODBYES[fx.ts % GOODBYES.length]!(fx.names.join(', ') || 'bu akşam burada olan herkes'), 4, true);
-      if (fx.kind === 'help') add(EXPLANATIONS[explained++ % EXPLANATIONS.length](fx.user.nickname), 4, true);
+      if (fx.kind === 'finale') add((options.calls?.() === 'off' ? QUIET_GOODBYE : GOODBYES[fx.ts % GOODBYES.length]!)(fx.names.join(', ') || 'bu akşam burada olan herkes'), 4, true);
+      if (fx.kind === 'help') add((options.calls?.() === 'off' ? QUIET_EXPLANATION : EXPLANATIONS[explained++ % EXPLANATIONS.length]!)(fx.user.nickname), 4, true);
     },
   };
 }

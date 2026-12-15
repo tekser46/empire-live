@@ -70,8 +70,9 @@ const states = table(
 const unlocks: Record<number, string> = {
   1: 'Büyür; yalnız beyliklerle çadır savaşı yapar',
   3: 'Savaş açar (!savaş)',
+  4: 'Fetih (!fetih)',
   5: 'Toprağı haritada boyanır; müttefik seferine katılınır',
-  6: 'Fetih (!fetih); payitahtta saray',
+  6: `Payitahtta saray; ${R.EMPIRE_CASTLES} kale fetheden buraya puansız çıkar`,
 };
 
 const data = {
@@ -216,7 +217,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   <h3>Yalnız hükümdar</h3>
   <ul class="commands">
     ${command('!savaş irak', 'Savaş aç: en yakın düşman kalesi haraca bağlanır', '“savaş irak”, “saldır irak” da olur')}
-    ${command('!fetih irak', 'Fetih harekâtı: kale topraklarına katılır', `imparatorluk gerekir (${R.CONQUEST_LEVEL}. seviye)`)}
+    ${command('!fetih irak', 'Fetih harekâtı: kale topraklarına katılır', `${R.CONQUEST_LEVEL}. seviye gerekir`)}
     ${command('!ordugah irak', 'Büyük taarruz: ordu hedefin yakınında toplanır')}
     ${command('saldır', 'Ordugâhtaki orduyu surlara yürüt', `${R.CAMP_SECONDS} saniye içinde yazılmazsa kendiliğinden yürür`)}
     ${command('geri çekil', 'Orduyu eve çağır', '“!geri” de olur; müttefikte nöbet tutanlar da döner')}
@@ -298,6 +299,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
     <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. <b>Kale sayısının sınırı yok:</b> boş toprak oldukça yeni kale kurulur.</li>
     <li>Kale, kurulduğu tarihî şehrin adıyla anılır ve üstünde en çok garnizon veren izleyicinin adı yazar.</li>
     <li>Bir devlet <b>günde ${R.SIEGES_PER_DAY} kez</b> kuşatılabilir. İki kuşatma arasında ${minutes(R.SHIELD_MS)} dakika korunur; ${R.SIEGES_PER_DAY}. kuşatmadan sonra gece yarısına kadar kimse saldıramaz. Savunanın onda birinden küçük bir ordunun saldırısı sayılmaz.</li>
+    <li>Savaşta alınan <b>${R.EMPIRE_CASTLES} kale ya da ordugâh</b> elinde olan devlet, puanı ne olursa olsun <b>imparatorluk</b> olur (${R.CONQUEST_LEVEL}. seviyeden itibaren fetih açılır).</li>
     <li>Yenilen devlet <b>yeniden sefere çıkarsa</b> saldırmazlık biter: koruması kalkar, onu yenen de ona savaş açabilir.</li>
     <li>${days(R.ABANDON_MS)} gün hiç destek gelmeyen devlet bütün korumalarını kaybeder.</li>
   </ul>

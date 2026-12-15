@@ -144,7 +144,7 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
       </div>
       <p className="note">
         Seyrek: spiker en çok 10 dakikada bir bir şey ister. TikTok, tekrar tekrar hediye ya da etkileşim isteyen yayınları para kazanma dışında bırakıyor. Hiç:
-        ekrandaki “Takip et” yazısı da kalkar.
+        spiker ve anlatıcı bir şey istemez, ekrandaki beğeni hedefi, “Takip et” ve “beğen, hediye gönder” yazıları kalkar. TikTok uyarı verdiyse bunu seçin.
       </p>
       <p className="note">
         TikTok yerleşimi açıkken sıralama ve komutlar, sohbetin örtmediği kısma alınır. Kamera alanı boş bir çerçevedir: kameranızı OBS ya da TikTok LIVE Studio’da

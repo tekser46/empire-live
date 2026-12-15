@@ -23,6 +23,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Savaş sayısı (kullanıcı kararı): bir devlet **günde 3 kez** kuşatılır (`SIEGES_PER_DAY`), arada 3 dakika, üçüncüden
   sonra gece yarısına kadar korunur. Yenilen yeniden sefere çıkarsa saldırmazlık biter: koruması kalkar, yeneni de
   ona savaş açabilir (`war.ts` `spendSiege`, `bare`, `defiant`)
+- Fetih **4. seviyede** açılır; savaşta alınmış 5 kale/ordugâh (`EMPIRE_CASTLES`) devleti puansız imparatorluk
+  (6. seviye, saray) yapar (kullanıcı kararı; `Kingdom.empire`, `CastleState.won`)
 - **Sezon = takvim ayı**: ay sonunda devletler sıfırlanır (XP kalır), ay kaydı `/sampiyonlar` sayfasında
   (`apps/server/src/champions-page.ts`; izleyici adları kaçışlanır, sayfa betik çalıştırmaz)
 - Kurallar sitesi `/kurallar` (`apps/server/src/rules-page.ts`)
@@ -84,6 +86,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - **Kamera yayıncının elinde**: panel önizlemesinde sürükle/tekerlek ve devlet düğmeleri (`apps/admin/src/camera.tsx`,
   `admin:camera`, `Snapshot.camera`), her ekrana gider; oyun ekranı doğrudan açıksa fare yalnız o pencereyi oynatır.
   3 dakika (fare 60 sn) dokunulmazsa otomatik kamera döner
+- TikTok 15.12.2026’da “tekrar tekrar beğeni, takip, yorum istemeyin” uyarısı verdi. `screen.calls = hiç` ekran,
+  spiker, anlatıcı ipuçları ve kapanış yazısındaki bütün istekleri kaldırır (`Hud.tsx` `useAsking`, `host.ts`
+  `NOT_ASKING`, `engine.asking`); yalnız “ülkeni yaz” oynanış talimatı kalır
 - **Konuşurken sesler kısılır**: spiker, bağırış ve panelde açılırsa yayıncının mikrofonu (`apps/admin/src/mic.ts`;
   ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner
 - Sıralama ve komutların 5 sn’de bir gizlenmesi yalnız dikey (TikTok) yayında; geniş ekranda sabit

@@ -201,8 +201,10 @@ export const WALL_REPAIR_PER_SECOND = 3;
 /** A raided state pays this share of what it produces for this long. */
 export const TRIBUTE_MS = 10 * 60_000;
 export const TRIBUTE_SHARE = 0.3;
-/** Only an empire (title rank 3) may open a conquest campaign. */
-export const CONQUEST_LEVEL = 6;
+/** A conquest campaign may be opened from this level on. */
+export const CONQUEST_LEVEL = 4;
+/** Holding this many castles or camps taken in war makes a state an empire, whatever its points. */
+export const EMPIRE_CASTLES = 5;
 /** A beaten state declares independence once it has earned this many points since its defeat. */
 export const INDEPENDENCE_POINTS = 50_000;
 /** How long a call for allies stays open. */

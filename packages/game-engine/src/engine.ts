@@ -146,6 +146,8 @@ export class GameEngine {
   private readonly listeners = new Set<(fx: Fx) => void>();
   private feed: FeedItem[] = [];
   private cooldowns = new Map<string, number>();
+  /** false when the panel has turned the calls for likes, follows and gifts off */
+  asking = true;
   private readonly likeLimiter = new RateLimiter(R.LIKES_PER_MINUTE_CAP, 60_000);
   private readonly chatLimiter = new RateLimiter(5, 10_000);
   private likeRemainder = new Map<string, number>();
@@ -965,13 +967,14 @@ export class GameEngine {
     }
     const vacant = kingdoms.find((k) => !this.state.courts[k.id]?.length);
     const rising = kingdoms.find((k) => k.level < MAX_LEVEL && k.points >= LEVEL_POINTS[k.level] * 0.8);
+    // the three tips that ask for likes, shares or gifts stay unsaid when the panel says so
     const options = [
-      say.howTo(),
-      vacant && say.vacant(this.title(vacant.id)),
-      rising && say.rising(this.title(rising.id)),
+      this.asking && say.howTo(),
+      this.asking && vacant && say.vacant(this.title(vacant.id)),
+      this.asking && rising && say.rising(this.title(rising.id)),
       kingdoms.some((k) => k.level < R.WAR_LEVEL) ? say.sheltered() : undefined,
     ].filter((text): text is string => Boolean(text));
-    this.announce(options[this.tips++ % options.length]);
+    if (options.length) this.announce(options[this.tips++ % options.length]);
   }
 
   /** Trade, people and income grow on their own, faster the more developed the state is. */
@@ -1500,7 +1503,7 @@ export class GameEngine {
       k.granted ??= { garrisons: 0 };
       k.supportedAt ??= this.now();
       k.treasury ??= 0;
-      k.level = levelFor(k.points);
+      k.level = Math.max(levelFor(k.points), k.empire ? PALACE_LEVEL : 1);
       const legacy = k as Kingdom & { growth?: number; levelClock?: number; lostReach?: number };
       delete legacy.growth;
       delete legacy.levelClock;
@@ -1547,6 +1550,11 @@ export class GameEngine {
         this.emit({ kind: 'celebrate', kingdom, title });
       },
       ready: (key, ms) => this.ready(key, ms, this.now()),
+      crown: (id) => {
+        const k = this.kingdom(id);
+        k.empire = true;
+        if (k.level < PALACE_LEVEL) this.advance(k, PALACE_LEVEL);
+      },
       beyLost: (bey, castle, winner) => {
         const player = this.players.get(bey);
         if (!player) return;
