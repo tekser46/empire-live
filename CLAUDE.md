@@ -94,6 +94,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   `NOT_ASKING`, `engine.asking`); yalnız “ülkeni yaz” oynanış talimatı kalır
 - Savaş ve fetih sürerken (yardım yürüyüşü ve eve dönüş sayılmaz) dikey yayında güç sıralaması, anlatım
   sayfaları, yayının kahramanları ve görev şeridi gizlenir (`Hud.tsx` `useFighting`; kullanıcı isteği)
+- Üst şeridin solunda “Aralık ayı” yerine lider hükümdarın resmi ve adı durur (en güçlü, hükümdarı olan devlet;
+  hükümdar yoksa ay adı) — kullanıcı isteği
+- Anlatım tabelası panelden açılıp kapanır: önizlemenin altındaki “Tabela” düğmesi (`screen.board`). Kullanıcı
+  sohbet komutu istemedi, panel düğmesi istedi
 - **Konuşurken sesler kısılır**: spiker, bağırış ve panelde açılırsa yayıncının mikrofonu (`apps/admin/src/mic.ts`;
   ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner
 - Sıralama ve komutların 5 sn’de bir gizlenmesi yalnız dikey (TikTok) yayında; geniş ekranda sabit

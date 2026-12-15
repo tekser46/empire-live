@@ -483,6 +483,7 @@ io.on('connection', (socket: Socket) => {
       effects: volume(p.effects, now.effects),
       music: volume(p.music, now.music),
       calls: CALLS.includes(p.calls) ? p.calls : now.calls,
+      board: typeof p.board === 'boolean' ? p.board : now.board,
     };
     engine.asking = settings.screen.calls !== 'off';
     await settingsStore.save(settings);

@@ -344,3 +344,8 @@
 - [x] Hediye altınıyla alınan asker 10 katına çıkarıldı (çalışan oyunda panel ayarı)
 - [x] Paylaşımdan sonra 5 dakika beğeniler 3 kat asker getirir; motor 139, sunucu 22 test geçti. Çalışan
   sunucuya henüz alınmadı (yeniden başlatma ister)
+
+## 2026-12-15 — Tabela komutu ve lider hükümdar
+- [x] “Ülkeni seç” tabelasında nasıl seçileceği büyük yazıyla yazar
+- [x] Panelde önizlemenin altındaki “Tabela” düğmesi anlatım tabelasını kapatır / açar
+- [x] “Aralık ayı” yerine lider hükümdarın resmi ve adı; deneme sunucusunda görüldü, yayına henüz alınmadı

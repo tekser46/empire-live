@@ -98,17 +98,32 @@ function Header() {
   const season = useSnapshot((s) => s?.season);
   const tournament = useSnapshot((s) => s?.tournament);
   const weather = useSnapshot((s) => s?.env.weather);
+  // the ruler of the strongest state that has one stands where the month's name stood
+  const kingdoms = useSnapshot((s) => s?.kingdoms);
+  const first = [...(kingdoms ?? [])].sort((a, b) => b.power - a.power).find((k) => k.king && !k.landless);
+  const day = `Gün ${season?.day ?? 1}/${season?.days ?? 30}`;
   const leader = tournament && [...KINGDOM_IDS].sort((a, b) => tournament.scores[b] - tournament.scores[a])[0];
   const labels = { clear: '☀ Açık', cloudy: '☁ Bulutlu', rain: '🌧 Yağmur', fog: '🌫 Sis', sandstorm: '🌪 Kum fırtınası' };
   return (
     <header>
-      <div className="side">
-        <small>{season ? `${monthName(season.month)} AYI` : 'SEZON'}</small>
-        <strong>
-          Gün {season?.day ?? 1}/{season?.days ?? 30}
-        </strong>
-        <span>{weather ? labels[weather] : ''}</span>
-      </div>
+      {first?.king ? (
+        <div className="side emperor" style={{ borderColor: KINGDOMS[first.id].color }}>
+          <Avatar user={first.king} size={64} color={KINGDOMS[first.id].color} />
+          <div>
+            <small>👑 Lider</small>
+            <strong>{first.king.nickname}</strong>
+            <em>
+              {KINGDOMS[first.id].short} · Gün {season?.day ?? 1}
+            </em>
+          </div>
+        </div>
+      ) : (
+        <div className="side">
+          <small>{season ? `${monthName(season.month)} AYI` : 'SEZON'}</small>
+          <strong>{day}</strong>
+          <span>{weather ? labels[weather] : ''}</span>
+        </div>
+      )}
       <div className="logo">
         <img src="/brand/logo.webp" alt="Empire Live" />
       </div>
@@ -366,7 +381,13 @@ function HowTo() {
   const asks = useRef(asking);
   asks.current = asking;
   const fighting = useFighting();
+  // the streamer's "tabela 0" shuts the guide until "tabela 1"
+  const open = useSnapshot((s) => s?.screen?.board ?? SCREEN_DEFAULTS.board);
   useEffect(() => {
+    if (!open) {
+      setShown(null);
+      return;
+    }
     let hide: ReturnType<typeof setTimeout>;
     let turn = 0;
     const show = (page: Page) => {
@@ -389,7 +410,7 @@ function HowTo() {
       clearTimeout(hide);
       clearInterval(every);
     };
-  }, []);
+  }, [open]);
   if (!shown || fighting) return null;
   if (shown === 'prices')
     return (
@@ -445,6 +466,9 @@ function HowTo() {
   return (
     <div className="howto">
       <h2>Ülkeni seç, devletini kur!</h2>
+      <p className="how">
+        💬 Sohbete ülkenin adını yaz · örnek: <b>türk</b>
+      </p>
       <div className="states">
         {KINGDOM_IDS.map((id) => (
           <div key={id} style={{ borderColor: KINGDOMS[id].color }}>
@@ -453,7 +477,7 @@ function HowTo() {
           </div>
         ))}
       </div>
-      <p className="hint">Ülkenin adını yorum yaz · ayda bir seçilir</p>
+      <p className="hint">Ayda bir seçilir</p>
     </div>
   );
 }

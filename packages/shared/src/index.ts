@@ -694,10 +694,12 @@ export interface ScreenSettings {
   music: number;
   /** how often the host and the screen ask for likes, follows and gifts: TikTok penalises repeated asking */
   calls: Calls;
+  /** the guide board comes and goes; false: shut until the streamer opens it again */
+  board: boolean;
 }
 export const CALLS = ['rare', 'normal', 'off'] as const;
 export type Calls = (typeof CALLS)[number];
-export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3, calls: 'rare' };
+export const SCREEN_DEFAULTS: ScreenSettings = { safe: true, cycle: true, camera: 'off', effects: 0.6, music: 0.3, calls: 'rare', board: true };
 /** how long the ranking is up, and how long it is away, when it comes and goes */
 export const CYCLE_SECONDS = 5;
 
