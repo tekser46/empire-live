@@ -62,6 +62,7 @@ export function Shout() {
           🪙 {cheer.coins.toLocaleString('tr-TR')} jeton · {cheer.gift}
         </b>
         <span>Olağanüstü bir destek!</span>
+        {cheer.audio && <em>🤖 yapay zekâ sesi</em>}
       </div>
     </div>
   );

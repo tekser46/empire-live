@@ -354,3 +354,6 @@
 ## 2026-12-15 — Oyun sıfırlandı
 - [x] Test hediyeleri temizlendi: yedek alınıp oyun sıfırlandı (kullanıcı onayıyla). Eski durum
   `data/state.once-sifirlama.json` ve `data/yayin.once-sifirlama.json`; ayarlar ve kazanç kaydı korundu
+
+## 2026-12-15 — Yapay ses yazısı geri geldi
+- [x] Yapay ses açıkken sağ üstte “Yapay zekâ sesi”, büyük hediye kutlamasında ve yayın sonunda aynı bilgi

@@ -98,6 +98,8 @@ function Header() {
   const season = useSnapshot((s) => s?.season);
   const tournament = useSnapshot((s) => s?.tournament);
   const weather = useSnapshot((s) => s?.env.weather);
+  // TikTok asks that AI-made content be told apart: shown for as long as a synthetic voice may speak
+  const aiVoice = useSnapshot((s) => s?.aiVoice);
   // the ruler of the strongest state that has one stands where the month's name stood
   const kingdoms = useSnapshot((s) => s?.kingdoms);
   const first = [...(kingdoms ?? [])].sort((a, b) => b.power - a.power).find((k) => k.king && !k.landless);
@@ -140,6 +142,7 @@ function Header() {
           )}
         </span>
       </div>
+      {aiVoice && <span className="aitag">🤖 Yapay zekâ sesi</span>}
     </header>
   );
 }

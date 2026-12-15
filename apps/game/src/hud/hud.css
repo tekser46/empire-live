@@ -24,6 +24,10 @@ header { position: absolute; inset: 0 0 auto 0; height: 188px; display: grid; gr
 .side strong.timer { font-variant-numeric: tabular-nums; }
 .side span { font-size: 18px; color: #cfc8b6; }
 .side i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; }
+.aitag { position: absolute; right: 22px; bottom: 6px; font-size: 22px; font-weight: 800; padding: 2px 14px; border-radius: 20px; background: rgba(12, 15, 27, 0.88); border: 2px solid var(--line); color: #fff; white-space: nowrap; }
+.wide .aitag { bottom: -32px; }
+.safe .aitag { right: 0; bottom: 8px; font-size: 25px; }
+.shoutcard em { font-size: 26px; font-style: normal; font-weight: 700; text-shadow: 0 2px 6px #000; }
 .side.emperor { flex-direction: row; align-items: center; gap: 10px; padding-left: 8px; padding-right: 8px; }
 .side.emperor div { display: flex; flex-direction: column; min-width: 0; }
 .side.emperor strong { font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

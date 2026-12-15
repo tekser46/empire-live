@@ -93,6 +93,7 @@ export function Finale() {
   const finale = useSnapshot((s) => s?.finale);
   const level = useSnapshot((s) => (s?.finale ? (s.kingdoms.find((k) => k.id === s.finale!.champion)?.level ?? 1) : 1));
   const asking = useSnapshot((s) => s?.screen?.calls !== 'off');
+  const aiVoice = useSnapshot((s) => s?.aiVoice);
   if (!finale) return null;
   const { stats, top, champion, next } = finale;
   return (
@@ -114,6 +115,7 @@ export function Finale() {
         </p>
       )}
       <p className="bye">{asking ? 'Takip et, sıradaki savaşı kaçırma. İyi geceler!' : 'İyi geceler, sıradaki savaşta görüşelim!'}</p>
+      {aiVoice && <p className="tally">🤖 Spiker sesi yapay zekâdır</p>}
       {/* the licences ask for the makers' names; no address on the broadcast */}
       <p className="credit">
         Müzik: Kevin MacLeod (CC BY 4.0) – Old Road, Return of the Mummy, Mystery Bazaar, Ibn Al-Noor, Song of the Volga
