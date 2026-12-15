@@ -836,8 +836,10 @@ function Footer() {
   // coming and going is for the TikTok stream, where room is short: a wide window keeps it (hud.css), and so do web watchers
   const up = useComeAndGo(useSnapshot((s) => (s?.screen?.cycle ?? SCREEN_DEFAULTS.cycle) && !s?.spectator));
   const fighting = useFighting();
+  // shut from the panel together with the guide
+  const open = useSnapshot((s) => s?.screen?.board ?? SCREEN_DEFAULTS.board);
   return (
-    <footer className={up && !fighting ? undefined : 'away'}>
+    <footer className={up && open && !fighting ? undefined : 'away'}>
       <div className="title">GÜÇ SIRALAMASI</div>
       <Leaderboard />
       <div className="columns">

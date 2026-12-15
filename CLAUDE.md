@@ -97,7 +97,7 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Üst şeridin solunda “Aralık ayı” yerine lider hükümdarın resmi ve adı durur (en güçlü, hükümdarı olan devlet;
   hükümdar yoksa ay adı) — kullanıcı isteği
 - Anlatım tabelası panelden açılıp kapanır: sekmelerin sağındaki “Ekrandaki tabelayı kapat” düğmesi
-  (`screen.board`). Kullanıcı sohbet komutu istemedi, panel düğmesi istedi; önizlemenin altına konan düğmeyi
+  (`screen.board`). Kapalıyken dikey yayında güç sıralaması ve komut şeridi de gizlenir. Kullanıcı sohbet komutu istemedi, panel düğmesi istedi; önizlemenin altına konan düğmeyi
   göremedi (sağ sütun ekrandan uzun)
 - **Konuşurken sesler kısılır**: spiker, bağırış ve panelde açılırsa yayıncının mikrofonu (`apps/admin/src/mic.ts`;
   ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner

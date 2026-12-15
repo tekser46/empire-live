@@ -348,4 +348,5 @@
 ## 2026-12-15 — Tabela komutu ve lider hükümdar
 - [x] “Ülkeni seç” tabelasında nasıl seçileceği büyük yazıyla yazar
 - [x] Panelde sekmelerin sağındaki düğme anlatım tabelasını kapatır / açar (ilk yeri ekran dışında kalıyordu)
+- [x] Tabela kapalıyken güç sıralaması da gizlenir (deneme kopyasında görüldü)
 - [x] “Aralık ayı” yerine lider hükümdarın resmi ve adı; deneme sunucusunda görüldü, yayına henüz alınmadı
