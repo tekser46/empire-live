@@ -155,6 +155,12 @@ function App() {
             {id === 'viewers' && Boolean(admin?.flagged?.length) && <b className="badge">{admin!.flagged.length}</b>}
           </button>
         ))}
+        {/* up here, so that it is in sight on every tab and window size during the broadcast */}
+        {admin?.screen && (
+          <button type="button" className={`board-switch ${admin.screen.board ? '' : 'on'}`} disabled={!online} onClick={() => send('admin:screen', { board: !admin.screen.board })}>
+            📋 {admin.screen.board ? 'Ekrandaki tabelayı kapat' : 'Tabela kapalı · aç'}
+          </button>
+        )}
       </nav>
 
       <fieldset className="controls" disabled={!online}>
@@ -474,14 +480,6 @@ function App() {
           {steer && <Steer frame={preview} send={send} />}
         </div>
         {admin && <CameraBar held={admin.camera} steer={steer} onSteer={() => setSteer(!steer)} send={send} />}
-        {/* beside the preview, so that it is at hand on every tab during the broadcast */}
-        {admin?.screen && (
-          <div className="buttons">
-            <button type="button" className={admin.screen.board ? 'on' : 'ghost'} onClick={() => send('admin:screen', { board: !admin.screen.board })}>
-              📋 Tabela (ülke seçimi ve komutlar): {admin.screen.board ? 'açık, aralıklarla görünür' : 'kapalı'}
-            </button>
-          </div>
-        )}
         <div className="buttons listen">
           <button type="button" className={listen ? 'on' : 'ghost'} onClick={() => setListen(!listen)}>
             {listen ? '🔊 Önizlemede ses açık' : '🔇 Önizleme sessiz · sesi aç'}

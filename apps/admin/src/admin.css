@@ -59,6 +59,8 @@ th { color: #8c95ad; font-weight: 500; }
 .matrix input.weak { background: #4a2129; border-color: #a4505c; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { position: static; } }
 .tabs { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.tabs .board-switch { margin-left: auto; background: #9a6412; }
+.tabs .board-switch.on { background: #2f8a55; }
 .tab { display: flex; flex-direction: column; gap: 14px; }
 .tab[hidden] { display: none; }
 .feed { max-height: 320px; overflow: auto; }
