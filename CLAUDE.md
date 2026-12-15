@@ -26,6 +26,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - **Asker sayısıyla garnizon** (kullanıcı kararı, 15.12.2026; beğeni garnizonuna ek): devletin askeri (ekrandaki ⚔ sayısı) her 5.000'e
   ilk ulaştığında 1 garnizon (`rules.ts` `SOLDIERS_PER_GARRISON`, `engine.ts` `soldierGarrisons`, `war.ts` `soldiers`); asker ölünce
   geri alınmaz. Altınla alınan asker de sayıldığı için kale ucuzlar; Universe tek seferde yerin elverdiği kadar kale kurdurur
+- **Test simülatörü gerçek izleyici adına** (kullanıcı isteği, 15.12.2026): panelin Test sekmesine canlıdaki/oyundaki gerçek bir izleyicinin adı yazılırsa
+  (bütün ad, harf büyüklüğü, aksan ve emoji önemsiz; aynı ad ikiden fazlaysa `@kullanıcıadı`) olay o kişinin kimliğiyle işlenir, aynı adlı sahte biri açılmaz
+  (`apps/server/src/viewer-name.ts` `realViewer`, `SimRequest.as`). Sahte kimlik (`sim:`) hâlâ başka adlar içindir; kazanca yazılmaz, yalnız oyuna işler
 - **Asker vergisi** (kullanıcı kararı, 15.12.2026): haraca bağlı her devlet (başka devletin altında ya da kaleleri haraçta), haraç
   aldığı devlete her 5 saniyede 5 asker verir (`rules.ts` `TRIBUTE_SOLDIERS`/`TRIBUTE_SOLDIER_MS`, `war.ts` `collectSoldiers`;
   askerler önce saray yedeğinden, sonra kuşatılmayan kamplardan; ne varsa o kadar)

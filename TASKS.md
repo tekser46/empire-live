@@ -448,3 +448,9 @@ Kullanıcı kararı: beğeniyle garnizon kalsın, bir de asker sayısı 5.000e h
 - [x] Testler: `soldiergarrison.test.ts` (3); iki eski savaş testi (`conquest`, `war`) büyük ordunun kurduğu garnizonu hesaba katacak biçimde güncellendi; motor 153 test geçti
 - [ ] Dikkat (kullanıcıya söylendi): altınla alınan asker de sayıldığı için kale çok ucuzlar; Universe tek seferde yerin elverdiği kadar kale kurdurur
 - [ ] Canlı sunucuda yok: yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)
+
+## 2026-12-15 — Test simülatörü gerçek izleyici adına
+Sorun: panelde canlıdaki birinin adı yazılıp hediye yollanınca oyun aynı adlı **ayrı** bir sahte oyuncu (`sim:ad`) açıyordu.
+- [x] `apps/server/src/viewer-name.ts` `realViewer`: yazılan ad oyundaki gerçek bir izleyiciyle (bütün ad; emoji/aksan/büyüklük önemsiz; `@kullanıcıadı`) eşleşirse olay onun kimliğiyle işlenir; iki kişi aynı adı taşıyorsa hata verir
+- [x] `SimRequest.as` (simülatör), `admin:sim` işleyicisi, panelde Test sekmesine açıklama; testler: server 25, connector
+- [ ] Canlı sunucuda yok: yeniden başlatılınca açılır (kullanıcı onayı); panelin yeni yazısı için `apps/admin/dist` de derlenmeli

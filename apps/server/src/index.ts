@@ -18,6 +18,7 @@ import { ollamaWriter, startHost } from './host';
 import { createOpenAiVoice, openAiWriter } from './openai';
 import { championsPage } from './champions-page';
 import { createSession, type SessionData } from './session';
+import { realViewer } from './viewer-name';
 import { rulesPage } from './rules-page';
 import { startSpectator, type Page } from './spectator';
 import { MIME, sendFile, serveFile } from './static';
@@ -445,7 +446,13 @@ io.on('connection', (socket: Socket) => {
     engine.unban(String(p.id ?? ''));
     log('info', 'oyun', 'Bir izleyicinin engeli kaldırıldı');
   });
-  command('admin:sim', (p: SimRequest) => simulator.send(p));
+  command('admin:sim', (p: SimRequest) => {
+    // a payload from the socket is only ever a name: who it stands for is decided here, never taken from the panel
+    const typed = String(p.user ?? '').slice(0, 40);
+    const as = realViewer(typed, engine.roster(typed.replace(/^@/, ''), 200));
+    if (as) log('info', 'oyun', `Test olayı gerçek izleyici adına işlendi: ${as.nickname}`);
+    simulator.send({ type: p.type, user: typed || undefined, text: p.text, count: p.count, giftName: p.giftName, as });
+  });
   command('admin:auto', (p) => simulator.setAuto(Boolean(p.on), Number(p.rate) || simulator.rate));
   command('admin:pace', async (p) => {
     settings.pace = engine.setPace(Number(p.pace));

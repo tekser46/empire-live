@@ -250,6 +250,10 @@ function App() {
             Test izleyicisi
             <input value={viewer} onChange={(e) => setViewer(e.target.value)} placeholder="boşsa rastgele" />
           </label>
+          <p className="note">
+            Canlıdaki ya da oyundaki gerçek bir izleyicinin adını yazarsanız (emoji gerekmez; aynı ad birden fazlaysa @kullanıcıadı) olay o kişi
+            adına işlenir, aynı adlı yeni biri oluşmaz. Başka bir ad yazarsanız sahte test izleyicisi olur.
+          </p>
           <div className="buttons">
             {KINGDOM_IDS.map((id) => (
               <button key={id} style={{ background: KINGDOMS[id].color }} onClick={() => sim('comment', { text: KINGDOMS[id].command })}>

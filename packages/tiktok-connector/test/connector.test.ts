@@ -89,3 +89,13 @@ test('simulator produces well-formed events', () => {
   assert.equal(new Set(events.map((e) => e.id)).size, 300);
   assert.ok(events.every((e) => e.user.userId.startsWith('sim:')));
 });
+
+test('a simulated event can be sent in the name of someone really in the game', () => {
+  const events: LiveEvent[] = [];
+  const sim = new Simulator((e) => events.push(e));
+  const real = { userId: '1001', uniqueId: 'fatma.yildiz', nickname: 'Fatma😊' };
+  sim.send({ type: 'gift', user: 'Fatma', giftName: 'Rose', as: real });
+  sim.send({ type: 'like', user: 'Fatma' });
+  assert.equal(events[0].user.userId, '1001');
+  assert.equal(events[1].user.userId, 'sim:Fatma', 'without it the name is still a made-up viewer');
+});

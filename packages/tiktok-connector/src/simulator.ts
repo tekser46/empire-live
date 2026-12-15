@@ -18,6 +18,8 @@ export interface SimRequest {
   text?: string;
   count?: number;
   giftName?: string;
+  /** someone really in the game: the event is theirs, not a made-up viewer's with the same name */
+  as?: LiveUser;
 }
 
 export class Simulator {
@@ -48,7 +50,7 @@ export class Simulator {
   }
 
   send(request: SimRequest): void {
-    const user = this.userFor((request.user || this.pick(NAMES)).slice(0, 32));
+    const user = request.as ?? this.userFor((request.user || this.pick(NAMES)).slice(0, 32));
     const base = { id: `sim-${Date.now()}-${this.counter++}`, ts: Date.now(), user };
     switch (request.type) {
       case 'comment':
