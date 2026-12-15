@@ -297,7 +297,8 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
   <ul class="plain">
     <li>Her <b>${n(GARRISON_POINTS)} puan</b> bir garnizon. ${CASTLE_GARRISONS} garnizon bir kale. <b>Kale sayısının sınırı yok:</b> boş toprak oldukça yeni kale kurulur.</li>
     <li>Kale, kurulduğu tarihî şehrin adıyla anılır ve üstünde en çok garnizon veren izleyicinin adı yazar.</li>
-    <li>Kuşatılan devlet ${days(R.SIEGE_SHIELD_MS)} gün yeniden saldırıya uğramaz. Savunanın onda birinden küçük bir ordu püskürtülürse koruma yalnız ${minutes(R.SHIELD_MS)} dakikadır.</li>
+    <li>Bir devlet <b>günde ${R.SIEGES_PER_DAY} kez</b> kuşatılabilir. İki kuşatma arasında ${minutes(R.SHIELD_MS)} dakika korunur; ${R.SIEGES_PER_DAY}. kuşatmadan sonra gece yarısına kadar kimse saldıramaz. Savunanın onda birinden küçük bir ordunun saldırısı sayılmaz.</li>
+    <li>Yenilen devlet <b>yeniden sefere çıkarsa</b> saldırmazlık biter: koruması kalkar, onu yenen de ona savaş açabilir.</li>
     <li>${days(R.ABANDON_MS)} gün hiç destek gelmeyen devlet bütün korumalarını kaybeder.</li>
   </ul>
   <h3>Haraca bağlanan kale</h3>

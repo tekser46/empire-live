@@ -69,6 +69,10 @@ export interface Kingdom {
   annexed: boolean;
   tributeUntil: number;
   shieldUntil: number;
+  /** sieges this state has been through on `day`; `at` is when the last one counted ended */
+  sieges?: { day: string; count: number; at: number };
+  /** the conqueror this beaten state has taken up arms against: no more peace between them */
+  defiant?: KingdomId;
   /** an open call for allies */
   helpUntil: number;
   /** where the palace stands, once the old capital has been overrun */

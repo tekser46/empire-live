@@ -171,8 +171,12 @@ ama en hızlı 60 saniyede yıkabilir. Savaş satırında "gedik X/100" yazar.
 - Ekranda savaş satırında ⚔ saldırı gücü ve 🛡 surlar hesaba katılmış savunma gücü yazar.
 
 ## 11. Koruma
-- Kuşatılan devlet, sonuç ne olursa olsun **1 gün** yeniden saldırıya uğramaz (beylikler arasında 10 dakika).
-  Savunanın onda birinden küçük bir ordu püskürtülürse koruma yalnız 3 dakikadır.
+- Bir devlet **günde 3 kez** kuşatılabilir (sonuç ne olursa olsun sayılır). İki kuşatma arasında **3 dakika**
+  korunur; üçüncüden sonra **gece yarısına kadar** kimse saldıramaz. Aynı anda üstüne çöken ordular tek savaş
+  sayılır. Beylikler arasında koruma 10 dakikadır ve sayaç işlemez.
+  Savunanın onda birinden küçük bir ordu püskürtülürse koruma 3 dakikadır ve savaş sayılmaz.
+- **Saldırmazlık:** yenilen devlet yeniden sefere çıkarsa koruması kalkar. Kendisini yenene karşı ayaklanırsa
+  o da karşı savaş açabilir (haraç sürerken bile).
 - Sarayı düşen devlete saray yanarken (1 gün) saldırılamaz; yeni bey beyliği kurunca **3 gün** dokunulmazdır.
 - **3 gün** boyunca hiç destek (beğeni, paylaşım, hediye) gelmeyen devlet bütün korumalarını kaybeder.
 - Sunucu kapalıyken süreler işlemez: açılışta bütün sayaçlar kapalı kalınan süre kadar ötelenir.

@@ -45,6 +45,10 @@ import type { CourtSeat, Kingdom, Player } from './state';
 
 export { emptyArmy };
 
+/** the calendar day the stream is on, and the moment it ends */
+const dayOf = (t: number) => new Date(t).toDateString();
+const midnightAfter = (t: number) => new Date(t).setHours(24, 0, 0, 0);
+
 export interface CastleState {
   id: number;
   kingdom: KingdomId;
@@ -953,16 +957,38 @@ export class Warfare {
   }
 
   /**
-   * A besieged state may not be attacked again for a while, however the siege ended: a day after a war
-   * between states, minutes after one between principalities, hardly at all after a feint.
+   * A besieged state is left alone for a while, however the siege ended: a breather after a war between
+   * states (see `spendSiege`), ten minutes after one between principalities, a breather after a feint.
    */
   private shelter(id: KingdomId, war?: War, beaten = false): void {
     const k = this.host.kingdom(id);
     // called off while the ring was still closing, there was no fighting yet: count who stood there
     const faced = beaten && war ? (war.peak?.defence ?? this.defenders(war).reduce((sum, a) => sum + armyStrength(a), 0)) : 0;
     const feint = war !== undefined && war.initial < faced * R.FEINT_SHARE;
-    const span = war?.tent ? R.TENT_SHIELD_MS : feint ? R.SHIELD_MS : R.SIEGE_SHIELD_MS;
-    k.shieldUntil = Math.max(k.shieldUntil, this.host.now() + span);
+    const now = this.host.now();
+    const until = war?.tent ? now + R.TENT_SHIELD_MS : feint ? now + R.SHIELD_MS : this.spendSiege(k);
+    k.shieldUntil = Math.max(k.shieldUntil, until);
+  }
+
+  /**
+   * Uses up one of the day's sieges and says until when the state is safe: a few minutes between two of
+   * them, until midnight after the last.
+   */
+  private spendSiege(k: Kingdom): number {
+    const now = this.host.now();
+    const before = k.sieges?.day === dayOf(now) ? k.sieges : undefined;
+    // armies that fall on a state together make one war of it
+    const joint = before !== undefined && now - before.at < R.SHIELD_MS;
+    const count = (before?.count ?? 0) + (joint ? 0 : 1);
+    k.sieges = { day: dayOf(now), count, at: joint ? before.at : now };
+    return count < R.SIEGES_PER_DAY ? now + R.SHIELD_MS : midnightAfter(now);
+  }
+
+  /** Marching out gives up your own protection; rising against your conqueror gives up the peace with it too. */
+  private bare(id: KingdomId, order: Pick<War, 'kind' | 'target'>): void {
+    const k = this.host.kingdom(id);
+    k.shieldUntil = 0;
+    if (order.kind !== 'relief' && k.overlord === order.target) k.defiant = order.target;
   }
 
   /** Only the ruler (king or emperor) calls an army back. */
@@ -1158,11 +1184,16 @@ export class Warfare {
     // a beaten state may only rise against the one that beat it
     if (mine.overlord && !rising) return `Haraç verirken yalnız ${this.host.title(mine.overlord)} üzerine yürüyebilirsin.`;
     if (this.host.allyOf(attacker) === target.kingdom) return `${name} müttefikin.`;
-    if (theirs.overlord === attacker) return `${name} zaten sana bağlı.`;
+    // a beaten state that has taken up arms again has given up the peace: its conqueror may strike back
+    const defiant = theirs.overlord === attacker && theirs.defiant === attacker;
+    if (theirs.overlord === attacker && !defiant) return `${name} zaten sana bağlı.`;
     const castles = this.castlesOf(target.kingdom);
-    if (!target.conquest && castles.length && castles.every((c) => c.tribute?.to === attacker))
+    if (!target.conquest && !defiant && castles.length && castles.every((c) => c.tribute?.to === attacker))
       return `${genitive(name)} bütün kaleleri sana haraç veriyor: almak için !fetih.`;
-    if (theirs.shieldUntil > now && !rising && !forsaken) return `${name} koruma altında.`;
+    if (theirs.shieldUntil > now && !rising && !forsaken) {
+      const spent = theirs.sieges?.day === dayOf(now) && theirs.sieges.count >= R.SIEGES_PER_DAY;
+      return spent ? `${name} bugünlük ${R.SIEGES_PER_DAY} savaşını gördü: gece yarısına kadar koruma altında.` : `${name} koruma altında.`;
+    }
     if (target.conquest) {
       if (mine.overlord) return 'Bağımlı bir devlet fetih harekâtı açamaz.';
       if (mine.level < R.CONQUEST_LEVEL) return `Fetih harekâtı için imparatorluk gerekir (${R.CONQUEST_LEVEL}. seviye).`;
@@ -1221,7 +1252,7 @@ export class Warfare {
     const war: War = { id: this.host.nextId(), attacker: id, ...order, tent: this.tentWar(id), phase: 'march', startedAt: 0, arrivesAt: 0, army, initial: armyStrength(army), from, to: [0, 0] };
     this.send(war, from, charge);
     this.host.warState().wars.push(war);
-    this.host.kingdom(id).shieldUntil = 0; // marching out gives up your own protection
+    this.bare(id, order);
     return war;
   }
 
@@ -1235,7 +1266,7 @@ export class Warfare {
     this.host.warState().wars.push({
       id: this.host.nextId(), attacker: id, ...order, camp, phase: 'muster', startedAt: now, arrivesAt, army, initial: armyStrength(army), from, to: camp,
     });
-    this.host.kingdom(id).shieldUntil = 0;
+    this.bare(id, order);
   }
 
   private launch(id: KingdomId, player: Player, charge: boolean): boolean {
@@ -1726,11 +1757,12 @@ export class Warfare {
     loser.target = undefined;
     loser.wallDamage = 0;
     loser.overlord = winnerId;
+    loser.defiant = undefined;
     loser.annexed = annex;
     loser.freeAt = loser.points + R.INDEPENDENCE_POINTS;
     loser.tributeUntil = annex ? 0 : t + R.TRIBUTE_MS;
     // a fallen state has nothing to attack while its palace burns; a raided one is left alone for a while
-    loser.shieldUntil = t + (annex ? R.RUIN_MS : war.tent ? R.TENT_SHIELD_MS : R.SIEGE_SHIELD_MS);
+    loser.shieldUntil = annex ? t + R.RUIN_MS : war.tent ? t + R.TENT_SHIELD_MS : this.spendSiege(loser);
     winner.target = undefined;
 
     const a = this.host.title(winnerId);

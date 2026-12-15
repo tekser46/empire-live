@@ -207,9 +207,10 @@ export const CONQUEST_LEVEL = 6;
 export const INDEPENDENCE_POINTS = 50_000;
 /** How long a call for allies stays open. */
 export const HELP_MS = 90_000;
+/** a short breather: between two sieges of the same day, after a tribute ends, after a feint */
 export const SHIELD_MS = 3 * 60_000;
-/** After a siege, won or lost, the besieged state may not be attacked again for this long. */
-export const SIEGE_SHIELD_MS = DAY_MS;
+/** A state may be besieged this many times a day; after the last one it is left alone until midnight. */
+export const SIEGES_PER_DAY = 3;
 /** a war between principalities ("çadır savaşı") is soon over with: the loser is left alone only this long */
 export const TENT_SHIELD_MS = 10 * 60_000;
 /** beating off an army smaller than this share of the defence earns no day of protection */

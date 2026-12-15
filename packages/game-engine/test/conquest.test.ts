@@ -73,29 +73,29 @@ test('only an empire may open a conquest campaign', () => {
   assert.equal(engine.snapshot().wars[0].kind, 'conquest');
 });
 
-test('a conquest takes one castle a day, and the palace only when none is left', () => {
+test('a conquest takes one castle a war, three wars a day, and the palace only when none is left', () => {
   const { engine, join, say, gift, run, skip, raise, kingdom, keep } = setup();
   join('a', 'turk');
   join('k', 'kurdistan');
   raise('turk', rules.CONQUEST_LEVEL);
   gift('a', 'Universe', 3);
   raise('kurdistan', 4);
-  keep('kurdistan', 2);
+  keep('kurdistan', 3);
   const mine = kingdom('turk').castles.length;
   const march = () => {
     say('a', '!fetih kurdistan');
-    run(300);
+    run(400);
   };
   march();
   assert.equal(kingdom('turk').castles.length, mine + 1, 'one castle, then the army comes home');
-  assert.equal(kingdom('kurdistan').castles.length, 1);
+  assert.equal(kingdom('kurdistan').castles.length, 2);
   assert.equal(engine.snapshot().wars.length, 0);
   march();
-  assert.equal(kingdom('kurdistan').castles.length, 1, 'no new war on them for a day');
-  skip(rules.DAY_MS);
   march();
-  assert.equal(kingdom('kurdistan').castles.length, 0);
+  assert.equal(kingdom('kurdistan').castles.length, 0, 'three wars in one day');
   assert.equal(kingdom('kurdistan').annexed, false);
+  march();
+  assert.equal(kingdom('kurdistan').annexed, false, 'no fourth war that day');
   skip(rules.DAY_MS);
   march();
   assert.equal(kingdom('kurdistan').annexed, true);
@@ -182,7 +182,7 @@ test('every state climbs seven levels under its own historical names', () => {
   assert.equal(new Set(names.flat()).size, KINGDOM_IDS.length * 7, 'no two states share a name');
 });
 
-test('a raided state is untouchable for a day, until it goes to war itself', () => {
+test('a raided state gets a breather, not a day, and going to war itself ends even that', () => {
   const { join, say, gift, run, kingdom, engine } = setup();
   join('a', 'turk');
   join('d', 'iran');
@@ -191,17 +191,69 @@ test('a raided state is untouchable for a day, until it goes to war itself', () 
   say('a', '!hedef iran');
   run(120);
   assert.equal(kingdom('iran').overlord, 'turk');
-  assert.ok(kingdom('iran').shieldUntil >= kingdom('iran').tributeUntil + rules.DAY_MS - rules.TRIBUTE_MS - 120_000);
+  const left = kingdom('iran').shieldUntil - engine.snapshot().serverTime;
+  assert.ok(left > 0 && left <= rules.SHIELD_MS);
   gift('r', 'Universe');
   say('r', '!hedef iran');
-  assert.equal(engine.snapshot().wars.length, 0, 'nobody may attack the beaten state');
-  run(rules.TRIBUTE_MS / 1000);
-  assert.equal(kingdom('iran').overlord, undefined);
-  say('r', '!hedef iran');
-  assert.equal(engine.snapshot().wars.length, 0, 'the protection outlasts the tribute');
+  assert.equal(engine.snapshot().wars.length, 0, 'nobody may attack during the breather');
   gift('d', 'Universe');
   say('d', '!hedef irak');
+  assert.equal(engine.snapshot().wars.length, 0, 'a beaten state rises only against its conqueror');
+  say('d', '!hedef turk');
   assert.equal(kingdom('iran').shieldUntil, 0, 'declaring war gives the protection up');
+});
+
+test('the conqueror may strike back only once the beaten state has risen', () => {
+  const { join, say, gift, run, kingdom, engine } = setup();
+  join('a', 'turk');
+  join('d', 'iran');
+  gift('a', 'Universe');
+  say('a', '!hedef iran');
+  run(120);
+  assert.equal(kingdom('iran').overlord, 'turk');
+  say('a', '!hedef iran');
+  assert.equal(engine.snapshot().wars.length, 0, 'at peace with its own vassal');
+  gift('d', 'Universe');
+  say('d', '!hedef turk');
+  say('a', '!hedef iran');
+  assert.deepEqual(
+    engine.snapshot().wars.map((w) => [w.attacker, w.target]),
+    [
+      ['iran', 'turk'],
+      ['turk', 'iran'],
+    ],
+  );
+});
+
+test('a state may be besieged three times a day, then it is left alone until midnight', () => {
+  const { join, say, gift, run, skip, kingdom, engine } = setup();
+  join('a', 'turk');
+  join('d', 'iran');
+  const left = () => kingdom('iran').shieldUntil - engine.snapshot().serverTime;
+  const siege = () => {
+    gift('a', 'Universe');
+    say('a', '!hedef iran');
+    assert.equal(engine.snapshot().wars.length, 1, 'the war is on');
+    run(120);
+    assert.equal(engine.snapshot().wars.length, 0, 'and over');
+  };
+  // the tribute of the last defeat ends before the next march
+  const rest = () => run((rules.TRIBUTE_MS + rules.SHIELD_MS) / 1000);
+  for (let war = 1; war < rules.SIEGES_PER_DAY; war++) {
+    siege();
+    assert.ok(left() <= rules.SHIELD_MS, `only a breather after war ${war}`);
+    rest();
+  }
+  siege();
+  assert.ok(left() > 60 * 60_000, 'safe for the rest of the day');
+  rest();
+  gift('a', 'Universe');
+  say('a', '!hedef iran');
+  assert.equal(engine.snapshot().wars.length, 0, 'no fourth war');
+  skip(rules.DAY_MS);
+  run(1);
+  siege();
+  assert.ok(left() <= rules.SHIELD_MS, 'the count starts over with the day');
 });
 
 test('trade, people and income grow by themselves, faster in a bigger state', () => {

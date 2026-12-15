@@ -320,3 +320,10 @@
 - [x] Telefon fotoğrafında eski ekran vardı (F5 basılmamıştı); oyun penceresi yenilendi, yeni logo ve yukarı
   alınmış üst sıra yayındaki pencerede görüldü
 - [x] Logo ve altındaki şeritler bir kademe daha büyütüldü; deneme sunucusunda görüldü, yayına henüz alınmadı
+
+## 2026-12-15 — Günde üç savaş, saldırmazlık
+- [x] Bir devlet günde 3 kez kuşatılabilir (arada 3 dakika, sonra gece yarısına kadar koruma); eskiden bir
+  kuşatmadan sonra 1 gün korunuyordu
+- [x] Yenilen devlet ayaklanırsa yeneni de ona karşı savaş açabilir
+- [x] Kurallar sayfası ve senaryo güncellendi; motor 138, sunucu 22 test geçti. Çalışan sunucuya henüz alınmadı
+  (yeniden başlatma ister)

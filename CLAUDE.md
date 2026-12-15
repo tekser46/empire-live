@@ -20,6 +20,9 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Savaş: kale haraca bağlanır. Fetih: tek kale. Beylikler arası çadır savaşı. Saray düşüp bey çıkmazsa kazanan
   ikinci saray yükseltir
 - Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar), `teslim`; müttefikteki ordu evine döner
+- Savaş sayısı (kullanıcı kararı): bir devlet **günde 3 kez** kuşatılır (`SIEGES_PER_DAY`), arada 3 dakika, üçüncüden
+  sonra gece yarısına kadar korunur. Yenilen yeniden sefere çıkarsa saldırmazlık biter: koruması kalkar, yeneni de
+  ona savaş açabilir (`war.ts` `spendSiege`, `bare`, `defiant`)
 - **Sezon = takvim ayı**: ay sonunda devletler sıfırlanır (XP kalır), ay kaydı `/sampiyonlar` sayfasında
   (`apps/server/src/champions-page.ts`; izleyici adları kaçışlanır, sayfa betik çalıştırmaz)
 - Kurallar sitesi `/kurallar` (`apps/server/src/rules-page.ts`)

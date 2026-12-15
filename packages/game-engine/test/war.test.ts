@@ -504,7 +504,7 @@ test('gifts found a principality, which falls with its castle and can be founded
   assert.equal(engine.getPlayer('kemal')!.kingdom, 'kurdistan');
 });
 
-test('a siege takes a minute at least, and either outcome protects the state for a day', () => {
+test('a siege takes a minute at least, and either outcome gives the state a breather', () => {
   const { say, gift, run, kingdom, results, engine } = setup();
   say('a', '!turk');
   gift('a', 'Universe'); // overwhelming
@@ -516,7 +516,7 @@ test('a siege takes a minute at least, and either outcome protects the state for
   run(10);
   assert.equal(results().length, 1);
   const shield = kingdom('irak').shieldUntil - engine.snapshot().serverTime;
-  assert.ok(shield > rules.DAY_MS - 60_000 && shield <= rules.DAY_MS);
+  assert.ok(shield > rules.SHIELD_MS - 60_000 && shield <= rules.SHIELD_MS);
 });
 
 test('help marches to a siege: "savunma" from the court, "saldır" from the attacker', () => {
