@@ -227,6 +227,11 @@ export default function Presenter() {
 export function PresenterWindow() {
   useEffect(() => {
     document.title = 'Empire Live Sunucu';
+    // a window of the camera frame's proportions, so that LIVE Studio takes it whole (a second window of a running Chrome
+    // ignores the size the launcher asks for)
+    if (Math.abs(window.innerWidth / window.innerHeight - 290 / 380) > 0.05) {
+      window.resizeTo(420 + window.outerWidth - window.innerWidth, 550 + window.outerHeight - window.innerHeight);
+    }
     return followHostVoice();
   }, []);
   const vrm = useModel();

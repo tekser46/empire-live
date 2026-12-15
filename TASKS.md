@@ -401,5 +401,9 @@ Kullanıcı: karakter oyunun içinde değil, LIVE Studio'da kamera olarak görü
 - [x] `yayin-sunucu.cmd`: pencereyi `yayin-penceresi.cmd` ile aynı profilde açar (oyun sunucusu kapalıysa uyarır)
 - [x] Panel notu yenilendi; “Sunucu oyunun içinde de dursun” düğmesi duruyor, varsayılan kapalı
 - [x] Deneme sunucusunda iki sekmeyle görüldü: sunucu sekmesi çıktı, oyun sekmesinden gelen seviyeyle ağzı oynadı
-- [ ] Yayındaki ekrana alınması ve LIVE Studio'da kaynağın eklenmesi bekliyor
+- [x] Yayındaki dosyalara alındı, oyun penceresi yenilendi, sunucu penceresi açıldı (pencere görüntüsüyle görüldü: oyunda boş kamera
+  çerçevesi, sunucu penceresinde karakter). İkinci Chrome penceresi başlatıcının boyutunu yok saydığı için sayfa kendini
+  420x550 içerik alanına getirir (`window.resizeTo`)
+- [ ] LIVE Studio'da “Pencere yakalama” kaynağının eklenmesi (yönetici yetkisiyle çalıştığı için kullanıcıda); gerçek yayında
+  spiker sesiyle ağız oynaması görülmedi
 - [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)
