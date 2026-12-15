@@ -36,7 +36,7 @@
 `!süvari hepsi` hazinenin yettiği kadar alır. Alınan asker önce kuşatılan yere, sonra seferdeki kendi ordusuna,
 yoksa garnizonlara gider; müttefike yardıma giden orduya katılmaz.
 
-Hükümdar dışındaki askerler: **3 beğeni** 1 asker (ve 1 puan), **paylaşım** 10 asker ve 1 top (10 dakikada bir),
+Hükümdar dışındaki askerler: **3 beğeni** 1 asker (ve 10 puan), **paylaşım** 10 asker, 1 top ve 500 puan (10 dakikada bir),
 halk 5.000'i geçince her 3 yeni kişiden 1 asker. Puan yalnız izleyici desteğiyle kazanılır ve askerler ölse de
 eksilmez.
 
@@ -191,7 +191,10 @@ ama en hızlı 60 saniyede yıkabilir. Savaş satırında "gedik X/100" yazar.
 | Müttefik hükümdar | `!katıl` | Sefere ya da savunmaya katıl; yardıma giden ordu tehlike geçince **evine döner** |
 | Herkes | `!yardım` · `!profil` · `!sıralamam` | Bilgi |
 
-En çok destek veren **hükümdar**, sonraki ikisi **vezir** olur.
+Divana **nüfuz** sırasıyla girilir; hediye göndermeden de girilir (kullanıcı kararı, 15.12.2026):
+1 jeton 100 · 1 beğeni 1 · yorum 10 (30 saniyede bir sayılır) · paylaşım 300 nüfuz. En nüfuzlu **hükümdar**, sonraki
+ikisi **vezir** olur. Divana girmek için en az 50, tahtı almak için hükümdarı 100 nüfuz geçmek gerekir. Nüfuz devlete
+bağlıdır: ay sonunda sıfırlanır.
 
 ## 13. Teslim: orduyu kurtarmak
 Kendinden **büyük** (puanı yüksek) bir devlet fetih harekâtı yaptığında **yalnız hükümdar** `teslim` yazabilir:

@@ -18,9 +18,11 @@ export interface Player {
   gifts: number;
   /** joined the people of the chosen kingdom (a like, share or gift does it) */
   citizen: boolean;
-  /** coins ever gifted for the current kingdom: decides the court, kept between broadcasts */
+  /** coins ever gifted for the current kingdom: the heaviest part of the standing that decides the court */
   coins: number;
-  /** when the current total was reached; breaks ties in favour of whoever got there first */
+  /** likes, comments and shares for the current kingdom: the rest of that standing */
+  effort?: number;
+  /** when the current standing was reached; breaks ties in favour of whoever got there first */
   coinsAt: number;
   /** coins gifted towards a principality of their own, while they have none */
   beylikCoins: number;

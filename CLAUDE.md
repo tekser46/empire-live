@@ -9,8 +9,10 @@ Konum: `D:\Projeler\tiktok\empire-live` (Windows). Kullanıcıyla dil: Türkçe.
 Avrupa'dan İran'a uzanan 3D harita, canlı güç sıralaması, TikTok olay simülatörü, panel.
 Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Ekonomi: 1 jeton = 1 altın (hazine) ve 10 puan; askeri yalnız hükümdar komutla alır (`UNIT_PRICES`, panelden
-  değişir); 3 beğeni = 1 asker
-- Devlet ayda bir seçilir; rütbeler (hükümdar, 2 vezir, serasker, 5 komutan), taht devirme
+  değişir); 3 beğeni = 1 asker ve 10 puan, paylaşım 500 puan
+- Devlet ayda bir seçilir; rütbeler (hükümdar, 2 vezir, serasker, 5 komutan), taht devirme. Sıra **nüfuz** iledir
+  (`court.ts` `standing`, `rules.STANDING`): jeton 100, beğeni 1, yorum 10, paylaşım 300 — hediyesiz de hükümdar
+  olunur (kullanıcı kararı, 15.12.2026). Beğeni ve paylaşım devlete de puan yazar (`POINTS`)
 - Seviye eşikleri: 25 bin, 100 bin (savaş), 300 bin, 1 milyon, 4,4 milyon (fetih, saray), 8,8 milyon
 - 5.000 puan 1 garnizon, 10 garnizon 1 kale, **kale sınırı yok** (222 yer); kale en çok garnizonu verenin adıyla;
   her 500 jetonluk hediye izleyicinin adına garnizon

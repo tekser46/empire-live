@@ -331,9 +331,9 @@ function WarBanner() {
 
 const steps: [string, string, string][] = [
   ['1', 'Ülkenin adını yorum yaz', 'ayda bir seçilir, ay sonu sıfırlanır'],
-  ['2', '❤️ beğen: halk · 🎁 hediye: hazineye altın', '3 beğeni 1 asker · 1 jeton 1 altın'],
+  ['2', '❤️ beğen · 💬 yaz · ↗ paylaş · 🎁 hediye', 'hepsi nüfuz · 3 beğeni 1 asker · 1 jeton 1 altın'],
   ['3', `⛺ ${BEYLIK_COINS} jeton: adına garnizon`, '10 garnizon = senin adınla kale'],
-  ['4', '👑 En çok destek: hükümdar', '!asker 100 ile asker alır, !savaş irak ile savaş açar'],
+  ['4', '👑 En çok nüfuz: hükümdar', '!asker 100 ile asker alır, !savaş irak ile savaş açar'],
 ];
 
 /** "10 asker", "1 top": what one purchase brings */
@@ -789,7 +789,7 @@ function Council() {
         <b>
           {rulerTitle(court.id, court.level)} {court.king!.nickname}
         </b>
-        <span>🪙 {number(court.king!.coins)}</span>
+        <span>⭐ {number(court.king!.standing)}</span>
       </div>
       <div className="player">
         <em>💰</em>
@@ -867,11 +867,11 @@ function Footer() {
         <p>
           {asking ? (
             <>
-              Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🎁 hediye: hazineye altın</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en cömert: <b>👑 hükümdar</b>
+              Ülkeni yaz → <b>❤️ beğen: halk büyür</b> → <b>↗ paylaş: 1 top</b> → <b>🎁 hediye: hazineye altın</b> → <b>⛺ {BEYLIK_COINS} jeton: garnizon</b> → en nüfuzlu: <b>👑 hükümdar</b>
             </>
           ) : (
             <>
-              Ülkeni yaz → <b>⚔ devletin savaşsın</b> → <b>🏯 toprak al</b> → <b>👑 imparator ol</b>
+              Ülkeni yaz → <b>👑 en aktif olan hükümdar</b> → <b>⚔ savaş</b> → <b>🏯 toprak al</b>
             </>
           )}
         </p>

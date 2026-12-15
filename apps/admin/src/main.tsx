@@ -332,7 +332,7 @@ function App() {
                   <td>
                     {k.king ? (
                       <>
-                        👑 {k.king.nickname} <small>({k.king.coins.toLocaleString('tr-TR')} jeton)</small>
+                        👑 {k.king.nickname} <small>(⭐ {k.king.standing.toLocaleString('tr-TR')} · {k.king.coins.toLocaleString('tr-TR')} jeton)</small>
                       </>
                     ) : (
                       '—'
@@ -342,7 +342,7 @@ function App() {
                     {k.viziers.length
                       ? k.viziers.map((v) => (
                           <div key={v.id}>
-                            {v.nickname} <small>({v.coins.toLocaleString('tr-TR')} jeton)</small>
+                            {v.nickname} <small>(⭐ {v.standing.toLocaleString('tr-TR')} · {v.coins.toLocaleString('tr-TR')} jeton)</small>
                           </div>
                         ))
                       : '—'}

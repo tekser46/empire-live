@@ -169,9 +169,10 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
     <li><b>Ülkenin adını yorum yaz.</b> Devlet ayda bir kez seçilir; ay sonuna kadar değiştirilemez. Ülke yazmadan hediye gönderen en küçük devlete katılır; sonra ilk yazdığı ülke onun seçimi olur.</li>
     <li><b>Kod yazmak yasak.</b> Adında ya da yorumunda kod (betik, etiket, sorgu) yazan izleyici oyundan engellenir; beğenisi ve hediyesi sayılmaz.</li>
     <li><b>Beğen.</b> Halk olursun. ${R.LIKES_PER_SOLDIER} beğeni 1 asker ve ${R.POINTS.perLikes * pace} puan (izleyici başına dakikada en çok ${R.LIKES_PER_MINUTE_CAP} beğeni sayılır).</li>
+    <li><b>Yorum yaz.</b> ${R.STANDING_COMMENT_MS / 1000} saniyede bir yorumun sana ${R.STANDING.comment} nüfuz getirir.</li>
     <li><b>Beğeni hedefi.</b> Yayındaki herkesin beğenisi tek çubuğu doldurur. Dolunca oyundaki her devlete ${R.LIKE_GOAL_SOLDIERS} asker gelir ve yeni hedef başlar.</li>
     <li><b>Hediye gönder.</b> Her jeton devletinin hazinesine ${GOLD_PER_COIN} altın ve ${R.POINTS.perCoin * pace} puan yazar. Askeri hazineden <b>hükümdar</b> alır.</li>
-    <li><b>Yayını paylaş.</b> ${R.SHARE_SOLDIERS} asker ve ${R.SHARE_CANNONS} top (10 dakikada bir). Ardından ${minutes(R.SHARE_BOOST_MS)} dakika beğenilerin ${R.SHARE_BOOST} kat asker getirir.</li>
+    <li><b>Yayını paylaş.</b> ${R.SHARE_SOLDIERS} asker ve ${R.SHARE_CANNONS} top (10 dakikada bir). Ardından ${minutes(R.SHARE_BOOST_MS)} dakika beğenilerin ${R.SHARE_BOOST} kat asker getirir. Paylaşım ayrıca ${n(R.POINTS.share * pace)} puan ve ${n(R.STANDING.share)} nüfuz yazar.</li>
     <li><b>Savaş saati.</b> Ekranda ilan edilince ${WAR_HOUR_MINUTES} dakika boyunca beğeni ve paylaşım ${WAR_HOUR_RECRUITS} kat asker getirir, altınla alınan asker ${WAR_HOUR_PURCHASE} kat gelir.</li>
     <li><b>${n(BEYLIK_COINS)} jetonluk hediye</b> (biriktirerek de olur) adına bir garnizon kurar. ${CASTLE_GARRISONS} garnizon bir kale eder; bir kaleye en çok garnizonu veren kimse kale onun adını taşır.</li>
   </ol>
@@ -183,7 +184,7 @@ footer { width: min(880px, 100%); margin: 0 auto; padding: 24px 18px 48px; color
     <li><b>Ekranda görünenler:</b> TikTok adınız, profil resminiz ve oyundaki katkınız yayında gösterilir.</li>
   </ul>
   <h3>Rütbeler</h3>
-  <p>Devletine en çok jeton gönderen <b>hükümdar</b>, sonraki ikisi <b>vezir</b>, dördüncü <b>serasker</b>, sonraki beşi <b>komutan</b> olur. Bunlar divandır. Tahtı almak için hükümdardan fazlasını göndermek gerekir.</p>
+  <p>Divana <b>nüfuz</b> sırasıyla girilir; hediye göndermeden de girilir. 1 jeton ${R.STANDING.coin} nüfuz, 1 beğeni ${R.STANDING.like}, yorum ${R.STANDING.comment}, paylaşım ${n(R.STANDING.share)} nüfuz getirir. En nüfuzlu olan <b>hükümdar</b>, sonraki ikisi <b>vezir</b>, dördüncü <b>serasker</b>, sonraki beşi <b>komutan</b> olur. Divana girmek için en az ${R.STANDING_SEAT} nüfuz, tahtı almak için hükümdarı ${R.STANDING_MARGIN} nüfuz geçmek gerekir.</p>
   ${states}
 </section>
 

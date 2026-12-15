@@ -135,7 +135,7 @@ const GOODBYES = [
 
 const EXPLANATIONS = [
   (who: string) =>
-    `${who}, hemen anlatıyorum, çok kolay! Ülkeni yorumlara yaz. Beğen, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale eder. En çok destek veren hükümdar olur, askeri de o alır.`,
+    `${who}, hemen anlatıyorum, çok kolay! Ülkeni yorumlara yaz. Beğen, halk ol. Gönderdiğin hediye devletinin hazinesine altın olur. Beş yüz jetonluk hediye adına bir garnizon kurar, on garnizon bir kale eder. Beğeni, yorum, paylaşım ve hediye nüfuz kazandırır; en nüfuzlu olan hükümdar olur, askeri de o alır.`,
   (who: string) =>
     `${who}, bak şimdi: on ülkeden birini yazıyorsun. Üç beğeni bir asker, her hediye de hazineye altın. En cömert destekçi tahta oturuyor ve o altınla ordu kuruyor. Bu kadar!`,
   (who: string) =>

@@ -15,7 +15,7 @@ const monthName = (month: string) => new Date(`${month}-15T12:00:00`).toLocaleDa
 const row = (state: StateRecord, place: number) => `<tr>
 <td class="num">${place + 1}</td>
 <td><i class="dot" style="background:${KINGDOMS[state.id].color}"></i>${escape(state.title)}</td>
-<td>${state.ruler ? `<b>${escape(state.ruler.title)} ${escape(state.ruler.nickname)}</b> <small>${n(state.ruler.coins)} jeton</small>` : '<small>taht boş</small>'}</td>
+<td>${state.ruler ? `<b>${escape(state.ruler.title)} ${escape(state.ruler.nickname)}</b>${state.ruler.coins ? ` <small>${n(state.ruler.coins)} jeton</small>` : ''}` : '<small>taht boş</small>'}</td>
 <td>${state.viziers.length ? state.viziers.map((v) => escape(v.nickname)).join(', ') : '<small>yok</small>'}</td>
 <td class="num">${land(state.land)}</td>
 <td class="num">${n(state.castles)}</td>

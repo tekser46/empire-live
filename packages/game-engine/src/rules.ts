@@ -31,8 +31,18 @@ export const BUILD_PLAN: BuildingType[] = [
   'farm', 'house', 'lumber', 'quarry', 'house', 'market', 'mine', 'tower', 'house', 'academy', 'farm', 'house',
 ];
 
-/** Points from viewers: a rose (1 coin) is 10 points; likes count once per LIKES_PER_SOLDIER of them. */
-export const POINTS = { perCoin: 10, perLikes: 1, share: 10 };
+/**
+ * Points from viewers: a rose (1 coin) is 10 points; likes count once per LIKES_PER_SOLDIER of them. Likes and shares
+ * carry a state forward too, so that it can grow without a single gift.
+ */
+export const POINTS = { perCoin: 10, perLikes: 10, share: 500 };
+/** Standing decides who sits at the court: gifts weigh the most, but likes, comments and shares count as well. */
+export const STANDING = { coin: 100, like: 1, comment: 10, share: 300 };
+/** Nobody is seated below this, and the throne is taken only from this far above its holder. */
+export const STANDING_SEAT = 50;
+export const STANDING_MARGIN = 100;
+/** A comment counts at most once in this long, so that nobody climbs by flooding the chat. */
+export const STANDING_COMMENT_MS = 30_000;
 /** Buildings the admin's test level-up raises for each level. */
 export const TEST_LEVEL_BUILDINGS = [0, 4, 9, 15, 22, 30, 38];
 export const MAX_BUILDINGS = 56;

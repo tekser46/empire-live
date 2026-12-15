@@ -158,3 +158,39 @@ test('a commander may only defend their own castle', () => {
   say('e', `!savun ${first.code}`);
   assert.ok(men(0) > before[0]);
 });
+
+test('likes, comments and shares seat a viewer too; a gift still weighs far more', () => {
+  const { say, like, join, gift, send, kingdom, skip } = setup();
+  join('a', 'iran');
+  assert.equal(kingdom('iran').king, undefined, 'one like and a word are not enough');
+  like('a', rules.STANDING_SEAT);
+  assert.equal(kingdom('iran').king?.id, 'a', 'likes alone reach the throne');
+
+  // a second tapper has to get well past the holder before the throne changes hands
+  join('b', 'iran');
+  like('b', rules.STANDING_SEAT + 20);
+  assert.equal(kingdom('iran').king?.id, 'a');
+  assert.deepEqual(kingdom('iran').viziers.map((v) => v.id), ['b']);
+  skip(60_000); // only so many likes a minute count
+  like('b', rules.STANDING_MARGIN);
+  assert.equal(kingdom('iran').king?.id, 'b');
+
+  // comments count once in a while, so flooding the chat gets nowhere
+  join('c', 'iran');
+  const before = kingdom('iran').commanders.length + kingdom('iran').viziers.length;
+  for (let i = 0; i < 20; i++) say('c', 'merhaba');
+  assert.equal(kingdom('iran').commanders.length + kingdom('iran').viziers.length, before);
+  for (let i = 0; i < 5; i++) {
+    skip(rules.STANDING_COMMENT_MS);
+    say('c', 'merhaba');
+  }
+  assert.equal(kingdom('iran').viziers.some((v) => v.id === 'c'), true);
+
+  // a share is worth a good many likes, a rose more than the first of them
+  join('d', 'irak');
+  send('d', { type: 'share' });
+  assert.equal(kingdom('irak').king?.id, 'd');
+  join('f', 'iran');
+  gift('f', 'Finger Heart');
+  assert.equal(kingdom('iran').king?.id, 'f', 'five coins pass any amount of this tapping');
+});

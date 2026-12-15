@@ -357,3 +357,7 @@
 
 ## 2026-12-15 — Yapay ses yazısı geri geldi
 - [x] Yapay ses açıkken sağ üstte “Yapay zekâ sesi”, büyük hediye kutlamasında ve yayın sonunda aynı bilgi
+
+## 2026-12-15 — Hediyesiz de yönetime girilir
+- [x] Nüfuz: beğeni, yorum, paylaşım ve jeton toplanır; en nüfuzlu hükümdar olur (motor 140, sunucu 22 test geçti)
+- [x] Beğeni ve paylaşımın devlete yazdığı puan artırıldı (3 beğeni 10 puan, paylaşım 500)

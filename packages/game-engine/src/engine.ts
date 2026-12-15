@@ -55,7 +55,7 @@ import {
   type Weather,
 } from '@empire/shared';
 import { TOURNAMENT_TITLES, lines, type Language } from './announcer';
-import { seatCourt } from './court';
+import { COURT, seatCourt, standing } from './court';
 import { HIDDEN_NAME, RateLimiter, fold, isCode, safeName } from './moderation';
 import * as R from './rules';
 import type { EngineState, Kingdom, Player } from './state';
@@ -281,6 +281,8 @@ export class GameEngine {
     switch (event.type) {
       case 'comment':
         this.onComment(player, event.text, t);
+        // talking raises the talker's own standing, not the state's points: nothing for flooding the chat
+        if (player.kingdom && this.ready(`say:${player.id}`, R.STANDING_COMMENT_MS, t)) this.strive(player, R.STANDING.comment, t);
         break;
       case 'like':
         this.onLike(player, event.count, t);
@@ -311,6 +313,7 @@ export class GameEngine {
             this.attract(player.kingdom, R.FOLK_SHARE);
             const times = this.fighting(t) ? WAR_HOUR_RECRUITS : 1;
             this.war.recruit(player.kingdom, armyOf({ soldier: R.SHARE_SOLDIERS * times, cannon: R.SHARE_CANNONS * times }), player.castle, false);
+            this.strive(player, R.STANDING.share, t);
           }
           this.log(`${player.nickname} yayını paylaştı`, player.kingdom);
         }
@@ -624,13 +627,14 @@ export class GameEngine {
       this.war.forget(player.id);
       player.citizen = false;
       player.coins = 0; // rank does not travel
+      player.effort = 0;
       player.castle = undefined;
       player.beylikCoins = 0;
     }
     player.chosen = true;
     player.kingdom = kingdom;
     if (old) this.reseat(old, t);
-    this.card(player, `${player.nickname}: ${this.title(kingdom)}`, ['Halka katılmak için beğen ❤️', 'Asker olmak için gül at 🌹']);
+    this.card(player, `${player.nickname}: ${this.title(kingdom)}`, ['Beğen ❤️, yaz, paylaş: nüfuzun artar', 'En nüfuzlu olan tahta oturur 👑']);
   }
 
   private enlist(player: Player, t: number): void {
@@ -651,11 +655,25 @@ export class GameEngine {
 
   // ---- the court ------------------------------------------------------------
 
+  /** What a viewer does without paying raises their standing, and can seat them or put them on the throne. */
+  private strive(player: Player, amount: number, t: number): void {
+    const id = player.kingdom;
+    if (!id || amount <= 0) return;
+    player.effort = (player.effort ?? 0) + amount;
+    player.coinsAt = t;
+    const court = this.state.courts[id] ?? [];
+    const last = court.length < COURT.length ? undefined : this.players.get(court[court.length - 1]!.id);
+    // the court is only counted again for someone who may sit in it
+    if (standing(player) < (last ? standing(last) : R.STANDING_SEAT)) return;
+    this.reseat(id, t);
+    if (this.state.courts[id]?.some((s) => s.id === player.id)) this.enlist(player, t);
+  }
+
   private rank(player: Player): Rank {
     const seat = player.kingdom && this.state.courts[player.kingdom]?.find((s) => s.id === player.id);
     if (seat) return seat.rank;
     if (!player.citizen) return 'guest';
-    return player.coins > 0 ? 'soldier' : 'people';
+    return standing(player) >= R.STANDING_SEAT ? 'soldier' : 'people';
   }
 
   /** "Sultan", "Vezir", "Asker"… for a player in their state. */
@@ -669,7 +687,7 @@ export class GameEngine {
       .filter((s) => s.rank === rank)
       .flatMap((s) => {
         const p = this.players.get(s.id);
-        return p ? [{ id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl, coins: p.coins }] : [];
+        return p ? [{ id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl, coins: p.coins, standing: standing(p) }] : [];
       });
   }
 
@@ -683,7 +701,7 @@ export class GameEngine {
     if (king && king.id !== before[0]?.id) {
       const old = before[0] ? this.players.get(before[0].id) : undefined;
       // a throne left empty by a defector is not a coup
-      const deposed = old && old.kingdom === id && old.coins > 0 ? old : undefined;
+      const deposed = old && old.kingdom === id && standing(old) > 0 ? old : undefined;
       const title = this.rankTitle(king, 'king');
       const k = this.kingdom(id);
       if (!this.war.offensive(id)) k.target = undefined; // a new ruler picks their own enemies
@@ -775,6 +793,7 @@ export class GameEngine {
     if (!accepted) return;
     this.support(player.kingdom);
     this.attract(player.kingdom, accepted * R.FOLK_PER_LIKE);
+    this.strive(player, accepted * R.STANDING.like, t);
     const pending = (this.likeLeft.get(player.id) ?? 0) + accepted;
     const recruits = Math.floor(pending / R.LIKES_PER_SOLDIER);
     this.likeLeft.set(player.id, pending % R.LIKES_PER_SOLDIER);
@@ -866,7 +885,7 @@ export class GameEngine {
     this.card(player, player.nickname, [
       player.kingdom ? this.title(player.kingdom) : 'Henüz devlet seçmedi',
       `Rütbe: ${this.rankTitle(player)} · Seviye ${playerLevel(player.xp)} · ${Math.floor(player.xp)} XP`,
-      `İnşaat ${player.builds} · Ticaret ${player.trades} · Savunma ${player.defenses}`,
+      `Nüfuz ${standing(player).toLocaleString('tr-TR')} · İnşaat ${player.builds} · Ticaret ${player.trades}`,
       player.achievements.slice(-3).join(' · ') || 'Henüz başarı yok',
     ]);
   }
@@ -1251,7 +1270,7 @@ export class GameEngine {
     this.state.courts = {};
     this.state.alliances = [];
     for (const p of this.players.values()) {
-      Object.assign(p, { kingdom: undefined, chosen: false, citizen: false, castle: undefined, coins: 0, coinsAt: 0, beylikCoins: 0 });
+      Object.assign(p, { kingdom: undefined, chosen: false, citizen: false, castle: undefined, coins: 0, effort: 0, coinsAt: 0, beylikCoins: 0 });
     }
     this.quest = null;
     this.state.season = { number: record.season + 1, startedAt: t, month: dateKey(t).slice(0, 7), date: dateKey(t) };

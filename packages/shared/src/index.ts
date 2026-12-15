@@ -469,12 +469,14 @@ export const RANK_NAMES: Record<Rank, string> = {
   guest: 'Misafir',
 };
 
-/** A seat at court, held by the biggest gift senders: ruler, two viziers, serasker, five commanders. */
+/** A seat at court, held by those with the most standing: ruler, two viziers, serasker, five commanders. */
 export interface Commander {
   id: string;
   nickname: string;
   avatarUrl?: string;
   coins: number;
+  /** gifts, likes, comments and shares together */
+  standing: number;
 }
 
 /** A raid makes the loser pay tribute; a conquest annexes its land; relief marches to help an ally. */
