@@ -132,6 +132,9 @@ function Header() {
 /** Off in the panel: the screen asks for nothing but the state a newcomer has to name to play. */
 const useAsking = () => useSnapshot((s) => (s?.screen?.calls ?? SCREEN_DEFAULTS.calls) !== 'off');
 
+/** An army is out against somebody: the battle is the show, and the ranking and the boards step aside. */
+const useFighting = () => useSnapshot((s) => s?.wars.some((w) => w.kind !== 'relief' && w.attacker !== w.target) ?? false);
+
 /** The game greets a first-time viewer with a card that asks for their state: it gets a notification of its own. */
 const isWelcome = (fx: Extract<Fx, { kind: 'card' }>) => fx.title.startsWith('Hoş geldin ');
 
@@ -166,6 +169,7 @@ function Banners() {
   const watching = useSnapshot((s) => s?.spectator);
   const goal = useSnapshot((s) => s?.likeGoal);
   const calls = useSnapshot((s) => s?.screen?.calls ?? SCREEN_DEFAULTS.calls);
+  const fighting = useFighting();
   const thanks = useQueue((fx) => (fx.kind === 'thanks' ? fx : null), 6000);
   return (
     <>
@@ -192,7 +196,7 @@ function Banners() {
           </div>
         )}
         <WarHour />
-        <Heroes />
+        {!fighting && <Heroes />}
         {thanks && (
           <div key={thanks.id} className="thanks">
             💙 Takip için teşekkürler{thanks.names.length ? ', ' : ''}
@@ -206,7 +210,7 @@ function Banners() {
             <span>📜</span> {announce.text}
           </div>
         )}
-        {quest && (
+        {!fighting && quest && (
           <div className="quest" style={{ borderColor: KINGDOMS[quest.kingdom].color }}>
             Toparlanma görevi · <b>{KINGDOMS[quest.kingdom].short}</b> · {quest.progress}/{quest.goal} katkı · {clock(quest.endsAt - now)}
           </div>
@@ -361,8 +365,7 @@ function HowTo() {
   const asking = useAsking();
   const asks = useRef(asking);
   asks.current = asking;
-  // a gathering army and the first half minute of a siege are the show: the guide does not cover them
-  const storming = useSnapshot((s) => s?.wars.some((w) => w.phase === 'muster' || (w.phase === 'battle' && s.serverTime - w.arrivesAt < 30_000)) ?? false);
+  const fighting = useFighting();
   useEffect(() => {
     let hide: ReturnType<typeof setTimeout>;
     let turn = 0;
@@ -387,7 +390,7 @@ function HowTo() {
       clearInterval(every);
     };
   }, []);
-  if (!shown || storming) return null;
+  if (!shown || fighting) return null;
   if (shown === 'prices')
     return (
       <div className="howto">
@@ -808,8 +811,9 @@ function Footer() {
   const prices = useSnapshot((s) => s?.prices) ?? UNIT_PRICES;
   // coming and going is for the TikTok stream, where room is short: a wide window keeps it (hud.css), and so do web watchers
   const up = useComeAndGo(useSnapshot((s) => (s?.screen?.cycle ?? SCREEN_DEFAULTS.cycle) && !s?.spectator));
+  const fighting = useFighting();
   return (
-    <footer className={up ? undefined : 'away'}>
+    <footer className={up && !fighting ? undefined : 'away'}>
       <div className="title">GÜÇ SIRALAMASI</div>
       <Leaderboard />
       <div className="columns">

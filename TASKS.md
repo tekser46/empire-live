@@ -335,3 +335,7 @@
 - [x] “Beğeni, takip ve hediye çağrıları: Hiç” artık beğeni hedefi çubuğunu, “beğen/paylaş/hediye” yazılarını,
   spikerin yorum sorularını, anlatıcının isteyen ipuçlarını ve kapanıştaki “takip et”i de kaldırır. Yayındaki
   sunucu ve ekrana henüz alınmadı
+
+## 2026-12-15 — Savaşta sade ekran
+- [x] Savaş ve fetih sürerken güç sıralaması, anlatım sayfaları, kahramanlar ve görev şeridi gizlenir; deneme
+  sunucusunda görüldü, yayındaki ekrana henüz alınmadı

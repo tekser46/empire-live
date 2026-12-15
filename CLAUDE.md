@@ -89,6 +89,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - TikTok 15.12.2026’da “tekrar tekrar beğeni, takip, yorum istemeyin” uyarısı verdi. `screen.calls = hiç` ekran,
   spiker, anlatıcı ipuçları ve kapanış yazısındaki bütün istekleri kaldırır (`Hud.tsx` `useAsking`, `host.ts`
   `NOT_ASKING`, `engine.asking`); yalnız “ülkeni yaz” oynanış talimatı kalır
+- Savaş ve fetih sürerken (yardım yürüyüşü ve eve dönüş sayılmaz) dikey yayında güç sıralaması, anlatım
+  sayfaları, yayının kahramanları ve görev şeridi gizlenir (`Hud.tsx` `useFighting`; kullanıcı isteği)
 - **Konuşurken sesler kısılır**: spiker, bağırış ve panelde açılırsa yayıncının mikrofonu (`apps/admin/src/mic.ts`;
   ses kaydedilmez, ekrana yalnız “konuşuyor/sustu” gider). Müzik beşte bire, efektler yarıya iner
 - Sıralama ve komutların 5 sn’de bir gizlenmesi yalnız dikey (TikTok) yayında; geniş ekranda sabit
