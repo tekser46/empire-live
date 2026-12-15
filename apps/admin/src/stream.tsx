@@ -108,7 +108,7 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
           title={admin.presenterFile ? undefined : 'data/avatar/sunucu.vrm dosyası yok'}
           onClick={() => set(screen.presenter ? { presenter: false } : { presenter: true, camera: screen.camera === 'off' ? 'left' : screen.camera })}
         >
-          🤖 Yapay zekâ sunucu: {screen.presenter ? 'açık' : admin.presenterFile ? 'kapalı' : 'model dosyası yok'}
+          🤖 Sunucu oyunun içinde de dursun: {screen.presenter ? 'açık' : admin.presenterFile ? 'kapalı' : 'model dosyası yok'}
         </button>
       </div>
       <p className="note">
@@ -116,9 +116,10 @@ export function ScreenPanel({ admin, send }: { admin: AdminState; send: Send }) 
         spiker ve anlatıcı bir şey istemez, ekrandaki beğeni hedefi, “Takip et” ve “beğen, hediye gönder” yazıları kalkar. TikTok uyarı verdiyse bunu seçin.
       </p>
       <p className="note">
-        Yapay zekâ sunucu, kamera alanında duran 3B bir karakterdir: spikerin sesiyle ağzını oynatır, göz kırpar, önemli anlarda güler. Modeli siz verirsiniz:
-        VRoid Studio’da (ücretsiz) yapıp “VRM olarak dışa aktar” ile kaydedin ve <b>data/avatar/sunucu.vrm</b> adıyla koyun (klasör GitHub’a gitmez). Açıkken ekranda
-        “Yapay zekâ sunucu” yazar; TikTok yapay zekâ ürünlerinin belirtilmesini ister.
+        Yapay zekâ sunucu 3B bir karakterdir: spikerin sesiyle ağzını oynatır, göz kırpar, önemli anlarda güler. Önerilen yol: <b>yayin-sunucu.cmd</b> ile ayrı
+        bir pencerede açın, LIVE Studio’da “Pencere yakalama” kaynağı olarak ekleyip kamera çerçevesinin üstüne koyun (oyunun içinde görünmez). Düğme
+        karakteri oyunun kendi kamera çerçevesine de koyar. Modeli siz verirsiniz: VRoid Studio’da (ücretsiz) yapıp VRM olarak <b>data/avatar/sunucu.vrm</b> adıyla koyun
+        (klasör GitHub’a gitmez). Karakterin altında “Yapay zekâ sunucu” yazar; TikTok yapay zekâ ürünlerinin belirtilmesini ister.
       </p>
       <p className="note">
         TikTok yerleşimi açıkken sıralama ve komutlar, sohbetin örtmediği kısma alınır. Kamera alanı boş bir çerçevedir: kameranızı OBS ya da TikTok LIVE Studio’da

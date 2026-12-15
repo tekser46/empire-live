@@ -10,7 +10,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MathUtils, Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { hostVoice, listen } from '../hostVoice';
+import { followHostVoice, hostVoice, listen } from '../hostVoice';
 import { onFx } from '../store';
 
 type Mood = 'happy' | 'angry';
@@ -90,7 +90,6 @@ function Actor({ vrm }: { vrm: VRM }) {
     const headY = head ? head.getWorldPosition(scratch).y : 1.45;
     const seen = Math.max(0.35, headY * 0.5);
     camera.fov = 26;
-    camera.aspect = 290 / 380;
     const distance = seen / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
     const middle = headY - seen * 0.06;
     camera.position.set(0, middle, distance);
@@ -164,7 +163,7 @@ function Actor({ vrm }: { vrm: VRM }) {
 
       // the mouth: wide for the loud parts, with the odd round or narrow shape between
       const flutter = 0.5 + 0.5 * Math.sin(t * 7.3);
-      faces.setValue('aa', Math.min(1, talk * 0.95));
+      faces.setValue('aa', Math.min(0.8, talk * 0.8));
       faces.setValue('oh', talk * 0.3 * flutter);
       faces.setValue('ih', talk * 0.22 * (1 - flutter));
 
@@ -221,5 +220,26 @@ export default function Presenter() {
       <Bust vrm={vrm} />
       <span className="presenter-tag">🤖 Yapay zekâ sunucu</span>
     </Guard>
+  );
+}
+
+/** The presenter's own window (`/?sunucu`): the whole page is the card, in the camera frame's proportions. */
+export function PresenterWindow() {
+  useEffect(() => {
+    document.title = 'Empire Live Sunucu';
+    return followHostVoice();
+  }, []);
+  const vrm = useModel();
+  return (
+    <div className="presenter-window">
+      <div className="presenter-card">
+        {vrm && (
+          <Guard>
+            <Bust vrm={vrm} />
+            <span className="presenter-tag">🤖 Yapay zekâ sunucu</span>
+          </Guard>
+        )}
+      </div>
+    </div>
   );
 }

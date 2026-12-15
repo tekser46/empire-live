@@ -20,6 +20,9 @@ let attempted = false;
 let recording = false;
 let writtenUntil = 0;
 let writtenSeed = 0;
+let lastListen = 0;
+/** this window takes the level from another window (the presenter's own) and must not work it out itself */
+let followed = false;
 
 function attach(audio: HTMLAudioElement): void {
   if (analyser || attempted) return;
@@ -69,6 +72,8 @@ export function speakWritten(text: string): void {
 
 /** Called once a frame by the presenter. */
 export function listen(now: number = performance.now()): void {
+  if (followed || now - lastListen < 12) return;
+  lastListen = now;
   const written = now < writtenUntil;
   hostVoice.speaking = recording || written;
   let target = 0;
@@ -83,8 +88,55 @@ export function listen(now: number = performance.now()): void {
   } else if (recording || written) {
     // no way to hear it: a syllable-like flutter, never the same twice
     const t = now / 1000 + writtenSeed;
-    target = Math.max(0, 0.5 + 0.32 * Math.sin(t * 11.3) + 0.22 * Math.sin(t * 5.1 + 1.7) + 0.12 * Math.sin(t * 19.7)) * (Math.sin(t * 2.3) > -0.82 ? 1 : 0.15);
+    target = Math.min(1, Math.max(0, 0.5 + 0.32 * Math.sin(t * 11.3) + 0.22 * Math.sin(t * 5.1 + 1.7) + 0.12 * Math.sin(t * 19.7))) * (Math.sin(t * 2.3) > -0.82 ? 1 : 0.15);
   }
   // open quickly, close a little slower
   hostVoice.level += (target - hostVoice.level) * (target > hostVoice.level ? 0.55 : 0.3);
+}
+
+// ---- between windows ---------------------------------------------------------------
+// The presenter can have a window of its own (`/?sunucu`), which TikTok LIVE Studio takes as a source in place of a
+// camera. It never hears the host: the game window works the level out and tells it. Both windows are of one browser
+// profile, which is what lets a BroadcastChannel reach across.
+
+const CHANNEL = 'empire-host-voice';
+
+/** The game window: tell the presenter's window how loud the host is, thirty times a second while anything is said. */
+export function broadcastHostVoice(): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const channel = new BroadcastChannel(CHANNEL);
+  let was = false;
+  const timer = setInterval(() => {
+    listen();
+    const active = hostVoice.speaking || hostVoice.level > 0.004;
+    if (active || was) channel.postMessage({ level: hostVoice.level, speaking: hostVoice.speaking });
+    was = active;
+  }, 33);
+  return () => {
+    clearInterval(timer);
+    channel.close();
+  };
+}
+
+/** The presenter's window: take the host's loudness from the game window; with none coming, the mouth closes. */
+export function followHostVoice(): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  followed = true;
+  const channel = new BroadcastChannel(CHANNEL);
+  let last = 0;
+  channel.onmessage = (event: MessageEvent<{ level?: number; speaking?: boolean }>) => {
+    hostVoice.level = Math.min(1, Math.max(0, Number(event.data?.level) || 0));
+    hostVoice.speaking = Boolean(event.data?.speaking);
+    last = performance.now();
+  };
+  const timer = setInterval(() => {
+    if (performance.now() - last < 400) return;
+    hostVoice.speaking = false;
+    hostVoice.level = hostVoice.level < 0.02 ? 0 : hostVoice.level * 0.6;
+  }, 100);
+  return () => {
+    clearInterval(timer);
+    channel.close();
+    followed = false;
+  };
 }

@@ -388,5 +388,18 @@ VRoid Studio'da (ücretsiz) yapıp VRM olarak verir. Dosya `data/avatar/sunucu.v
   kendi künyesi de CC0, ticari kullanım serbest, anma gerekmez. Anime tarzı, kullanıcıya benzemez. `Base_Male` da denendi,
   okul üniformalıydı, seçilmedi. VRM 0.x ve 1.0 desteklenir
 - [x] Kol indirme modelin dinlenme duruşuna göre ayarlanır (0.x modelde kollar havaya kalkıyordu; düzeltildi)
-- [ ] Gerçek karakterle düzeltilen sürüm yayındaki ekrana henüz alınmadı
+- [x] Yayındaki oyunda karakter kapatıldı (kullanıcı oyunun içinde istemedi)
+
+## 2026-12-15 — Sunucu ayrı pencerede (LIVE Studio'da kamera yerine)
+Kullanıcı: karakter oyunun içinde değil, LIVE Studio'da kamera olarak görünsün. Bilgisayarda web kamerası ve sanal kamera sürücüsü
+(OBS) yok; bu yüzden karakter oyunun ayrı bir penceresinde açılır ve LIVE Studio'da “Pencere yakalama” kaynağı olarak, kamera
+çerçevesinin üstüne konur.
+- [x] `/?sunucu` adresi yalnız karakteri gösterir (`PresenterWindow`, kamera çerçevesinin oranında kart, altında “Yapay zekâ sunucu”)
+- [x] Ağız için ses bilgisi pencereler arasında `BroadcastChannel` ile gider: oyun penceresi (spikerin sesini çözümleyen) saniyede 30 kez
+  seviyeyi yollar, sunucu penceresi yalnız dinler (`hostVoice.ts` `broadcastHostVoice` / `followHostVoice`). İki pencere aynı Chrome
+  profilinde olmalı
+- [x] `yayin-sunucu.cmd`: pencereyi `yayin-penceresi.cmd` ile aynı profilde açar (oyun sunucusu kapalıysa uyarır)
+- [x] Panel notu yenilendi; “Sunucu oyunun içinde de dursun” düğmesi duruyor, varsayılan kapalı
+- [x] Deneme sunucusunda iki sekmeyle görüldü: sunucu sekmesi çıktı, oyun sekmesinden gelen seviyeyle ağzı oynadı
+- [ ] Yayındaki ekrana alınması ve LIVE Studio'da kaynağın eklenmesi bekliyor
 - [ ] Yayındaki ekrana ve sunucuya henüz alınmadı (derleme + sunucu yeniden başlatma ister)

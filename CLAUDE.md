@@ -66,7 +66,10 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
   (`apps/game/src/hud/Presenter.tsx`, `three-vrm`), panelden açılır (`screen.presenter`, varsayılan kapalı), spikerin sesiyle
   ağzını oynatır (`hostVoice.ts`), altında “Yapay zekâ sunucu” yazar. Model kullanıcının kendi dosyasıdır:
   `data/avatar/sunucu.vrm` (VRoid Studio'da yapılır, **git'e girmez**; yüz fotoğrafı ve karakterin kendisi depoya konmaz).
-  Sunucu dosyayı `/avatar/sunucu.vrm` adresinden yalnız yerel kapıdan verir. Gerçek kişi görüntüsü taklit edilmez
+  Sunucu dosyayı `/avatar/sunucu.vrm` adresinden yalnız yerel kapıdan verir. Gerçek kişi görüntüsü taklit edilmez.
+  Kullanıcı karakterin oyunun içinde değil LIVE Studio'da kamera gibi görünmesini istedi: `yayin-sunucu.cmd` karakteri ayrı bir
+  pencerede (`/?sunucu`) açar, LIVE Studio'da “Pencere yakalama” kaynağı olur; ağız oyun penceresinden `BroadcastChannel` ile beslenir
+  (iki pencere aynı Chrome profilinde). Oyun içi gösterim (`screen.presenter`) varsayılan kapalıdır
 - Panelde **Kazanç** sekmesi: tahmini izleyici ödemesi, TikTok+mağaza payı, size kalan; oranlar düzenlenir
   (14 Aralık 2026: 1 jeton ≈ 0,88 TL uygulama / 0,67 TL web, 0,005 $ yayıncıya, 51,2 TL/$; TikTok oran açıklamaz).
   Yalnız TikTok'tan gelen hediyeler sayılır (`apps/server/src/earnings.ts`, `data/kazanc.json`)

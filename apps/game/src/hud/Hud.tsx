@@ -28,7 +28,7 @@ import {
 } from '@empire/shared';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flagCanvas } from '../scene/flags';
-import { speakWritten, watchHostAudio } from '../hostVoice';
+import { broadcastHostVoice, speakWritten, watchHostAudio } from '../hostVoice';
 import { duck } from '../sound';
 import { Avatar } from './Avatar';
 import { Covered } from './Covered';
@@ -496,6 +496,8 @@ function Narrator() {
     audio.addEventListener('play', () => duck('spiker', true));
     for (const over of ['ended', 'pause', 'error']) audio.addEventListener(over, () => duck('spiker', false));
     const unwatch = watchHostAudio(audio);
+    // the presenter's own window (if one is open) moves its mouth with this
+    const unbroadcast = broadcastHostVoice();
     let hide: ReturnType<typeof setTimeout>;
     const stop = onFx((fx) => {
       if (fx.kind !== 'speech') return;
@@ -519,6 +521,7 @@ function Narrator() {
     return () => {
       stop();
       unwatch();
+      unbroadcast();
       clearTimeout(hide);
       audio.pause();
     };

@@ -332,6 +332,11 @@ kbd { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; font-siz
 /* the AI presenter stands in the camera frame */
 .camera.presented { overflow: hidden; background: radial-gradient(120% 90% at 50% 25%, #35466f 0%, #1a2340 55%, #0c1122 100%); }
 .camera.presented canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+/* the presenter's own window, taken by TikTok LIVE Studio as a source in place of a camera */
+body:has(.presenter-window) { background: #0c1122; overflow: hidden; }
+.presenter-window { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0c1122; }
+.presenter-card { position: relative; width: min(100vw, calc(100vh * 290 / 380)); aspect-ratio: 290 / 380; overflow: hidden; background: radial-gradient(120% 90% at 50% 25%, #35466f 0%, #1a2340 55%, #0c1122 100%); }
+.presenter-card canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .presenter-tag { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; padding: 4px 8px; font-size: 20px; font-weight: 800; color: #fff; background: rgba(12, 15, 27, 0.82); white-space: nowrap; }
 
 .heroes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; font-size: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 4px 18px; }
