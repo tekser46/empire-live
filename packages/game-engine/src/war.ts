@@ -1005,8 +1005,9 @@ export class Warfare {
   }
 
   /**
-   * A besieged state is left alone for a while, however the siege ended: a breather after a war between
-   * states (see `spendSiege`), ten minutes after one between principalities, a breather after a feint.
+   * A besieged state is left alone for a while, however the siege was fought out: a breather after a war between
+   * states (see `spendSiege`), ten minutes after one between principalities, a breather after a feint. A siege the
+   * attacker calls off (`recall`) is not fought out and shelters nobody.
    */
   private shelter(id: KingdomId, war?: War, beaten = false): void {
     const k = this.host.kingdom(id);
@@ -1051,9 +1052,11 @@ export class Warfare {
     this.host.focus(player.kingdom, 3);
   }
 
-  /** The army is called off; calling off a siege counts as a war fought. */
+  /**
+   * The army is called off and is home at once. Calling a siege off is no war fought: the besieged state gets
+   * no breather out of it and the ruler may march again straight away (user decision, 16.12.2026).
+   */
   private recall(war: War): void {
-    if (war.phase === 'battle') this.shelter(war.target, war, true);
     this.retreat(war);
   }
 

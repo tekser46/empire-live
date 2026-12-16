@@ -39,7 +39,8 @@ Güncel oyun kuralları: `docs/SENARYO-KALE.md`. Kurulu olanlar:
 - Kuşatmada savunma, saldırı, geri çekilme (yalnız hükümdar), `teslim`; müttefikteki ordu evine döner
 - Savaş sayısı (kullanıcı kararı): bir devlet **günde 3 kez** kuşatılır (`SIEGES_PER_DAY`), arada 3 dakika, üçüncüden
   sonra gece yarısına kadar korunur. Yenilen yeniden sefere çıkarsa saldırmazlık biter: koruması kalkar, yeneni de
-  ona savaş açabilir (`war.ts` `spendSiege`, `bare`, `defiant`)
+  ona savaş açabilir (`war.ts` `spendSiege`, `bare`, `defiant`). **`geri çekil` savaş sayılmaz** (kullanıcı kararı, 16.12.2026):
+  kesilen kuşatma devlete koruma yazmaz, günlük sayıdan düşmez (`war.ts` `recall`); yalnız sonuna kadar dövüşülen savaş korur
 - Asker fiyatları (kullanıcı kararı, 15.12.2026): varsayılanın **10 katı** (1 altın = 100 asker, 10 altın = 10 top).
   Koddaki varsayılan değil, panel ayarıdır (`data/settings.json`); “varsayılana dön” eski fiyata götürür.
   Yayını paylaşan izleyicinin beğenileri 5 dakika 3 kat asker getirir (`SHARE_BOOST`)

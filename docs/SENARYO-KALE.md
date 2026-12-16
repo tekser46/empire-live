@@ -196,6 +196,8 @@ ama en hızlı 60 saniyede yıkabilir. Savaş satırında "gedik X/100" yazar.
   korunur; üçüncüden sonra **gece yarısına kadar** kimse saldıramaz. Aynı anda üstüne çöken ordular tek savaş
   sayılır. Beylikler arasında koruma 10 dakikadır ve sayaç işlemez.
   Savunanın onda birinden küçük bir ordu püskürtülürse koruma 3 dakikadır ve savaş sayılmaz.
+- **Geri çekilme savaş sayılmaz** (kullanıcı kararı, 16.12.2026): hükümdar kuşatmayı `geri çekil` ile keserse kuşatılan devlete
+  koruma yazılmaz, günlük 3 kuşatmadan düşmez; ordu hemen eve döner ve aynı devlete yeniden saldırılabilir.
 - **Saldırmazlık:** yenilen devlet yeniden sefere çıkarsa koruması kalkar. Kendisini yenene karşı ayaklanırsa
   o da karşı savaş açabilir (haraç sürerken bile).
 - Sarayı düşen devlete saray yanarken (1 gün) saldırılamaz; yeni bey beyliği kurunca **3 gün** dokunulmazdır.

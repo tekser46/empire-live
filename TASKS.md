@@ -454,3 +454,10 @@ Sorun: panelde canlıdaki birinin adı yazılıp hediye yollanınca oyun aynı a
 - [x] `apps/server/src/viewer-name.ts` `realViewer`: yazılan ad oyundaki gerçek bir izleyiciyle (bütün ad; emoji/aksan/büyüklük önemsiz; `@kullanıcıadı`) eşleşirse olay onun kimliğiyle işlenir; iki kişi aynı adı taşıyorsa hata verir
 - [x] `SimRequest.as` (simülatör), `admin:sim` işleyicisi, panelde Test sekmesine açıklama; testler: server 25, connector
 - [ ] Canlı sunucuda yok: yeniden başlatılınca açılır (kullanıcı onayı); panelin yeni yazısı için `apps/admin/dist` de derlenmeli
+
+## 2026-12-16 — Geri çekilme savaş sayılmaz
+Sorun: kuşatma sürerken `geri çekil` / `!geri` denince kuşatılan devlete koruma yazılıyor (3 dakika ya da gece yarısı), bu yüzden aynı devlete hemen yeniden saldırılamıyordu.
+- [x] `war.ts` `recall`: koruma (`shelter`) çağrısı kaldırıldı; ordu hemen eve döner, hedefe koruma ve günlük kuşatma sayısı yazılmaz. Sonuna kadar dövüşülen savaş (kazanılan ya da yenilen) eskisi gibi korur
+- [x] Test: `review.test.ts` eski "kısa koruma" testi yerine "geri çekilme kimseyi korumaz, yeniden saldırılır"; belgeler (SENARYO-KALE.md §11, kurallar sayfası, CLAUDE.md)
+- [ ] Not (kullanıcıya söylendi): kuşatıp geri çağırarak aynı devleti günde 3'ten fazla yoklamak artık mümkün
+- [ ] Canlı sunucuda yok: yeniden başlatılana kadar eski kural sürer (kullanıcı onayı)

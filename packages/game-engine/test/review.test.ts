@@ -66,7 +66,7 @@ test('an ally in a joint camp cannot storm alone', () => {
   assert.equal(ally().phase, 'march');
 });
 
-test('calling a small army off while the ring is still closing shields the enemy only briefly', () => {
+test('calling a siege off shelters nobody, and the ruler may march on the same state again at once', () => {
   const { say, gift, run, engine, state, kingdom } = setup();
   say('a', '!turk');
   say('b', '!iran');
@@ -82,9 +82,14 @@ test('calling a small army off while the ring is still closing shields the enemy
   if (castle) castle.army = armyOf({ soldier: 100_000 });
   else kingdom('iran').army = armyOf({ soldier: 100_000 });
   while (engine.snapshot().wars[0]?.phase === 'march') run(1);
+  assert.equal(engine.snapshot().wars[0]?.phase, 'battle', 'the siege has begun');
   say('a', 'geri çekil');
-  const left = kingdom('iran').shieldUntil - engine.snapshot().serverTime;
-  assert.ok(left > 0 && left <= rules.SHIELD_MS, `shielded for ${left / 60_000} minutes`);
+  assert.equal(engine.snapshot().wars.length, 0, 'the army is home');
+  assert.ok(kingdom('iran').shieldUntil <= engine.snapshot().serverTime, 'a siege called off gives the enemy no breather');
+  assert.equal(kingdom('iran').sieges?.count ?? 0, 0, 'and uses up none of its sieges for the day');
+  say('a', 'saldır');
+  assert.equal(engine.snapshot().wars.length, 1, 'the army marches again');
+  assert.equal(engine.snapshot().wars[0]?.target, 'iran');
 });
 
 test('a computer clock set back does not wipe the running month', () => {
